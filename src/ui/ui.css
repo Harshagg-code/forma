@@ -91,3 +91,7 @@ body {
   transition-property: opacity; transition-timing-function: ease-in-out;
 }
 .fade--on { opacity: 1; pointer-events: auto; }
+
+/* placeholder shown over a live 3D scene: tuck it at the bottom */
+.placeholder--over { position: absolute; bottom: 5vh; gap: 0.8rem; }
+.placeholder--over .placeholder__title { font-size: 1.4rem; }

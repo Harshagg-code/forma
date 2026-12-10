@@ -1,39 +1,28 @@
 import { useEffect, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
-
-const CHAMPAGNE = '#e3c58a'
-
-function Porcelain(props) {
-  return <meshPhysicalMaterial color="#f5f1e9" roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} {...props} />
-}
-function Chrome(props) {
-  return <meshStandardMaterial color="#ececee" metalness={1} roughness={0.07} {...props} />
-}
+import { mats } from '../products/materials.js'
+import usePointer from './usePointer.js'
 
 // Sculptural porcelain face-form: split by a glowing champagne seam, ringed in chrome.
 function Sculpture() {
   return (
     <group>
       {/* head */}
-      <mesh scale={[1, 1.3, 0.9]}>
+      <mesh scale={[1, 1.3, 0.9]} material={mats.porcelain}>
         <sphereGeometry args={[1, 64, 64]} />
-        <Porcelain />
       </mesh>
       {/* nose ridge */}
-      <mesh position={[0, -0.05, 0.86]} rotation={[0.12, 0, 0]}>
+      <mesh position={[0, -0.05, 0.86]} rotation={[0.12, 0, 0]} material={mats.porcelain}>
         <capsuleGeometry args={[0.085, 0.5, 8, 24]} />
-        <Porcelain />
       </mesh>
       {/* champagne seam running down the centre line */}
-      <mesh rotation={[0, Math.PI / 2, 0]} scale={[0.9 * 1.02, 1.3 * 1.02, 1]}>
+      <mesh rotation={[0, Math.PI / 2, 0]} scale={[0.9 * 1.02, 1.3 * 1.02, 1]} material={mats.champagne}>
         <torusGeometry args={[1, 0.014, 12, 128]} />
-        <meshStandardMaterial color={CHAMPAGNE} emissive={CHAMPAGNE} emissiveIntensity={3} />
       </mesh>
       {/* chrome orbit ring */}
-      <mesh rotation={[Math.PI / 2.2, 0.35, 0]}>
+      <mesh rotation={[Math.PI / 2.2, 0.35, 0]} material={mats.chrome}>
         <torusGeometry args={[1.55, 0.026, 24, 160]} />
-        <Chrome />
       </mesh>
     </group>
   )
@@ -42,16 +31,15 @@ function Sculpture() {
 export default function LandingScene() {
   const outer = useRef()
   const spin = useRef()
-  const pointer = useRef({ x: 0, y: 0 })
+  const pointer = usePointer()
+  const camera = useThree((st) => st.camera)
 
   useEffect(() => {
-    const onMove = (e) => {
-      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1
-      pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1
-    }
-    window.addEventListener('pointermove', onMove)
-    return () => window.removeEventListener('pointermove', onMove)
-  }, [])
+    camera.fov = 35
+    camera.position.set(0, 0, 6)
+    camera.lookAt(0, 0, 0)
+    camera.updateProjectionMatrix()
+  }, [camera])
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime
