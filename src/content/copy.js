@@ -1,5 +1,6 @@
 // All UI copy for scenes 1-2. Edit text here.
 export const COPY = {
+  hint: 'WASD to move · Click to look',
   scan: {
     prompt: 'Begin your Face Fit analysis',
     analysing: 'Analysing…',

@@ -14,14 +14,10 @@ export default function CameraRig({ shot, initial, fov = 40 }) {
   const par = useRef({ x: 0, y: 0 })
 
   if (!cur.current) {
-    const s = SHOTS[initial ?? shot]
-    cur.current = { pos: new THREE.Vector3(...s.pos), tgt: new THREE.Vector3(...s.target) }
+    // `initial` is a shot name or an explicit { pos, target } (e.g. where the player was standing)
+    const s = typeof initial === 'object' ? initial : SHOTS[initial ?? shot]
+    cur.current = { pos: new THREE.Vector3(...s.pos), tgt: new THREE.Vector3(...(s.target)) }
   }
-
-  useEffect(() => {
-    camera.fov = fov
-    camera.updateProjectionMatrix()
-  }, [camera, fov])
 
   // start a transition whenever the requested shot changes
   useEffect(() => {
@@ -46,6 +42,10 @@ export default function CameraRig({ shot, initial, fov = 40 }) {
       if (k >= 1) move.current = null
     }
     const k = 1 - Math.exp(-dt * 2.5)
+    if (Math.abs(camera.fov - fov) > 0.01) { // ease the lens, e.g. from walking (wide) to a shot
+      camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 3))
+      camera.updateProjectionMatrix()
+    }
     par.current.x += (pointer.current.x * 0.4 - par.current.x) * k
     par.current.y += (-pointer.current.y * 0.14 - par.current.y) * k
     camera.position.set(cur.current.pos.x + par.current.x, cur.current.pos.y + par.current.y, cur.current.pos.z)

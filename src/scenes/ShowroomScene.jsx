@@ -8,28 +8,42 @@ import ScanPrompt from '../ui/ScanPrompt.jsx'
 import ResultPanel from '../ui/ResultPanel.jsx'
 import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
-
-const INTRO_MS = 7300 // opening glide, then the prompt appears
+import Walker from './Walker.jsx'
 
 // Scenes 1 and 2 share this one showroom; only the camera shot, bust and overlays change.
 // State arrives as props (not context) because the Html overlays render in their own React roots.
 export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitScore, actions }) {
-  const [ready, setReady] = useState(false)
   const [hover, setHover] = useState(false)
   const boost = useRef(0)
+  const pose = useRef(null) // where the player is standing, for handing over to guided shots
 
+  // free walking in scene 1 until the scan starts; scan and scene 2 are guided shots
+  const walking = stage === 1 && scanPhase === 'idle'
+  const canScan = walking
+
+  // make sure pointer lock is released once a guided moment takes over
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), INTRO_MS)
-    return () => clearTimeout(t)
-  }, [])
+    if (walking) return undefined
+    const release = () => { if (document.pointerLockElement) document.exitPointerLock() }
+    release()
+    document.addEventListener('pointerlockchange', release)
+    return () => document.removeEventListener('pointerlockchange', release)
+  }, [walking])
 
-  const canScan = ready && stage === 1 && scanPhase === 'idle'
+  // E also starts the scan while walking
+  useEffect(() => {
+    if (!canScan) return undefined
+    const onKey = (e) => { if (e.code === 'KeyE') actions.startScan() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [canScan, actions])
+
   useEffect(() => {
     document.body.style.cursor = canScan && hover ? 'pointer' : ''
     return () => { document.body.style.cursor = '' }
   }, [canScan, hover])
 
-  const shot = stage === 2 ? 'hero' : scanPhase === 'idle' ? 'settle' : 'scan'
+  const shot = stage === 2 ? 'hero' : 'scan'
   const startScan = (e) => {
     e?.stopPropagation?.()
     if (canScan) actions.startScan()
@@ -39,7 +53,7 @@ export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitS
     <>
       <color attach="background" args={['#ece6da']} />
       <fog attach="fog" args={['#e9e3d8', 20, 40]} />
-      <CameraRig shot={shot} initial="entrance" />
+      {walking ? <Walker pose={pose} /> : <CameraRig shot={shot} initial={pose.current ?? 'settle'} />}
 
       <hemisphereLight args={['#fff8ee', '#a9a6a0', 0.7]} />
       <directionalLight

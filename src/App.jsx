@@ -19,6 +19,12 @@ function Shell() {
       <div className="backdrop" />
       <Canvas
         dpr={[1, 1.5]}
+        // while the pointer is locked the cursor is frozen, so aim clicks from the screen centre
+        raycaster={{
+          computeOffsets: (e, st) => (document.pointerLockElement
+            ? { offsetX: st.size.width / 2, offsetY: st.size.height / 2 }
+            : { offsetX: e.offsetX, offsetY: e.offsetY }),
+        }}
         camera={{ position: [0, 0, 6], fov: 35 }}
         gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
       >

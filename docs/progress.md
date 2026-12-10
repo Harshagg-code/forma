@@ -13,6 +13,13 @@ Last updated: 2026-12-10. Stages 0–3 complete. `npm run build` passes.
   - State: `scanPhase` (`idle | scanning | done`), `startScan` / `finishScan`.
   - All scene 1–2 copy lives in `src/content/copy.js`.
 
+## Basic WASD (showroom, scene 1)
+- `src/scenes/Walker.jsx`: WASD/arrows + mouse look (Drei `PointerLockControls`, click to lock, Esc to release), eye height 1.65, Shift = slightly faster, smooth accel/damping, radius clamp at 7.2. No object collisions yet.
+- Spawns at the entrance facing the cradle. Scene 1 is now free-walk until the scan starts; then `CameraRig` takes over from where the player stands (pointer lock released, FOV eases 70 -> 40). Scene 2 stays guided.
+- Clicking the cradle/face/prompt still starts the scan; while locked, clicks are aimed from screen centre (Canvas `raycaster.computeOffsets`). E also starts the scan.
+- "WASD to move · Click to look" hint at the bottom on entry, fades after ~7s (`COPY.hint`).
+- Not done from the longer WASD brief: collision circles, proximity prompts/glow, crosshair, per-object "Press E" prompts, guidance marker + hint line, per-scene spawn for other rooms, return-to-player after guided moments. Pointer lock itself can't be tested headless; test by hand.
+
 ## Verified (headless Chrome, real-time, via CDP click-through)
 Landing → Enter → glide → prompt → scan → result (68, bars) → Design your ideal → scene 2 → select Elevated / Signature (bust changes, underline + glow) → Confirm → scene 3 placeholder. Result panel fits beside the face and fades out in scene 2.
 

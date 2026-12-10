@@ -159,3 +159,10 @@ body {
 .confirm--on { opacity: 1; transform: none; }
 .confirm .glass-btn { pointer-events: none; }
 .confirm--on .glass-btn { pointer-events: auto; }
+
+/* first-entry movement hint: visible for a few seconds, then fades */
+@keyframes hintfade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.entry-hint {
+  margin: 0; font-size: 0.85rem; letter-spacing: 0.35em; padding-left: 0.35em; text-transform: uppercase;
+  color: rgba(43, 42, 42, 0.75); animation: hintfade 7s ease forwards; pointer-events: none;
+}

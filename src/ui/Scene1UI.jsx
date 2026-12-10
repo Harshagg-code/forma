@@ -8,6 +8,7 @@ export default function Scene1UI() {
   const showCta = useDelayed(state.scanPhase === 'done', 3600)
   return (
     <div className="scene-ui">
+      {state.scanPhase === 'idle' && <p className="entry-hint">{COPY.hint}</p>}
       {state.scanPhase === 'scanning' && <p className="status">{COPY.scan.analysing}</p>}
       {showCta && (
         <div className="cta">
