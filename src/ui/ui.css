@@ -120,7 +120,7 @@ body {
 
 /* result panel */
 .result { width: 290px; padding: 1.4rem 1.5rem 1.2rem; border-radius: 6px; font-family: var(--font); color: var(--charcoal); animation: rise 1s ease both; transition: opacity 0.8s ease; }
-.result--out { opacity: 0; pointer-events: none; }
+.result--out { animation: none; opacity: 0; pointer-events: none; }
 .result__label { margin: 0; font-size: 0.78rem; letter-spacing: 0.34em; text-transform: uppercase; color: rgba(43, 42, 42, 0.65); }
 .result__score { margin: 0.3rem 0 1rem; font-size: 3.6rem; font-weight: 300; line-height: 1; }
 .result__score small { font-size: 1.1rem; letter-spacing: 0.1em; margin-left: 0.3rem; color: rgba(43, 42, 42, 0.55); }

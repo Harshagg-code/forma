@@ -75,7 +75,7 @@ export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitS
         </Html>
       )}
       {scanPhase === 'done' && (
-        <Html position={[1.5, 1.9, -1.2]} zIndexRange={[5, 0]}>
+        <Html position={[1.25, 1.9, -1.2]} zIndexRange={[5, 0]}>
           <ResultPanel score={faceFitScore} copy={COPY.result} out={stage !== 1} />
         </Html>
       )}
