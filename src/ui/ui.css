@@ -1,0 +1,93 @@
+:root {
+  --ivory: #f6f2ea;
+  --porcelain: #fbf9f5;
+  --silver: #c9c9cb;
+  --champagne: #d9bf8c;
+  --charcoal: #2b2a2a;
+  --font: 'Cormorant Garamond', 'Times New Roman', serif;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--charcoal);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.app { position: fixed; inset: 0; }
+.backdrop {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #f8f4ec 0%, #e6dfd3 100%);
+}
+.app canvas { position: absolute; inset: 0; }
+
+.overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.overlay button { pointer-events: auto; }
+
+/* Landing */
+.landing {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; height: 100%; width: 100%;
+  justify-content: center;
+}
+.landing__label {
+  position: absolute; top: 7vh;
+  margin: 0; font-size: 0.8rem; font-weight: 400;
+  letter-spacing: 0.4em; padding-left: 0.4em; text-transform: uppercase;
+  color: rgba(43, 42, 42, 0.6);
+}
+.landing__mark {
+  margin: 0; font-weight: 300;
+  font-size: clamp(3.5rem, 12vw, 9rem);
+  letter-spacing: 0.5em; padding-left: 0.5em; /* offsets trailing tracking so it centres */
+  color: var(--charcoal);
+  text-shadow: 0 0 40px rgba(251, 249, 245, 0.7);
+}
+.landing__tagline {
+  margin: 1.2rem 0 0; font-size: clamp(1.1rem, 2vw, 1.6rem); font-style: italic; font-weight: 300;
+  letter-spacing: 0.12em; color: rgba(43, 42, 42, 0.75);
+}
+.landing .glass-btn { position: absolute; bottom: 9vh; }
+
+/* Glass button */
+.glass-btn {
+  font-family: var(--font); font-size: 0.95rem; font-weight: 400;
+  letter-spacing: 0.32em; padding: 1rem 2.4rem 1rem 2.7rem; text-transform: uppercase;
+  color: var(--charcoal); cursor: pointer;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(43, 42, 42, 0.35);
+  border-radius: 999px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 24px rgba(60, 50, 30, 0.08);
+  transition: background 0.4s ease, border-color 0.4s ease, letter-spacing 0.4s ease, box-shadow 0.4s ease;
+}
+.glass-btn:hover, .glass-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: var(--champagne);
+  letter-spacing: 0.38em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 32px rgba(217, 191, 140, 0.35);
+  outline: none;
+}
+
+/* Placeholder scenes */
+.placeholder { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; text-align: center; }
+.placeholder__num {
+  margin: 0; font-size: 0.85rem; letter-spacing: 0.4em; padding-left: 0.4em; text-transform: uppercase;
+  color: rgba(43, 42, 42, 0.6);
+}
+.placeholder__title { margin: 0; font-weight: 300; font-size: clamp(2.2rem, 6vw, 4.5rem); letter-spacing: 0.2em; padding-left: 0.2em; }
+
+/* Fade overlay */
+.fade {
+  position: absolute; inset: 0; z-index: 10;
+  background: var(--ivory);
+  opacity: 0; pointer-events: none;
+  transition-property: opacity; transition-timing-function: ease-in-out;
+}
+.fade--on { opacity: 1; pointer-events: auto; }
