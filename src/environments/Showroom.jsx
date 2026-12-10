@@ -9,6 +9,7 @@ import PreviewMask from '../products/PreviewMask.jsx'
 import PermanenceCartridge from '../products/PermanenceCartridge.jsx'
 import GuidedApplicator from '../products/GuidedApplicator.jsx'
 import PlaceholderBust from '../face/PlaceholderBust.jsx'
+import { CRADLE_POS } from './layout.js'
 
 const R = 8 // room radius
 const H = 7 // wall height
@@ -203,7 +204,7 @@ const PANELS = [
 
 // ---------- the room ----------
 
-export default function Showroom() {
+export default function Showroom({ boost, onCradleClick, onCradleHover }) {
   return (
     <group>
       <Walls />
@@ -211,8 +212,13 @@ export default function Showroom() {
       <Wordmark />
       {PANELS.map((p) => <AdPanel key={p.slogan} {...p} />)}
 
-      <Shadowed position={[0, 0, -1.3]}>
-        <ScanningCradle />
+      <Shadowed
+        position={CRADLE_POS}
+        onClick={onCradleClick}
+        onPointerOver={() => onCradleHover?.(true)}
+        onPointerOut={() => onCradleHover?.(false)}
+      >
+        <ScanningCradle boost={boost} />
       </Shadowed>
 
       <Pedestal position={[-4.5, 0, -1.2]}>

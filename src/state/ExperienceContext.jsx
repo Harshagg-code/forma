@@ -5,6 +5,7 @@ const initialState = {
   selectedFace: 'original', // 'original' | 'refined' | 'elevated' | 'signature'
   faceFitScore: 68,
   chosenTier: null,
+  scanPhase: 'idle', // scene 1: 'idle' | 'scanning' | 'done'
   muted: false,
   subtitlesOn: false,
 }
@@ -17,7 +18,12 @@ function reducer(state, action) {
       if (typeof state.stage !== 'number') return state
       return { ...state, stage: state.stage >= 6 ? 'end' : state.stage + 1 }
     case 'goToScene':
-      return action.n >= 1 && action.n <= 6 ? { ...state, stage: action.n } : state
+      if (action.n < 1 || action.n > 6) return state
+      return { ...state, stage: action.n, scanPhase: action.n === 1 ? 'idle' : state.scanPhase }
+    case 'startScan':
+      return state.stage === 1 && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
+    case 'finishScan':
+      return state.scanPhase === 'scanning' ? { ...state, scanPhase: 'done' } : state
     case 'selectFace':
       return { ...state, selectedFace: action.face }
     case 'chooseTier':
@@ -43,6 +49,8 @@ export function ExperienceProvider({ children }) {
       start: () => dispatch({ type: 'start' }),
       nextScene: () => dispatch({ type: 'nextScene' }),
       goToScene: (n) => dispatch({ type: 'goToScene', n }),
+      startScan: () => dispatch({ type: 'startScan' }),
+      finishScan: () => dispatch({ type: 'finishScan' }),
       selectFace: (face) => dispatch({ type: 'selectFace', face }),
       chooseTier: (tier) => dispatch({ type: 'chooseTier', tier }),
       toggleMute: () => dispatch({ type: 'toggleMute' }),

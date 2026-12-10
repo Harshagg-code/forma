@@ -7,11 +7,13 @@ import { ExperienceProvider, useExperience } from './state/ExperienceContext.jsx
 import { FadeProvider } from './ui/Fade.jsx'
 import Landing from './ui/Landing.jsx'
 import PlaceholderScene from './ui/PlaceholderScene.jsx'
+import Scene1UI from './ui/Scene1UI.jsx'
+import Scene2UI from './ui/Scene2UI.jsx'
 import LandingScene from './scenes/LandingScene.jsx'
 import ShowroomScene from './scenes/ShowroomScene.jsx'
 
 function Shell() {
-  const { state } = useExperience()
+  const { state, actions } = useExperience()
   return (
     <div className="app">
       <div className="backdrop" />
@@ -22,9 +24,22 @@ function Shell() {
       >
         {/* canvas renders only the active stage's content; scenes 3-6 are 2D placeholders for now */}
         {state.stage === 'landing' && <LandingScene />}
-        {(state.stage === 1 || state.stage === 2) && <ShowroomScene />}
+        {(state.stage === 1 || state.stage === 2) && (
+          <ShowroomScene
+            stage={state.stage}
+            scanPhase={state.scanPhase}
+            selectedFace={state.selectedFace}
+            faceFitScore={state.faceFitScore}
+            actions={actions}
+          />
+        )}
       </Canvas>
-      <div className="overlay">{state.stage === 'landing' ? <Landing /> : <PlaceholderScene />}</div>
+      <div className="overlay">
+        {state.stage === 'landing' && <Landing />}
+        {state.stage === 1 && <Scene1UI />}
+        {state.stage === 2 && <Scene2UI />}
+        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && <PlaceholderScene />}
+      </div>
     </div>
   )
 }

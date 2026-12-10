@@ -8,7 +8,8 @@ const HALO_Y = 1.88
 const HALO_Z = -0.1
 
 // Facial Scanning Cradle. ~3 units tall; the head sits at the centre of the halo.
-export default function ScanningCradle(props) {
+// `boost` is an optional ref (0..1) that brightens the glowing rings, e.g. while scanning.
+export default function ScanningCradle({ boost, ...props }) {
   const base = useMemo(
     () => lathe([[0, 0], [1.05, 0], [1.08, 0.05], [1.08, 0.12], [0.95, 0.2], [0.6, 0.3], [0.34, 0.55], [0.28, 0.9], [0.3, 1.2], [0, 1.2]]),
     [],
@@ -18,7 +19,7 @@ export default function ScanningCradle(props) {
 
   useFrame(({ clock }) => {
     const p = (Math.sin(clock.elapsedTime * 1.1) + 1) / 2
-    glow.emissiveIntensity = 1.1 + 2.4 * p
+    glow.emissiveIntensity = 1.1 + 2.4 * p + 3.5 * (boost?.current ?? 0)
   })
 
   return (

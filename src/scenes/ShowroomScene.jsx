@@ -1,36 +1,45 @@
-import { Suspense, useEffect } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Environment, Html, Lightformer } from '@react-three/drei'
 import Showroom from '../environments/Showroom.jsx'
-import usePointer from './usePointer.js'
+import { HEAD_POS } from '../environments/layout.js'
+import FaceBust from '../face/FaceBust.jsx'
+import ScanFX from '../face/ScanFX.jsx'
+import ScanPrompt from '../ui/ScanPrompt.jsx'
+import ResultPanel from '../ui/ResultPanel.jsx'
+import { COPY } from '../content/copy.js'
+import CameraRig from './CameraRig.jsx'
 
-const BASE = { x: 0, y: 1.9, z: 8.4 }
-const TARGET = [0, 1.75, -2]
+const INTRO_MS = 7300 // opening glide, then the prompt appears
 
-// Establishing shot with a few degrees of smoothed mouse parallax. No orbit controls.
-function CameraRig() {
-  const camera = useThree((s) => s.camera)
-  const pointer = usePointer()
+// Scenes 1 and 2 share this one showroom; only the camera shot, bust and overlays change.
+// State arrives as props (not context) because the Html overlays render in their own React roots.
+export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitScore, actions }) {
+  const [ready, setReady] = useState(false)
+  const [hover, setHover] = useState(false)
+  const boost = useRef(0)
+
   useEffect(() => {
-    camera.fov = 40
-    camera.position.set(BASE.x, BASE.y, BASE.z)
-    camera.updateProjectionMatrix()
-  }, [camera])
-  useFrame((_, dt) => {
-    const k = 1 - Math.exp(-dt * 2.5)
-    camera.position.x += (BASE.x + pointer.current.x * 0.45 - camera.position.x) * k
-    camera.position.y += (BASE.y - pointer.current.y * 0.15 - camera.position.y) * k
-    camera.lookAt(TARGET[0], TARGET[1], TARGET[2])
-  })
-  return null
-}
+    const t = setTimeout(() => setReady(true), INTRO_MS)
+    return () => clearTimeout(t)
+  }, [])
 
-export default function ShowroomScene() {
+  const canScan = ready && stage === 1 && scanPhase === 'idle'
+  useEffect(() => {
+    document.body.style.cursor = canScan && hover ? 'pointer' : ''
+    return () => { document.body.style.cursor = '' }
+  }, [canScan, hover])
+
+  const shot = stage === 2 ? 'hero' : scanPhase === 'idle' ? 'settle' : 'scan'
+  const startScan = (e) => {
+    e?.stopPropagation?.()
+    if (canScan) actions.startScan()
+  }
+
   return (
     <>
       <color attach="background" args={['#ece6da']} />
       <fog attach="fog" args={['#e9e3d8', 20, 40]} />
-      <CameraRig />
+      <CameraRig shot={shot} initial="entrance" />
 
       <hemisphereLight args={['#fff8ee', '#a9a6a0', 0.7]} />
       <directionalLight
@@ -48,8 +57,28 @@ export default function ShowroomScene() {
       </Environment>
 
       <Suspense fallback={null}>
-        <Showroom />
+        <Showroom boost={boost} onCradleClick={startScan} onCradleHover={setHover} />
       </Suspense>
+
+      <FaceBust
+        variant={stage === 2 ? selectedFace : 'original'}
+        position={HEAD_POS}
+        onClick={startScan}
+        onPointerOver={() => setHover(true)}
+        onPointerOut={() => setHover(false)}
+      />
+      <ScanFX position={HEAD_POS} phase={scanPhase} stage={stage} boost={boost} onComplete={actions.finishScan} />
+
+      {canScan && (
+        <Html position={[1.25, 2.4, -1.2]} center zIndexRange={[5, 0]}>
+          <ScanPrompt label={COPY.scan.prompt} onClick={startScan} />
+        </Html>
+      )}
+      {scanPhase === 'done' && (
+        <Html position={[1.5, 1.9, -1.2]} zIndexRange={[5, 0]}>
+          <ResultPanel score={faceFitScore} copy={COPY.result} out={stage !== 1} />
+        </Html>
+      )}
     </>
   )
 }

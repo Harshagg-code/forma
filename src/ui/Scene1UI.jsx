@@ -1,0 +1,21 @@
+import { COPY } from '../content/copy.js'
+import { useExperience } from '../state/ExperienceContext.jsx'
+import { useDelayed } from './useTimers.js'
+
+// Scene 1 bottom overlay: scanning status, then the call to action once the result has played.
+export default function Scene1UI() {
+  const { state, actions } = useExperience()
+  const showCta = useDelayed(state.scanPhase === 'done', 3600)
+  return (
+    <div className="scene-ui">
+      {state.scanPhase === 'scanning' && <p className="status">{COPY.scan.analysing}</p>}
+      {showCta && (
+        <div className="cta">
+          <p className="cta__line">{COPY.result.improvements}</p>
+          {/* scene 1 -> 2 is a camera move, not a fade */}
+          <button className="glass-btn" onClick={actions.nextScene}>{COPY.result.cta}</button>
+        </div>
+      )}
+    </div>
+  )
+}
