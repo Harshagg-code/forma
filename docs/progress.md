@@ -1,38 +1,37 @@
-# FORMA — Progress
+# FORMA 2037 — Progress
 
-Last updated: 2026-12-10. Stages 0–3 complete. `npm run build` passes.
+Last updated: 2026-12-11. `npm run build` passes. Stage A done (script change); not yet committed.
 
-## Done
-- **Stage 0 — Setup:** Vite + React + R3F/Drei scaffold, `base: './'`, CLAUDE.md rules.
-- **Stage 1 — State + landing:** context/reducer, fade transitions, landing screen with sculpture.
-- **Stage 2 — Showroom:** curved room, ad panels, pedestals, Scanning Cradle, teaser products, shared materials.
-- **Stage 3 — Scenes 1–2:**
-  - Camera system: `src/scenes/cameraShots.js` (named shots: entrance, settle, scan, hero) + `CameraRig.jsx` (eased moves, mouse parallax at every shot). Add shots to the table for later scenes.
-  - Scene 1: glide into the room, floating "Begin your Face Fit analysis" prompt, ~4s scan (rings brighten, light band, measurement lines, push-in), glass result panel (68 + four metric bars), then "Design your ideal" (camera move, no fade).
-  - Scene 2: hero shot, Refined 82 / Elevated 91 / Signature 98 options, selection changes the placeholder bust (`FaceBust.jsx`), "Confirm design" → scene 3 with fade.
-  - State: `scanPhase` (`idle | scanning | done`), `startScan` / `finishScan`.
-  - All scene 1–2 copy lives in `src/content/copy.js`.
+## Spec
+Script is `docs/context1.md`; spec is `docs/build-prompt.md`; brief in `docs/brief.md`; look refs `docs/ref-board-1.jpeg`, `docs/ref-board-2.jpeg` (renamed from the two WhatsApp images; board 1 = narrative environments, board 2 = product/UI flow).
 
-## Basic WASD (showroom, scene 1)
-- `src/scenes/Walker.jsx`: WASD/arrows + mouse look (Drei `PointerLockControls`, click to lock, Esc to release), eye height 1.65, Shift = slightly faster, smooth accel/damping, radius clamp at 7.2. No object collisions yet.
-- Spawns at the entrance facing the cradle. Scene 1 is now free-walk until the scan starts; then `CameraRig` takes over from where the player stands (pointer lock released, FOV eases 70 -> 40). Scene 2 stays guided.
-- Clicking the cradle/face/prompt still starts the scan; while locked, clicks are aimed from screen centre (Canvas `raycaster.computeOffsets`). E also starts the scan.
-- "WASD to move · Click to look" hint at the bottom on entry, fades after ~7s (`COPY.hint`).
-- Not done from the longer WASD brief: collision circles, proximity prompts/glow, crosshair, per-object "Press E" prompts, guidance marker + hint line, per-scene spawn for other rooms, return-to-player after guided moments. Pointer lock itself can't be tested headless; test by hand.
+## Built so far
+- **Setup, landing, fade transitions** (stages 0–1 of the old plan).
+- **Showroom** (curved room, ad panels, pedestals, Scanning Cradle, products, face bust, scan FX, camera shots, basic WASD). This is now the **`clinic` environment** and serves scenes 03–05:
+  - 03: walk (WASD) → scan the cradle → result panel (62) → "Design your ideal"
+  - 04: pick Refined 76 / Elevated 84 / Signature 88 → Confirm
+  - 05: showroom hero shot with the placeholder overlay (commitment not built)
+- **Stage A (this step):**
+  - Docs: new `build-prompt.md`, `brief.md`; `CLAUDE.md` palette (pearl white, amber dusk, cooler grade only for 08/09) and `src/avatars` added.
+  - `src/content/scenes.js`: 10 entries (id, title, environment, spawn, narration). Narration generated from `context1.md` and checked to match it exactly.
+  - `src/content/copy.js`: all on-screen lines by scene, plus `SCORES` (mirror 58, baseline 62, Refined 76 / Elevated 84 / Signature 88).
+  - State: `stage` 1..10 then `'end'`; `faceFitScore` (58 in scenes 01–02, 62 from scene 03), `targetScore` (set when a face is selected), `season` ('S06'|'S07'), `maintenanceProgress`; price tiers removed. Actions added: `setSeason`, `setMaintenance`, `startScan`/`finishScan` now tied to scene 03.
+  - `App.jsx` renders by environment (city | clinic | apartment | underground | archive); only `clinic` is built, the rest show the placeholder (scene number, environment, title, Continue). Debug: `?scene=N`.
+  - `Scene1UI`/`Scene2UI` renamed `ScanUI`/`DesignUI`.
 
-## Verified (headless Chrome, real-time, via CDP click-through)
-Landing → Enter → glide → prompt → scan → result (68, bars) → Design your ideal → scene 2 → select Elevated / Signature (bust changes, underline + glow) → Confirm → scene 3 placeholder. Result panel fits beside the face and fades out in scene 2.
+## Verified (headless Chrome)
+`?scene=1` placeholder; `?scene=3` → scan → 62 → options 76/84/88 → confirm → scene 05 → Continue through 06–10 → end → Restart returns to landing. Fixed on the way: drei `<Html>` overlays broke when the showroom was in the very first mount (`?scene=N`); they now mount after the first commit.
 
 ## Known issues / notes
-- Not tested on a real GPU; headless software rendering is slow (about a minute to first frame).
-- Prompt appears on a fixed 7.3s timer, not tied to the glide actually finishing.
-- The result panel's glass blur looks slightly patchy where it overlaps the dark ad panel.
-- "Personalised improvements…" line sits over the cradle base/floor reflection; legible but not ideal.
-- Scene 2 option row overlaps the lower cradle column (glass, readable).
-- Floor reads taupe rather than neutral warm grey (`Floor` in `Showroom.jsx`).
-- Real faces (stage 4) will replace the placeholder bust looks.
-- `docs/brief.md` and `docs/build-prompt.md` are still placeholders; scene titles for scenes 3–6 in `src/content/scenes.js` are placeholders.
-- Lint: 8 warnings (fast-refresh, R3F object mutation); no errors.
+- Script conflict: scene 06 says "SEASON 07 — ACTIVE" but scene 07 updates from Season 06 to 07. Copy kept verbatim; resolve before building 06/07.
+- Score board mismatch: ref-board-1 shows Refined 78, ref-board-2 shows 76. Using 76.
+- Result panel metrics (symmetry 71, proportions 64, contour 62, trend 58) are legacy from the previous script. The boards suggest structure / volume / muscle / symmetry checks. Replace when the clinic is rebuilt.
+- Clinic is still the old showroom look (ivory, daylight). The boards call for amber dusk, pearl white, ring scanner, glass pods.
+- Spawn points for city, apartment, underground and archive are provisional.
+- Board 2 shows extras not in the script (mask "social test" +82% approval, twin bust baseline/S07/lapsed). Not built; treat as optional.
+- Not tested on a real GPU; headless first frame takes about a minute. Pointer lock can't be tested headless.
+- Basic WASD only: no object collisions, proximity prompts, crosshair, guidance marker or per-room spawns yet.
+- Lint: warnings only (fast-refresh, R3F object mutation).
 
 ## Next step
-Stage 4 (real faces / scene 3). Paste the real brief and build prompt into `docs/` first so the spec is in the repo.
+Stage B: build the `city` environment (scenes 01, 02, 08) from the boards: elevated platform, billboards with the script lines, FFS display, crowd of similar faces (`src/avatars`), amber dusk grade.

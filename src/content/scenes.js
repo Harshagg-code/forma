@@ -1,9 +1,158 @@
-// Placeholder titles until docs/build-prompt.md provides the real scene list.
-export const SCENE_TITLES = {
-  1: 'Scene One',
-  2: 'Scene Two',
-  3: 'Scene Three',
-  4: 'Scene Four',
-  5: 'Scene Five',
-  6: 'Scene Six',
-}
+// One entry per scene. `narration` is verbatim from docs/context1.md.
+// `spawn` is where the player starts (pos at eye height, look = point they face); only the
+// clinic spawn is final, the rest are provisional until those environments are built.
+// On-screen lines (billboards, scores, UI labels) live in copy.js, not here.
+export const SCENES = [
+  {
+    id: 1,
+    title: "The Optimised City",
+    environment: 'city',
+    spawn: { pos: [0, 1.65, 14], look: [0, 7, -20] },
+    narration: `"Welcome to 2037.
+
+Technology has transformed almost every aspect of human life. But one of the biggest changes has been something far more personal.
+
+The human face.
+
+What was once natural and unique has become something that can be designed, modified, upgraded and maintained.
+
+Beauty is no longer just a personal preference. It has become a measurable standard."`,
+  },
+  {
+    id: 2,
+    title: "The Social Mirror",
+    environment: 'city',
+    spawn: { pos: [0, 1.65, 10], look: [0, 3, -12] },
+    narration: `"Facial optimisation has become part of everyday life.
+
+Your appearance influences how you are perceived, how you present yourself and how society responds to you.
+
+Algorithms continuously compare faces against changing standards.
+
+A face that was considered desirable last year may already be considered outdated.
+
+People are no longer simply asking, 'Do I like how I look?'
+
+They are asking, 'Am I still relevant?'"`,
+  },
+  {
+    id: 3,
+    title: "The FORMA Clinic",
+    environment: 'clinic',
+    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    narration: `"FORMA was created to make facial transformation personal, precise and accessible.
+
+Every transformation begins with a baseline.
+
+The customer's face is scanned and converted into a detailed digital profile.
+
+This profile becomes the reference point for every future modification."`,
+  },
+  {
+    id: 4,
+    title: "The Design and Preview Atelier",
+    environment: 'clinic',
+    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    narration: `"With the baseline registered, the customer can begin designing their next appearance.
+
+FORMA's AI generates personalised facial profiles based on selected preferences and current design trends.
+
+Before committing, the customer can experience their proposed appearance through a custom Preview Mask.
+
+The future face is no longer just an image on a screen.
+
+It becomes something they can physically experience."`,
+  },
+  {
+    id: 5,
+    title: "The Commitment",
+    environment: 'clinic',
+    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    narration: `"Once the customer approves the target profile, the transformation is authorised.
+
+The Permanence Ampoule represents the point of commitment.
+
+The customer is no longer simply trying a new appearance.
+
+They are entering a long-term relationship with the FORMA system.
+
+The transformation is permanent, but maintaining the selected profile comes with an ongoing subscription."`,
+  },
+  {
+    id: 6,
+    title: "Life After Transformation",
+    environment: 'apartment',
+    spawn: { pos: [0, 1.65, 5], look: [0, 1.6, -4] },
+    narration: `"Transformation is not the end of the process.
+
+FORMA operates through a continuous maintenance system.
+
+The Night Wand and Maintenance Dock are part of the customer's daily routine.
+
+Their Season Key authenticates the active profile and provides access to the latest licensed updates.
+
+Maintaining your face has become as routine as charging your phone."`,
+  },
+  {
+    id: 7,
+    title: "Season 07: The Continuous Upgrade",
+    environment: 'apartment',
+    spawn: { pos: [0, 1.65, 5], look: [0, 1.6, -4] },
+    narration: `"Beauty standards continue to evolve.
+
+Every season introduces new profiles, new preferences and new expectations.
+
+FORMA releases updated facial profiles periodically.
+
+Customers are encouraged to keep upgrading to remain aligned with the latest standard.
+
+What begins as a choice slowly becomes an expectation."`,
+  },
+  {
+    id: 8,
+    title: "The Drift",
+    environment: 'city',
+    spawn: { pos: [0, 1.65, 10], look: [0, 3, -12] },
+    narration: `"Over time, millions of people begin choosing from the same recommended facial profiles.
+
+Different individuals start converging towards similar appearances.
+
+The system was designed to help people express their ideal selves.
+
+But when everyone follows the same definition of perfection, individuality begins to disappear.
+
+This phenomenon becomes known as THE DRIFT."`,
+  },
+  {
+    id: 9,
+    title: "The Other Side: Resistance",
+    environment: 'underground',
+    spawn: { pos: [0, 1.65, 8], look: [0, 2, -8] },
+    narration: `"Not everyone accepted the new standard.
+
+Some began rejecting facial optimisation.
+
+They questioned the idea that identity should be measured, upgraded or maintained through a subscription.
+
+Underground communities emerged to preserve original appearances and challenge the system.
+
+They called themselves the Natural Registry."`,
+  },
+  {
+    id: 10,
+    title: "The Original Face",
+    environment: 'archive',
+    spawn: { pos: [0, 1.65, 6], look: [0, 1.4, -3] },
+    narration: `"FORMA promised people the freedom to become whoever they wanted.
+
+But somewhere along the way, the freedom to change became the pressure to change.
+
+And the face that once made every person unique became something they had to continuously maintain.
+
+By 2037, your face is no longer something you are born with.
+
+It is something you subscribe to."`,
+  },
+]
+
+export const getScene = (id) => SCENES.find((s) => s.id === id)

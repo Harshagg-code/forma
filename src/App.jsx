@@ -7,13 +7,19 @@ import { ExperienceProvider, useExperience } from './state/ExperienceContext.jsx
 import { FadeProvider } from './ui/Fade.jsx'
 import Landing from './ui/Landing.jsx'
 import PlaceholderScene from './ui/PlaceholderScene.jsx'
-import Scene1UI from './ui/Scene1UI.jsx'
-import Scene2UI from './ui/Scene2UI.jsx'
+import ScanUI from './ui/ScanUI.jsx'
+import DesignUI from './ui/DesignUI.jsx'
+import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
 import ShowroomScene from './scenes/ShowroomScene.jsx'
 
 function Shell() {
   const { state, actions } = useExperience()
+  const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
+  const env = scene?.environment // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'
+  // the clinic environment (current showroom) covers scenes 03-05
+  const clinicStep = state.stage === 3 ? 'scan' : state.stage === 4 ? 'design' : 'hold'
+
   return (
     <div className="app">
       <div className="backdrop" />
@@ -28,11 +34,12 @@ function Shell() {
         camera={{ position: [0, 0, 6], fov: 35 }}
         gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
       >
-        {/* canvas renders only the active stage's content; scenes 3-6 are 2D placeholders for now */}
+        {/* the canvas renders by environment; city, apartment, underground and archive are 2D placeholders for now */}
         {state.stage === 'landing' && <LandingScene />}
-        {(state.stage === 1 || state.stage === 2) && (
+        {env === 'clinic' && (
           <ShowroomScene
-            stage={state.stage}
+            step={clinicStep}
+            spawn={scene.spawn}
             scanPhase={state.scanPhase}
             selectedFace={state.selectedFace}
             faceFitScore={state.faceFitScore}
@@ -42,9 +49,11 @@ function Shell() {
       </Canvas>
       <div className="overlay">
         {state.stage === 'landing' && <Landing />}
-        {state.stage === 1 && <Scene1UI />}
-        {state.stage === 2 && <Scene2UI />}
-        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && <PlaceholderScene />}
+        {env === 'clinic' && clinicStep === 'scan' && <ScanUI />}
+        {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
+        {state.stage !== 'landing' && !(env === 'clinic' && clinicStep !== 'hold') && (
+          <PlaceholderScene over={env === 'clinic'} />
+        )}
       </div>
     </div>
   )

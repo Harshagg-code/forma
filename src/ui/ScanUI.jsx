@@ -2,8 +2,8 @@ import { COPY } from '../content/copy.js'
 import { useExperience } from '../state/ExperienceContext.jsx'
 import { useDelayed } from './useTimers.js'
 
-// Scene 1 bottom overlay: scanning status, then the call to action once the result has played.
-export default function Scene1UI() {
+// Clinic scan (scene 03) bottom overlay: scanning status, then the call to action once the result has played.
+export default function ScanUI() {
   const { state, actions } = useExperience()
   const showCta = useDelayed(state.scanPhase === 'done', 3600)
   return (

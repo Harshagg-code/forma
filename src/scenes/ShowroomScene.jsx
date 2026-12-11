@@ -10,15 +10,23 @@ import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
 
-// Scenes 1 and 2 share this one showroom; only the camera shot, bust and overlays change.
+// The 'clinic' environment (scenes 03-05) is this one showroom; only the camera shot, bust and overlays change.
+// step: 'scan' (scene 03) | 'design' (scene 04) | 'hold' (scene 05, not built yet)
 // State arrives as props (not context) because the Html overlays render in their own React roots.
-export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitScore, actions }) {
+export default function ShowroomScene({ step, spawn, scanPhase, selectedFace, faceFitScore, actions }) {
   const [hover, setHover] = useState(false)
   const boost = useRef(0)
+  // drei <Html> must not mount inside the very first commit (React dev double-effects tear its root down
+  // mid-render, e.g. when jumping straight in with ?scene=N), so arm it a moment later
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setArmed(true), 50)
+    return () => clearTimeout(t)
+  }, [])
   const pose = useRef(null) // where the player is standing, for handing over to guided shots
 
-  // free walking in scene 1 until the scan starts; scan and scene 2 are guided shots
-  const walking = stage === 1 && scanPhase === 'idle'
+  // free walking until the scan starts; the scan and later steps are guided shots
+  const walking = step === 'scan' && scanPhase === 'idle'
   const canScan = walking
 
   // make sure pointer lock is released once a guided moment takes over
@@ -43,7 +51,7 @@ export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitS
     return () => { document.body.style.cursor = '' }
   }, [canScan, hover])
 
-  const shot = stage === 2 ? 'hero' : 'scan'
+  const shot = step === 'scan' ? 'scan' : 'hero'
   const startScan = (e) => {
     e?.stopPropagation?.()
     if (canScan) actions.startScan()
@@ -53,7 +61,7 @@ export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitS
     <>
       <color attach="background" args={['#ece6da']} />
       <fog attach="fog" args={['#e9e3d8', 20, 40]} />
-      {walking ? <Walker pose={pose} /> : <CameraRig shot={shot} initial={pose.current ?? 'settle'} />}
+      {walking ? <Walker pose={pose} spawn={spawn} /> : <CameraRig shot={shot} initial={pose.current ?? 'settle'} />}
 
       <hemisphereLight args={['#fff8ee', '#a9a6a0', 0.7]} />
       <directionalLight
@@ -75,22 +83,22 @@ export default function ShowroomScene({ stage, scanPhase, selectedFace, faceFitS
       </Suspense>
 
       <FaceBust
-        variant={stage === 2 ? selectedFace : 'original'}
+        variant={step === 'scan' ? 'original' : selectedFace}
         position={HEAD_POS}
         onClick={startScan}
         onPointerOver={() => setHover(true)}
         onPointerOut={() => setHover(false)}
       />
-      <ScanFX position={HEAD_POS} phase={scanPhase} stage={stage} boost={boost} onComplete={actions.finishScan} />
+      <ScanFX position={HEAD_POS} phase={scanPhase} stage={step === 'scan' ? 1 : 2} boost={boost} onComplete={actions.finishScan} />
 
-      {canScan && (
+      {armed && canScan && (
         <Html position={[1.25, 2.4, -1.2]} center zIndexRange={[5, 0]}>
           <ScanPrompt label={COPY.scan.prompt} onClick={startScan} />
         </Html>
       )}
-      {scanPhase === 'done' && (
+      {armed && scanPhase === 'done' && (
         <Html position={[1.25, 1.9, -1.2]} zIndexRange={[5, 0]}>
-          <ResultPanel score={faceFitScore} copy={COPY.result} out={stage !== 1} />
+          <ResultPanel score={faceFitScore} copy={COPY.result} out={step !== 'scan'} />
         </Html>
       )}
     </>

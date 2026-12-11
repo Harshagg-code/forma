@@ -7,8 +7,6 @@ const EYE = 1.65
 const WALK = 2.0
 const RUN = 3.0
 const LIMIT = 7.2 // room radius clamp (curved wall is at 8)
-const SPAWN = [0, EYE, 6.0]
-const FACING = [0, 1.75, -1.3]
 
 const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
@@ -16,7 +14,7 @@ const KEYS = {
 
 // First-person walking: WASD / arrows + mouse look (click to lock), smooth accel, radius clamp.
 // `pose` is kept up to date so a guided shot can start from where the player stands.
-export default function Walker({ pose }) {
+export default function Walker({ pose, spawn }) {
   const camera = useThree((s) => s.camera)
   const down = useRef(new Set())
   const vel = useRef(new THREE.Vector3())
@@ -25,8 +23,8 @@ export default function Walker({ pose }) {
   useEffect(() => {
     camera.fov = 70
     camera.updateProjectionMatrix()
-    camera.position.set(...SPAWN)
-    camera.lookAt(...FACING)
+    camera.position.set(spawn.pos[0], EYE, spawn.pos[2]) // spawn comes from scenes.js
+    camera.lookAt(...spawn.look)
     const onDown = (e) => {
       if (KEYS[e.code]) down.current.add(KEYS[e.code])
       if (e.key === 'Shift') shift.current = true
@@ -42,7 +40,7 @@ export default function Walker({ pose }) {
       window.removeEventListener('keyup', onUp)
       document.exitPointerLock?.()
     }
-  }, [camera])
+  }, [camera, spawn])
 
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05)

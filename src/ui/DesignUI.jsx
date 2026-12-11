@@ -2,8 +2,8 @@ import { COPY } from '../content/copy.js'
 import { useExperience } from '../state/ExperienceContext.jsx'
 import { useFade } from './Fade.jsx'
 
-// Scene 2: choose a face, then confirm.
-export default function Scene2UI() {
+// Atelier (scene 04): choose a face, then confirm.
+export default function DesignUI() {
   const { state, actions } = useExperience()
   const fadeThrough = useFade()
   const chosen = state.selectedFace !== 'original'

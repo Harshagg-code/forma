@@ -1,13 +1,49 @@
-// All UI copy for scenes 1-2. Edit text here.
+// All on-screen text: billboards, scores, UI labels. Edit text here. (Narration lives in scenes.js.)
+// Source: docs/context1.md. Items marked [board] come from docs/ref-board-*.jpeg, not the script.
+
+export const SCORES = {
+  mirror: 58, // scene 02 public mirror
+  baseline: 62, // scene 03 baseline scan
+  profiles: { refined: 76, elevated: 84, signature: 88 }, // scene 04 target profiles
+}
+
 export const COPY = {
   hint: 'WASD to move · Click to look',
+
+  // ---- scene 01 · city ----
+  city: {
+    billboards: [
+      'SEASON 07 IS HERE. YOUR NEXT VERSION AWAITS.',
+      'THE NEW STANDARD OF BEAUTY — UPDATED EVERY SEASON.',
+    ],
+    ffsLabel: 'FACE FIT SCORE',
+    ffsTiers: [ // [board]
+      { name: 'ELITE', range: '90 – 100' },
+      { name: 'PRIME', range: '75 – 89' },
+      { name: 'STANDARD', range: '60 – 74' },
+      { name: 'UNOPTIMISED', range: '< 60' },
+    ],
+  },
+
+  // ---- scene 02 · social mirror ----
+  mirror: {
+    score: `YOUR FACE FIT SCORE: ${SCORES.mirror}/100.`,
+    verdict: 'BELOW CURRENT COHORT AVERAGE.',
+    upgrade: 'PROFILE UPGRADE AVAILABLE — SEASON 07.',
+  },
+
+  // ---- scene 03 · clinic scan ----
   scan: {
     prompt: 'Begin your Face Fit analysis',
     analysing: 'Analysing…',
+    complete: 'BASELINE SCAN COMPLETE.',
+    registered: 'ORIGINAL PROFILE REGISTERED.',
+    score: `FACE FIT SCORE: ${SCORES.baseline}/100.`,
   },
   result: {
     title: 'Face Fit Score',
     outOf: '/100',
+    // TODO: legacy metrics from the previous script; replace with the board's checks (structure, volume, symmetry, tissue map)
     metrics: [
       { label: 'Facial symmetry', value: 71 },
       { label: 'Facial proportions', value: 64 },
@@ -17,14 +53,58 @@ export const COPY = {
     improvements: 'Personalised improvements are available.',
     cta: 'Design your ideal',
   },
+
+  // ---- scene 04 · atelier ----
   design: {
     heading: 'Design your ideal',
     hint: 'Choose a face',
+    profileLabels: ['PROFILE 01 — REFINED', 'PROFILE 02 — ELEVATED', 'PROFILE 03 — SIGNATURE'],
+    original: 'ORIGINAL PROFILE',
+    target: 'TARGET PROFILE',
     options: [
-      { id: 'refined', name: 'Refined', score: 82, line: 'Softer symmetry, quietly balanced.' },
-      { id: 'elevated', name: 'Elevated', score: 91, line: 'Sharper contours and a lifted profile.' },
-      { id: 'signature', name: 'Signature', score: 98, line: 'A one-of-one face, entirely yours.' },
+      { id: 'refined', name: 'Refined', score: SCORES.profiles.refined, line: 'Softer symmetry, quietly balanced.' },
+      { id: 'elevated', name: 'Elevated', score: SCORES.profiles.elevated, line: 'Sharper contours and a lifted profile.' },
+      { id: 'signature', name: 'Signature', score: SCORES.profiles.signature, line: 'A one-of-one face, entirely yours.' },
     ],
     confirm: 'Confirm design',
+  },
+
+  // ---- scene 05 · commitment ----
+  commitment: {
+    confirmed: 'TARGET PROFILE CONFIRMED.',
+    accepted: 'SUBSCRIPTION AGREEMENT ACCEPTED.',
+    authorised: 'PERMANENCE PROCESS AUTHORISED.',
+  },
+
+  // ---- scene 06 · apartment ----
+  apartment: {
+    season: 'SEASON 07 — ACTIVE.', // note: script scene 07 starts from Season 06; resolve in a later stage
+    status: 'MAINTENANCE STATUS — UP TO DATE.',
+    zones: ['BROW', 'CHEEKS', 'JAWLINE', 'CHIN', 'TEMPLES', 'NECK'],
+  },
+
+  // ---- scene 07 · season update ----
+  season: {
+    ready: 'YOUR NEXT VERSION IS READY.',
+    available: 'SEASON 07 — PROFILE UPDATE AVAILABLE.',
+    stages: ['ORIGINAL PROFILE', 'SEASON 06', 'SEASON 07'],
+  },
+
+  // ---- scene 08 · the drift ----
+  drift: {
+    ad: 'STAY UPDATED. STAY RELEVANT.',
+    outdated: 'YOUR PROFILE IS OUTDATED.',
+  },
+
+  // ---- scene 09 · resistance ----
+  resistance: {
+    walls: ['YOUR FACE IS NOT A SUBSCRIPTION.', 'NATURAL FACES STILL EXIST.'],
+    group: 'Natural Registry',
+  },
+
+  // ---- scene 10 · original face archive ----
+  archive: {
+    label: 'ORIGINAL PROFILE — BEFORE FORMA.',
+    statement: ['YOU WERE NEVER INCOMPLETE.', 'YOU WERE MADE TO FEEL THAT WAY.'],
   },
 }

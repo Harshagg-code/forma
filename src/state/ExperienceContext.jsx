@@ -1,33 +1,49 @@
 import { createContext, useContext, useMemo, useReducer } from 'react'
+import { SCORES } from '../content/copy.js'
+
+const SCENE_COUNT = 10
 
 const initialState = {
-  stage: 'landing', // 'landing' | 1..6 | 'end'
+  stage: 'landing', // 'landing' | 1..10 | 'end'
   selectedFace: 'original', // 'original' | 'refined' | 'elevated' | 'signature'
-  faceFitScore: 68,
-  chosenTier: null,
-  scanPhase: 'idle', // scene 1: 'idle' | 'scanning' | 'done'
+  faceFitScore: SCORES.mirror, // current score: mirror 58, baseline 62 from scene 03
+  targetScore: null, // score of the chosen profile (76 / 84 / 88), set when a face is selected
+  season: 'S06', // 'S06' | 'S07'
+  maintenanceProgress: 0, // 0..100, night-wand sync / maintenance routine
+  scanPhase: 'idle', // scene 03: 'idle' | 'scanning' | 'done'
   muted: false,
   subtitlesOn: false,
+}
+
+// Moving into scene n: reset per-scene state and set the score that scene shows.
+function enter(state, n) {
+  return {
+    ...state,
+    stage: n,
+    scanPhase: n === 3 ? 'idle' : state.scanPhase,
+    faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
+  }
 }
 
 function reducer(state, action) {
   switch (action.type) {
     case 'start':
-      return state.stage === 'landing' ? { ...state, stage: 1 } : state
+      return state.stage === 'landing' ? enter(state, 1) : state
     case 'nextScene':
       if (typeof state.stage !== 'number') return state
-      return { ...state, stage: state.stage >= 6 ? 'end' : state.stage + 1 }
+      return state.stage >= SCENE_COUNT ? { ...state, stage: 'end' } : enter(state, state.stage + 1)
     case 'goToScene':
-      if (action.n < 1 || action.n > 6) return state
-      return { ...state, stage: action.n, scanPhase: action.n === 1 ? 'idle' : state.scanPhase }
+      return action.n >= 1 && action.n <= SCENE_COUNT ? enter(state, action.n) : state
     case 'startScan':
-      return state.stage === 1 && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
+      return state.stage === 3 && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
     case 'finishScan':
       return state.scanPhase === 'scanning' ? { ...state, scanPhase: 'done' } : state
     case 'selectFace':
-      return { ...state, selectedFace: action.face }
-    case 'chooseTier':
-      return { ...state, chosenTier: action.tier }
+      return { ...state, selectedFace: action.face, targetScore: SCORES.profiles[action.face] ?? null }
+    case 'setSeason':
+      return { ...state, season: action.season }
+    case 'setMaintenance':
+      return { ...state, maintenanceProgress: Math.min(100, Math.max(0, action.progress)) }
     case 'toggleMute':
       return { ...state, muted: !state.muted }
     case 'toggleSubtitles':
@@ -40,10 +56,16 @@ function reducer(state, action) {
   }
 }
 
+// Debug: ?scene=N jumps straight to scene N.
+function init() {
+  const n = Number(new URLSearchParams(window.location.search).get('scene'))
+  return Number.isInteger(n) && n >= 1 && n <= SCENE_COUNT ? enter(initialState, n) : initialState
+}
+
 const ExperienceContext = createContext(null)
 
 export function ExperienceProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, initialState)
+  const [state, dispatch] = useReducer(reducer, undefined, init)
   const actions = useMemo(
     () => ({
       start: () => dispatch({ type: 'start' }),
@@ -52,7 +74,8 @@ export function ExperienceProvider({ children }) {
       startScan: () => dispatch({ type: 'startScan' }),
       finishScan: () => dispatch({ type: 'finishScan' }),
       selectFace: (face) => dispatch({ type: 'selectFace', face }),
-      chooseTier: (tier) => dispatch({ type: 'chooseTier', tier }),
+      setSeason: (season) => dispatch({ type: 'setSeason', season }),
+      setMaintenance: (progress) => dispatch({ type: 'setMaintenance', progress }),
       toggleMute: () => dispatch({ type: 'toggleMute' }),
       toggleSubtitles: () => dispatch({ type: 'toggleSubtitles' }),
       restart: () => dispatch({ type: 'restart' }),
