@@ -3,7 +3,7 @@
 // the player in the walkable area: { cx, cz, r } circle or { minX, maxX, minZ, maxZ } rectangle.
 // Clinic and city are real; the other environments' spawns are provisional until they are built.
 // On-screen lines (billboards, scores, UI labels) live in copy.js, not here.
-import { APT_BOUNDS, CLINIC_ZONES } from '../environments/layout.js'
+import { APT_BOUNDS, AR_BOUNDS, CLINIC_ZONES, UG_BOUNDS } from '../environments/layout.js'
 
 const CLINIC_BOUNDS = { zones: CLINIC_ZONES } // three connected rooms, walkable between them
 
@@ -124,7 +124,7 @@ What begins as a choice slowly becomes an expectation."`,
     id: 8,
     title: "The Drift",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 22], look: [-4, 2, 4] },
+    spawn: { pos: [8, 1.65, 4.8], look: [13.5, 1.6, 18] }, // where the opening pan hands over to the walker
     bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
     narration: `"Over time, millions of people begin choosing from the same recommended facial profiles.
 
@@ -140,7 +140,8 @@ This phenomenon becomes known as THE DRIFT."`,
     id: 9,
     title: "The Other Side: Resistance",
     environment: 'underground',
-    spawn: { pos: [0, 1.65, 8], look: [0, 2, -8] },
+    spawn: { pos: [-4.4, 1.65, 1.4], look: [2, 1.5, -1] },
+    bounds: UG_BOUNDS,
     narration: `"Not everyone accepted the new standard.
 
 Some began rejecting facial optimisation.
@@ -155,7 +156,8 @@ They called themselves the Natural Registry."`,
     id: 10,
     title: "The Original Face",
     environment: 'archive',
-    spawn: { pos: [0, 1.65, 6], look: [0, 1.4, -3] },
+    spawn: { pos: [0, 1.65, 2.4], look: [0, 1.4, -1.5] },
+    bounds: AR_BOUNDS,
     narration: `"FORMA promised people the freedom to become whoever they wanted.
 
 But somewhere along the way, the freedom to change became the pressure to change.

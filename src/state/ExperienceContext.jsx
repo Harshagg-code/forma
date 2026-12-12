@@ -11,6 +11,7 @@ const initialState = {
   atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done'
   permanencePhase: 'walk', // scene 05: 'walk' | 'authorising' | 'applying' | 'done'
   homePhase: 'walk', // scene 06: 'walk' | 'routine' | 'key' | 'done'
+  archivePhase: 'walk', // scene 10: 'walk' | 'silence' | 'statement'
   seasonPhase: 'ready', // scene 07: 'ready' | 'syncing' | 'heads'
   season: 'S06', // 'S06' | 'S07'
   maintenanceProgress: 0, // 0..100, night-wand sync / maintenance routine
@@ -29,6 +30,7 @@ function enter(state, n) {
     permanencePhase: n === 5 ? 'walk' : state.permanencePhase,
     homePhase: n === 6 ? 'walk' : state.homePhase,
     seasonPhase: n === 7 ? 'ready' : state.seasonPhase,
+    archivePhase: n === 10 ? 'walk' : state.archivePhase,
     faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
   }
 }
@@ -54,6 +56,8 @@ function reducer(state, action) {
       return state.stage === 6 ? { ...state, homePhase: action.phase } : state
     case 'setSeasonPhase':
       return state.stage === 7 ? { ...state, seasonPhase: action.phase, season: action.phase === 'heads' ? 'S07' : state.season } : state
+    case 'setArchivePhase':
+      return state.stage === 10 ? { ...state, archivePhase: action.phase } : state
     case 'selectFace':
       return { ...state, selectedFace: action.face, targetScore: SCORES.profiles[action.face] ?? null }
     case 'setSeason':
@@ -93,6 +97,7 @@ export function ExperienceProvider({ children }) {
       setPermanencePhase: (phase) => dispatch({ type: 'setPermanencePhase', phase }),
       setHomePhase: (phase) => dispatch({ type: 'setHomePhase', phase }),
       setSeasonPhase: (phase) => dispatch({ type: 'setSeasonPhase', phase }),
+      setArchivePhase: (phase) => dispatch({ type: 'setArchivePhase', phase }),
       selectFace: (face) => dispatch({ type: 'selectFace', face }),
       setSeason: (season) => dispatch({ type: 'setSeason', season }),
       setMaintenance: (progress) => dispatch({ type: 'setMaintenance', progress }),

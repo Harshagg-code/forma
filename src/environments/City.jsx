@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import * as THREE from 'three'
@@ -6,6 +6,7 @@ import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-lat
 import { COPY } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import Crowd from '../avatars/Crowd.jsx'
+import Avatar from '../avatars/Avatar.jsx'
 import ServiceRobot from '../avatars/ServiceRobot.jsx'
 import { canvasTexture, diffLinesTexture, rng, scanGridTexture, stoneTexture, verticalGradient, windowTexture } from './canvasTextures.js'
 import { FaceStudio, LiveFace, PortraitRow, faceKey, useLiveFace } from '../avatars/FaceStudio.jsx'
@@ -500,6 +501,14 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
           <Line x={0.52} y={-1.25} size={0.1}>{COPY.mirror.refined}</Line>
         </group>
       )}
+      {kind === 'outdated' && (
+        <group position={[0, CY, 0.03]}>
+          <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
+          <PortraitRow keys={[faceKey('f', 'refined', 'optimised')]} w={1.5} h={1.7} position={[0, 0.55, 0.01]} />
+          <Line y={-0.7} size={0.15} maxWidth={1.9} color="#fff2d0">{COPY.drift.outdated}</Line>
+          <Line y={-1.2} size={0.1} maxWidth={1.9} color="#d8cdb9">{COPY.drift.update}</Line>
+        </group>
+      )}
       {kind === 'score' && (
         <group position={[0, CY, 0.03]}>
           <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
@@ -562,6 +571,31 @@ function ClinicDoor() {
 }
 
 // slim street lamps along the plaza edges (emissive heads only; a few real lights are in CityScene)
+// maintenance hatch (scene 08 exit): a concrete stairwell head with a steel door, hazard stripe and one dim work lamp
+function Hatch() {
+  const stripe = useMemo(() => canvasTexture(256, 32, (g, W, H) => {
+    g.fillStyle = '#c9a23a'; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#1b1a19'
+    for (let x = -H; x < W + H; x += 44) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + 22, H); g.lineTo(x + 22 + H, 0); g.lineTo(x + H, 0); g.fill() }
+  }), [])
+  return (
+    <group position={[14.1, 0, 18]}>
+      <mesh position={[0, 1.4, 0]}><boxGeometry args={[2.6, 2.8, 3.4]} /><meshStandardMaterial color="#55585a" roughness={0.95} /></mesh>
+      <mesh position={[0, 2.85, 0]}><boxGeometry args={[2.9, 0.12, 3.7]} /><meshStandardMaterial color="#3d3f40" roughness={0.9} /></mesh>
+      {/* door in the west face */}
+      <mesh position={[-1.31, 1.05, 0]}><boxGeometry args={[0.06, 2.1, 1.2]} /><meshStandardMaterial color="#2f3436" roughness={0.5} metalness={0.7} /></mesh>
+      <mesh position={[-1.35, 2.2, 0]}><boxGeometry args={[0.02, 0.22, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
+      <mesh position={[-1.35, 0.05, 0]}><boxGeometry args={[0.02, 0.14, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
+      <Text position={[-1.36, 2.55, 0]} rotation={[0, -Math.PI / 2, 0]} font={fontUrl} fontSize={0.14} letterSpacing={0.3} anchorX="center" anchorY="middle">
+        MAINTENANCE ACCESS
+        <meshBasicMaterial color="#d8cdb9" toneMapped={false} />
+      </Text>
+      <mesh position={[-1.5, 2.75, 0.9]}><sphereGeometry args={[0.11, 12, 8]} /><meshBasicMaterial color="#ffb766" toneMapped={false} /></mesh>
+      <mesh position={[-1.6, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.3, 24]} /><meshBasicMaterial color="#ffb766" transparent opacity={0.16} depthWrite={false} toneMapped={false} /></mesh>
+    </group>
+  )
+}
+
 function Lamps() {
   const spots = useMemo(() => [-16.5, 16.5].flatMap((x) => [18, 8, -2, -12].map((z) => [x, z])), [])
   return (
@@ -798,7 +832,15 @@ export default function City({ variant, scanPhase = 'idle', onScan }) {
         </group>
       )}
       <Lamps />
+      {drift && <Hatch />}
       <FaceStudio />
+      {drift && <Mirror position={[0, 0, 7]} rotY={0} kind="outdated" />}
+      {drift && (
+        <Suspense fallback={null}>
+          {/* the one person who has not updated, at the mirror */}
+          <Avatar model="crowd_female_02" clip="idle" offset={2} facePreset="lapsed" skin="natural" position={[0, 0, 9.3]} rotation={[0, Math.PI, 0]} />
+        </Suspense>
+      )}
       {variant === 'mirror' && <LiveFace at={[7, 7]} skin={scanPhase === 'idle' ? 'natural' : 'porcelain'} />}
 
       <Crowd

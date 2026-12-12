@@ -115,17 +115,34 @@ export const COPY = {
   drift: {
     ad: 'STAY UPDATED. STAY RELEVANT.',
     outdated: 'YOUR PROFILE IS OUTDATED.',
+    update: 'UPDATE REQUIRED TO REMAIN RELEVANT.',
+    title: 'SEVERAL YEARS LATER',
+    hatch: 'Walk to the maintenance hatch',
   },
 
   // ---- scene 09 · resistance ----
   resistance: {
     walls: ['YOUR FACE IS NOT A SUBSCRIPTION.', 'NATURAL FACES STILL EXIST.'],
     group: 'Natural Registry',
+    door: 'Walk to the door',
   },
 
   // ---- scene 10 · original face archive ----
   archive: {
     label: 'ORIGINAL PROFILE — BEFORE FORMA.',
     statement: ['YOU WERE NEVER INCOMPLETE.', 'YOU WERE MADE TO FEEL THAT WAY.'],
+    prompt: 'PRESS E TO VIEW THE ORIGINAL PROFILE',
+  },
+
+  // ---- end screen ----
+  end: {
+    line: 'The face is no longer yours.',
+    restart: 'Restart',
+    credits: 'Credits',
+    creditLines: [
+      ['Avatars', 'Microsoft Rocketbox Avatar Library (MIT License)'],
+      ['Built with', 'React, Three.js, React Three Fiber, Drei'],
+      ['Typeface', 'Cormorant Garamond (SIL Open Font License)'],
+    ],
   },
 }

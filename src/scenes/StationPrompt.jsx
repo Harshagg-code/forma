@@ -29,3 +29,13 @@ export function StationPrompt({ position, label, near, enabled, onTrigger }) {
     </group>
   )
 }
+
+// fires onExit once when `test(camera.position)` holds (a door, a hatch)
+export function ExitZone({ test, onExit }) {
+  const camera = useThree((s) => s.camera)
+  const done = useRef(false)
+  useFrame(() => {
+    if (!done.current && test(camera.position)) { done.current = true; onExit?.() }
+  })
+  return null
+}

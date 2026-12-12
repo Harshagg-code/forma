@@ -190,3 +190,57 @@ export function glowTexture(rgb = '255,160,50') {
     g.fillStyle = r; g.fillRect(0, 0, W, H)
   })
 }
+
+// ---- scenes 09-10 ----
+// raw poured concrete: mottled grey with form-tie holes, stains and fine pits
+export function concreteTexture(seed = 3, tone = 118) {
+  return canvasTexture(512, 512, (g, W, H) => {
+    const r = rng(seed)
+    g.fillStyle = `rgb(${tone},${tone - 2},${tone - 6})`; g.fillRect(0, 0, W, H)
+    for (let i = 0; i < 260; i++) {
+      const v = tone + (r() - 0.5) * 46
+      g.fillStyle = `rgba(${v},${v - 1},${v - 5},${0.08 + r() * 0.12})`
+      g.beginPath(); g.ellipse(r() * W, r() * H, 8 + r() * 60, 6 + r() * 40, r() * 3, 0, Math.PI * 2); g.fill()
+    }
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(30,28,26,${r() * 0.35})`; g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2) }
+    for (let i = 0; i < 14; i++) { // damp streaks
+      const x = r() * W; const gr = g.createLinearGradient(0, 0, 0, H)
+      gr.addColorStop(0, 'rgba(40,36,30,0)'); gr.addColorStop(0.3, `rgba(40,36,30,${0.1 + r() * 0.12})`); gr.addColorStop(1, 'rgba(40,36,30,0)')
+      g.fillStyle = gr; g.fillRect(x, 0, 2 + r() * 8, H)
+    }
+    g.fillStyle = 'rgba(20,18,16,0.5)'
+    for (const [x, y] of [[0.2, 0.25], [0.8, 0.25], [0.2, 0.75], [0.8, 0.75]]) { g.beginPath(); g.arc(x * W, y * H, 5, 0, Math.PI * 2); g.fill() }
+  })
+}
+
+// anti-scan cloth: pale linen weave printed with a bold broken pattern meant to confuse face detectors
+export function veilTexture() {
+  return canvasTexture(256, 256, (g, W, H) => {
+    const r = rng(21)
+    g.fillStyle = '#d9d3c5'; g.fillRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(120,110,95,0.25)'; g.lineWidth = 1
+    for (let i = 0; i < W; i += 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(W, i); g.stroke() }
+    g.fillStyle = 'rgba(30,28,26,0.82)'
+    for (let i = 0; i < 26; i++) {
+      const x = r() * W, y = r() * H, s = 14 + r() * 40
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y + (r() - 0.5) * s); g.lineTo(x + (r() - 0.3) * s, y + s); g.closePath(); g.fill()
+    }
+  })
+}
+
+// an archived scan sheet: a dim grid with a contour bundle and a few data bars, drawn over a dark card
+export function scanSheetTexture(seed = 1) {
+  return canvasTexture(256, 320, (g, W, H) => {
+    const r = rng(seed)
+    g.fillStyle = '#1d1a17'; g.fillRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(220,190,130,0.22)'; g.lineWidth = 1
+    for (let x = 0; x < W; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke() }
+    for (let y = 0; y < H; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke() }
+    g.strokeStyle = 'rgba(235,205,150,0.75)'; g.lineWidth = 1.4
+    for (let k = 0; k < 11; k++) {
+      g.beginPath(); g.ellipse(W / 2, H * 0.42, 40 + k * 4, 58 + k * 5 + r() * 3, 0, 0, Math.PI * 2); g.stroke()
+    }
+    g.fillStyle = 'rgba(235,205,150,0.7)'
+    for (let i = 0; i < 6; i++) g.fillRect(24, H * 0.8 + i * 6, 30 + r() * 150, 3)
+  })
+}

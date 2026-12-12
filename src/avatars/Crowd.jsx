@@ -7,6 +7,7 @@ import Avatar, { walkSpeed } from './Avatar.jsx'
 // Each person is a real skinned avatar, so counts are kept low (about 20-30 in a scene).
 // similarity 0..1: how alike the faces are. Scene 01 uses the refined/elevated presets; scene 08 uses one preset for everyone.
 
+const ONE_MODEL = 'crowd_business_f01' // scene 08: everyone has converged on one model, one profile
 const MODELS = ['crowd_business_f01', 'crowd_business_m01', 'crowd_female_02', 'crowd_female_03', 'crowd_male_02', 'crowd_male_03']
 
 // groups: [{ at:[x,z], face:[x,z], n, r, y? }] standing people side by side facing a point (y = floor height).
@@ -22,7 +23,7 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
       else if (r() < 0.12 * (1 - similarity) * 3) facePreset = 'original'
       else facePreset = pick(['refined', 'elevated'])
       return {
-        model: pick(MODELS),
+        model: similarity >= 0.99 ? ONE_MODEL : pick(MODELS),
         facePreset,
         skin: similarity >= 0.99 ? 'porcelain' : similarity > 0.5 && r() < similarity ? 'optimised' : 'natural',
         sc: 0.96 + r() * 0.08,
@@ -49,7 +50,7 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
     for (let i = 0; i < walkers; i++) {
       const ns = r() < 0.6
       const dir = r() < 0.5 ? 1 : -1
-      const model = pick(MODELS)
+      const model = similarity >= 0.99 ? ONE_MODEL : pick(MODELS)
       const ts = 0.85 + r() * 0.3 // playback speed; ground speed = clip speed x ts, so the feet do not slide
       const sp = walkSpeed(model) * ts
       const x = area.x[0] + r() * (area.x[1] - area.x[0])

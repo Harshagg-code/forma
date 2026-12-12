@@ -223,3 +223,29 @@ body {
 .fapp__track { height: 3px; background: rgba(43, 42, 42, 0.15); }
 .fapp__fill { height: 100%; width: 0; background: linear-gradient(90deg, #cdb078, var(--champagne)); animation: fill 5s linear forwards; }
 .fapp__done { opacity: 0; margin-top: 0.7rem !important; animation: rise 0.8s ease forwards; color: #b97f1f; }
+
+/* scene 08: title card over the opening pan; colder, flatter grade */
+@keyframes titlecard { 0%, 62% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.titlecard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #14171a; animation: titlecard 4.4s ease forwards; pointer-events: none; }
+.titlecard p { margin: 0; font-size: clamp(1.1rem, 2.6vw, 1.9rem); letter-spacing: 0.6em; padding-left: 0.6em; color: rgba(222, 228, 232, 0.9); font-weight: 300; }
+.app--cool canvas { filter: saturate(0.32) contrast(0.9) brightness(1.04) hue-rotate(-8deg); }
+.app--damp canvas { filter: saturate(0.75) contrast(0.98); }
+
+/* scene 10: the hush, the statement and the mark */
+@keyframes veilin { from { opacity: 0; } to { opacity: 0.82; } }
+.veil { position: absolute; inset: 0; background: #151311; opacity: 0; animation: veilin 4s ease 0.4s forwards; pointer-events: none; }
+.statement { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; text-align: center; pointer-events: none; }
+.statement__line, .statement__logo { margin: 0; opacity: 0; color: rgba(246, 242, 234, 0.92); animation: rise 1.6s ease forwards; }
+.statement__line { font-size: clamp(1.1rem, 2.6vw, 1.9rem); letter-spacing: 0.3em; padding-left: 0.3em; font-weight: 300; text-transform: uppercase; }
+.statement__logo { margin-top: 2.4rem; font-size: clamp(1.6rem, 4vw, 3rem); letter-spacing: 0.6em; padding-left: 0.6em; }
+
+/* end screen */
+.end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: #1b1917; color: rgba(246, 242, 234, 0.92); text-align: center; animation: rise 1.4s ease both; }
+.end__year { margin: 0; font-size: 0.8rem; letter-spacing: 0.6em; padding-left: 0.6em; color: rgba(246, 242, 234, 0.55); }
+.end__mark { margin: 0; font-weight: 300; font-size: clamp(3rem, 9vw, 6.5rem); letter-spacing: 0.5em; padding-left: 0.5em; }
+.end__line { margin: 0 0 1.2rem; font-style: italic; letter-spacing: 0.12em; color: rgba(246, 242, 234, 0.7); }
+.end__buttons { display: flex; gap: 1rem; }
+.end__credits { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: 0.5rem; font-size: 0.9rem; letter-spacing: 0.08em; color: rgba(246, 242, 234, 0.75); animation: rise 0.8s ease both; }
+.end__credits span { display: inline-block; min-width: 6.5rem; margin-right: 0.8rem; text-align: right; letter-spacing: 0.3em; text-transform: uppercase; font-size: 0.72rem; color: rgba(246, 242, 234, 0.5); }
+.end .glass-btn { color: rgba(246, 242, 234, 0.9); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(246, 242, 234, 0.3); box-shadow: none; }
+.end .glass-btn:hover, .end .glass-btn:focus-visible { background: rgba(255, 255, 255, 0.14); }

@@ -58,3 +58,30 @@ export const APT_OBSTACLES = [
 
 // scene 07 timings (seconds): the Season 07 key syncs, then the three heads are held before the fade to scene 08
 export const SEASON_TIMES = { sync: 5, heads: 7.5 }
+
+// Underground (scene 09): a concrete room under the city, origin at the middle of the floor. Entry stair in the south-west
+// corner, exit door in the north wall.
+export const UG = { w: 14, d: 10, h: 3.2 }
+export const UG_BOUNDS = { minX: -6.5, maxX: 6.5, minZ: -4.5, maxZ: 4.5 }
+export const UG_DOOR = { x: 4.5, z: -5 }
+export const UG_OBSTACLES = [
+  { minX: -3.0, maxX: 0.2, minZ: -3.9, maxZ: -2.6 }, // workbench
+  { minX: 6.1, maxX: 7, minZ: -2.4, maxZ: 2.4 }, // shelving
+  { minX: -7, maxX: -5.1, minZ: 1.7, maxZ: 5 }, // stair
+  { cx: 2.2, cz: 0.9, r: 0.55 }, // the person holding the cast, on her stool
+  { cx: -2.7, cz: 0.3, r: 0.4 }, { cx: -1.9, cz: 0.9, r: 0.4 }, { cx: -3.3, cz: 1.0, r: 0.4 }, // the group talking
+  { cx: -1.4, cz: -1.9, r: 0.4 }, // at the old monitor
+  { minX: 4.6, maxX: 6.4, minZ: 3.5, maxZ: 4.7 }, // crates
+  { cx: -6.1, cz: -4.0, r: 0.45 }, // drum
+  { minX: -6.6, maxX: -4.6, minZ: -3.3, maxZ: -1.0 }, // cot
+  { cx: 1.4, cz: -3.7, r: 0.4 }, // cable spool
+]
+
+// Archive (scene 10): a small quiet gallery, origin at the middle of the floor, entrance in the south wall.
+export const AR = { w: 8, d: 6.4, h: 3.4 }
+export const AR_BOUNDS = { minX: -3.6, maxX: 3.6, minZ: -2.7, maxZ: 2.9 }
+export const AR_CASE = { pos: [0, 0, -0.9] }
+export const AR_OBSTACLES = [
+  { minX: -0.55, maxX: 0.55, minZ: -1.45, maxZ: -0.35 }, // the case
+  { minX: -2.9, maxX: -1.5, minZ: 0.55, maxZ: 1.05 }, { minX: 1.5, maxX: 2.9, minZ: 0.55, maxZ: 1.05 }, // benches
+]

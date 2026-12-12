@@ -7,17 +7,21 @@ import { ExperienceProvider, useExperience } from './state/ExperienceContext.jsx
 import { FadeProvider, useFade } from './ui/Fade.jsx'
 import { COPY } from './content/copy.js'
 import Landing from './ui/Landing.jsx'
-import PlaceholderScene from './ui/PlaceholderScene.jsx'
 import ScanUI from './ui/ScanUI.jsx'
 import DesignUI from './ui/DesignUI.jsx'
 import PermanenceUI from './ui/PermanenceUI.jsx'
 import ApartmentUI from './ui/ApartmentUI.jsx'
 import SeasonUI from './ui/SeasonUI.jsx'
+import ArchiveUI from './ui/ArchiveUI.jsx'
+import EndUI from './ui/EndUI.jsx'
+import UndergroundUI from './ui/UndergroundUI.jsx'
 import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
 import ClinicScene from './scenes/ClinicScene.jsx'
 import CityScene from './scenes/CityScene.jsx'
 import ApartmentScene from './scenes/ApartmentScene.jsx'
+import UndergroundScene from './scenes/UndergroundScene.jsx'
+import ArchiveScene from './scenes/ArchiveScene.jsx'
 import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
@@ -27,11 +31,11 @@ function Shell() {
   const env = scene?.environment // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'
   // the clinic environment (current showroom) covers scenes 03-05
   const cityVariant = state.stage === 1 ? 'platform' : state.stage === 2 ? 'mirror' : 'drift'
-  const cool = state.stage === 8 || state.stage === 9 // cooler, desaturated grade only for scenes 08 and 09
+  const grade = state.stage === 8 ? 'app--cool' : state.stage === 9 ? 'app--damp' : '' // colder, flatter grade for scene 08; damp and muted for 09
   const clinicStep = state.stage === 3 ? 'scan' : state.stage === 4 ? 'design' : 'permanence'
 
   return (
-    <div className={`app ${cool ? 'app--cool' : ''}`}>
+    <div className={`app ${grade}`}>
       <div className="backdrop" />
       <Canvas
         dpr={[1, 1.5]}
@@ -74,6 +78,10 @@ function Shell() {
             onExit={() => fadeThrough(actions.nextScene)}
           />
         )}
+        {env === 'underground' && <UndergroundScene key={state.stage} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} />}
+        {env === 'archive' && (
+          <ArchiveScene key={state.stage} spawn={scene.spawn} bounds={scene.bounds} archivePhase={state.archivePhase} actions={actions} onExit={() => fadeThrough(actions.nextScene)} />
+        )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
       </Canvas>
       <div className="overlay">
@@ -85,9 +93,15 @@ function Shell() {
         {state.stage === 7 && <SeasonUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
-        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && env !== 'clinic' && env !== 'apartment' && (
-          <PlaceholderScene over={env === 'clinic' || env === 'city'} />
+        {state.stage === 8 && (
+          <>
+            <div className="titlecard"><p>{COPY.drift.title}</p></div>
+            <div className="guide guide--bottom guide--dark" style={{ animationDelay: '19s' }}>{COPY.drift.hatch}</div>
+          </>
         )}
+        {state.stage === 9 && <UndergroundUI />}
+        {state.stage === 10 && <ArchiveUI />}
+        {state.stage === 'end' && <EndUI />}
       </div>
     </div>
   )

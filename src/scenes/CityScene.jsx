@@ -26,6 +26,10 @@ function ExitZone({ test, onExit }) {
   })
   return null
 }
+// scene 08: after the title card a slow pan sweeps along the identical faces, ending on the walker's spawn
+const DRIFT_START = { pos: [-12, 1.65, 4.0], target: [-8, 1.7, 10] }
+const driftPan = (spawn) => ({ pos: spawn.pos, target: spawn.look, duration: 17, via: { pos: [-2, 1.65, 2.4], target: [3, 1.7, 12] } })
+const HATCH = (p) => p.x > 11.6 && Math.abs(p.z - 18) < 1.3
 const ENTRANCE = (p) => p.x > 10.8 && Math.abs(p.z - 29.5) < 1.6
 const CLINIC = (p) => Math.hypot(p.x - 5.43, p.z + 17.15) < 4.4
 
@@ -47,7 +51,7 @@ const AFTER_MIRROR = { pos: [7, 1.65, 11.6], look: [4, 2, -14] }
 // Scene 01 opens with a cinematic glide, then hands control to WASD. Drift is the cooler,
 // desaturated grade (a CSS saturate filter is also applied in App).
 export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 'idle', onScan, onScanDone }) {
-  const [walking, setWalking] = useState(variant !== 'platform') // scene 01 glides in first
+  const [walking, setWalking] = useState(variant !== 'platform' && variant !== 'drift') // scenes 01 and 08 open with a camera move
   const [released, setReleased] = useState(false) // scene 02: result shown, walker back in control
   const mirror = variant === 'mirror'
   useEffect(() => {
@@ -70,8 +74,8 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
       <fog attach="fog" args={[fog, 40, 250]} />
 
       {/* night: dim cool ambient, a pale moon, a warm fill and a few amber pools of light */}
-      <hemisphereLight args={cool ? ['#7d8b99', '#25282b', 0.9] : ['#6a7694', '#2a2325', 0.9]} />
-      <directionalLight position={[-80, 70, -50]} intensity={cool ? 0.9 : 1.0} color={cool ? '#b8c6d4' : '#9fb2d4'} />
+      <hemisphereLight args={cool ? ['#8e9cab', '#2c3033', 1.25] : ['#6a7694', '#2a2325', 0.9]} />
+      <directionalLight position={[-80, 70, -50]} intensity={cool ? 0.6 : 1.0} color={cool ? '#b8c6d4' : '#9fb2d4'} />
       <directionalLight position={[40, 20, 60]} intensity={0.55} color={cool ? '#9fb0c0' : '#ffb878'} />
       <pointLight position={[0, 6, 14]} intensity={cool ? 70 : 120} distance={48} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
       <pointLight position={[0, 6, -9]} intensity={cool ? 60 : 100} distance={44} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
@@ -92,9 +96,10 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
           <Walker spawn={released ? AFTER_MIRROR : spawn} bounds={bounds} />
           {variant === 'platform' && <ExitZone test={ENTRANCE} onExit={onExit} />}
           {mirror && released && <ExitZone test={CLINIC} onExit={onExit} />}
+          {variant === 'drift' && <ExitZone test={HATCH} onExit={onExit} />}
         </>
       ) : (
-        <CameraRig shot={glide(spawn)} initial={GLIDE_START} fov={70} parallax={0} onArrive={() => setWalking(true)} />
+        <CameraRig shot={variant === 'drift' ? driftPan(spawn) : glide(spawn)} initial={variant === 'drift' ? DRIFT_START : GLIDE_START} fov={70} parallax={0} onArrive={() => setWalking(true)} />
       )}
     </>
   )
