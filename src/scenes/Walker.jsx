@@ -3,18 +3,18 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
 
-const EYE = 1.65
 const WALK = 2.0
 const RUN = 3.0
-const LIMIT = 7.2 // room radius clamp (curved wall is at 8)
 
 const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
 }
 
-// First-person walking: WASD / arrows + mouse look (click to lock), smooth accel, radius clamp.
+// First-person walking: WASD / arrows + mouse look (click to lock), smooth accel, boundary clamp.
+// `spawn` = { pos, look } (pos[1] is eye height, so raised decks work); `bounds` is either
+// { cx, cz, r } (circle) or { minX, maxX, minZ, maxZ } (rectangle), from scenes.js.
 // `pose` is kept up to date so a guided shot can start from where the player stands.
-export default function Walker({ pose, spawn }) {
+export default function Walker({ pose, spawn, bounds }) {
   const camera = useThree((s) => s.camera)
   const down = useRef(new Set())
   const vel = useRef(new THREE.Vector3())
@@ -23,7 +23,7 @@ export default function Walker({ pose, spawn }) {
   useEffect(() => {
     camera.fov = 70
     camera.updateProjectionMatrix()
-    camera.position.set(spawn.pos[0], EYE, spawn.pos[2]) // spawn comes from scenes.js
+    camera.position.set(...spawn.pos)
     camera.lookAt(...spawn.look)
     const onDown = (e) => {
       if (KEYS[e.code]) down.current.add(KEYS[e.code])
@@ -60,16 +60,24 @@ export default function Walker({ pose, spawn }) {
 
     camera.position.x += vel.current.x * d
     camera.position.z += vel.current.z * d
-    camera.position.y = EYE
-    const r = Math.hypot(camera.position.x, camera.position.z)
-    if (r > LIMIT) {
-      camera.position.x *= LIMIT / r
-      camera.position.z *= LIMIT / r
+    camera.position.y = spawn.pos[1]
+    const b = bounds
+    if (b?.r) {
+      const dx = camera.position.x - b.cx
+      const dz = camera.position.z - b.cz
+      const r = Math.hypot(dx, dz)
+      if (r > b.r) {
+        camera.position.x = b.cx + (dx * b.r) / r
+        camera.position.z = b.cz + (dz * b.r) / r
+      }
+    } else if (b) {
+      camera.position.x = Math.min(b.maxX, Math.max(b.minX, camera.position.x))
+      camera.position.z = Math.min(b.maxZ, Math.max(b.minZ, camera.position.z))
     }
 
     const dir = new THREE.Vector3()
     camera.getWorldDirection(dir)
-    pose.current = { pos: camera.position.toArray(), target: camera.position.clone().add(dir.multiplyScalar(5)).toArray() }
+    if (pose) pose.current = { pos: camera.position.toArray(), target: camera.position.clone().add(dir.multiplyScalar(5)).toArray() }
   })
 
   return <PointerLockControls />

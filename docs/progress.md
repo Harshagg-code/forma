@@ -1,6 +1,6 @@
 # FORMA 2037 — Progress
 
-Last updated: 2026-12-11. `npm run build` passes. Stage A done (script change); not yet committed.
+Last updated: 2026-12-12. `npm run build` passes. Stage A committed; Stage B (city) built, not yet committed.
 
 ## Spec
 Script is `docs/context1.md`; spec is `docs/build-prompt.md`; brief in `docs/brief.md`; look refs `docs/ref-board-1.jpeg`, `docs/ref-board-2.jpeg` (renamed from the two WhatsApp images; board 1 = narrative environments, board 2 = product/UI flow).
@@ -19,8 +19,16 @@ Script is `docs/context1.md`; spec is `docs/build-prompt.md`; brief in `docs/bri
   - `App.jsx` renders by environment (city | clinic | apartment | underground | archive); only `clinic` is built, the rest show the placeholder (scene number, environment, title, Continue). Debug: `?scene=N`.
   - `Scene1UI`/`Scene2UI` renamed `ScanUI`/`DesignUI`.
 
+- **Stage B (city, scenes 01, 02, 08):**
+  - `src/environments/City.jsx`: amber dusk sky + sun glow, pearl-stone plaza, ~100 instanced towers with lit windows (4 draw calls), four hero towers carrying billboards flush on their front faces (script lines: "SEASON 07 IS HERE...", "THE NEW STANDARD OF BEAUTY...", stylised ad faces), elevated viewing platform with glass railing, FORMA drum pavilion with sign, tram on an elevated line, autonomous pods on two roads, bridges, service robots, public Face Fit Score tier board, interactive-mirror/upgrade/trend screens (scenes 02 and 08), ground-level crowd.
+  - `src/avatars/Crowd.jsx`: instanced people (coat, head with face, hair bun; 3 draw calls) that walk lanes or stand in groups facing screens; `similarity` makes faces converge (0.55 / 0.7 / 1.0 in scenes 01 / 02 / 08). `ServiceRobot.jsx` for the service robots.
+  - `src/environments/canvasTextures.js`: all textures are generated (windows, stone, faces, mirror, sky gradient), nothing remote.
+  - `src/scenes/CityScene.jsx`: lighting, fog, local Lightformer environment, walking; variant `platform` | `mirror` | `drift`. Drift uses cool lights plus a CSS `saturate(0.5)` on the canvas (`.app--cool`, scenes 08 and 09 only).
+  - Walker now takes `bounds` (circle or rectangle) and uses `spawn.pos[1]` as eye height, so the raised platform works. Spawns and bounds for 01, 02, 08 are in `scenes.js`.
+  - Scene 01: stand on the platform (eye 8.65) looking down at the plaza; scene 02: street level near the mirrors; scene 08: same street, cool grade, identical faces, "STAY UPDATED. STAY RELEVANT.", "YOUR PROFILE IS OUTDATED."
+
 ## Verified (headless Chrome)
-`?scene=1` placeholder; `?scene=3` → scan → 62 → options 76/84/88 → confirm → scene 05 → Continue through 06–10 → end → Restart returns to landing. Fixed on the way: drei `<Html>` overlays broke when the showroom was in the very first mount (`?scene=N`); they now mount after the first commit.
+City scenes 01, 02, 08 render (checked at 700x425 in headless software rendering); city -> clinic transition works; clinic still scans to 62 after the Walker change. `?scene=1` placeholder; `?scene=3` → scan → 62 → options 76/84/88 → confirm → scene 05 → Continue through 06–10 → end → Restart returns to landing. Fixed on the way: drei `<Html>` overlays broke when the showroom was in the very first mount (`?scene=N`); they now mount after the first commit.
 
 ## Known issues / notes
 - Script conflict: scene 06 says "SEASON 07 — ACTIVE" but scene 07 updates from Season 06 to 07. Copy kept verbatim; resolve before building 06/07.
@@ -33,5 +41,10 @@ Script is `docs/context1.md`; spec is `docs/build-prompt.md`; brief in `docs/bri
 - Basic WASD only: no object collisions, proximity prompts, crosshair, guidance marker or per-room spawns yet.
 - Lint: warnings only (fast-refresh, R3F object mutation).
 
+- City is untuned on a real GPU. In headless software rendering a frame at 1400x850 takes minutes, so city checks used a 700x425 viewport. Check frame rate on real hardware; if slow, lower crowd/tower counts or the plaza texture repeat.
+- City look is a first pass: monotone warm grading, simple facades, people are plain cones with heads, no collision with people or screens, no narration or interactions yet (mirror, FFS board are static).
+- Crowd faces are small and mostly seen from behind at street level; the ad faces are canvas-drawn stylisation, not photoreal.
+- Pointer lock can't be tested headless (shows a harmless error when a scripted click tries to lock).
+
 ## Next step
-Stage B: build the `city` environment (scenes 01, 02, 08) from the boards: elevated platform, billboards with the script lines, FFS display, crowd of similar faces (`src/avatars`), amber dusk grade.
+Tune the city on a real machine (look and frame rate), then Stage C: the interactive moments (narration playback, mirror interaction in 02, drift notification in 08) or the next environment (apartment for 06 and 07), whichever you prefer.

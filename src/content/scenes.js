@@ -1,13 +1,15 @@
 // One entry per scene. `narration` is verbatim from docs/context1.md.
-// `spawn` is where the player starts (pos at eye height, look = point they face); only the
-// clinic spawn is final, the rest are provisional until those environments are built.
+// `spawn` is where the player starts (pos[1] is eye height, look = point they face). `bounds` keeps
+// the player in the walkable area: { cx, cz, r } circle or { minX, maxX, minZ, maxZ } rectangle.
+// Clinic and city are real; the other environments' spawns are provisional until they are built.
 // On-screen lines (billboards, scores, UI labels) live in copy.js, not here.
 export const SCENES = [
   {
     id: 1,
     title: "The Optimised City",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 14], look: [0, 7, -20] },
+    spawn: { pos: [0, 8.65, 28.6], look: [0, -1, -18] },
+    bounds: { minX: -10.5, maxX: 10.5, minZ: 27.3, maxZ: 36 },
     narration: `"Welcome to 2037.
 
 Technology has transformed almost every aspect of human life. But one of the biggest changes has been something far more personal.
@@ -22,7 +24,8 @@ Beauty is no longer just a personal preference. It has become a measurable stand
     id: 2,
     title: "The Social Mirror",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 10], look: [0, 3, -12] },
+    spawn: { pos: [0, 1.65, 22], look: [-4, 2, 4] },
+    bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
     narration: `"Facial optimisation has become part of everyday life.
 
 Your appearance influences how you are perceived, how you present yourself and how society responds to you.
@@ -40,6 +43,7 @@ They are asking, 'Am I still relevant?'"`,
     title: "The FORMA Clinic",
     environment: 'clinic',
     spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    bounds: { cx: 0, cz: 0, r: 7.2 },
     narration: `"FORMA was created to make facial transformation personal, precise and accessible.
 
 Every transformation begins with a baseline.
@@ -53,6 +57,7 @@ This profile becomes the reference point for every future modification."`,
     title: "The Design and Preview Atelier",
     environment: 'clinic',
     spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    bounds: { cx: 0, cz: 0, r: 7.2 },
     narration: `"With the baseline registered, the customer can begin designing their next appearance.
 
 FORMA's AI generates personalised facial profiles based on selected preferences and current design trends.
@@ -68,6 +73,7 @@ It becomes something they can physically experience."`,
     title: "The Commitment",
     environment: 'clinic',
     spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
+    bounds: { cx: 0, cz: 0, r: 7.2 },
     narration: `"Once the customer approves the target profile, the transformation is authorised.
 
 The Permanence Ampoule represents the point of commitment.
@@ -112,7 +118,8 @@ What begins as a choice slowly becomes an expectation."`,
     id: 8,
     title: "The Drift",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 10], look: [0, 3, -12] },
+    spawn: { pos: [0, 1.65, 22], look: [-4, 2, 4] },
+    bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
     narration: `"Over time, millions of people begin choosing from the same recommended facial profiles.
 
 Different individuals start converging towards similar appearances.

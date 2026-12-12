@@ -13,7 +13,7 @@ import Walker from './Walker.jsx'
 // The 'clinic' environment (scenes 03-05) is this one showroom; only the camera shot, bust and overlays change.
 // step: 'scan' (scene 03) | 'design' (scene 04) | 'hold' (scene 05, not built yet)
 // State arrives as props (not context) because the Html overlays render in their own React roots.
-export default function ShowroomScene({ step, spawn, scanPhase, selectedFace, faceFitScore, actions }) {
+export default function ShowroomScene({ step, spawn, bounds, scanPhase, selectedFace, faceFitScore, actions }) {
   const [hover, setHover] = useState(false)
   const boost = useRef(0)
   // drei <Html> must not mount inside the very first commit (React dev double-effects tear its root down
@@ -61,7 +61,7 @@ export default function ShowroomScene({ step, spawn, scanPhase, selectedFace, fa
     <>
       <color attach="background" args={['#ece6da']} />
       <fog attach="fog" args={['#e9e3d8', 20, 40]} />
-      {walking ? <Walker pose={pose} spawn={spawn} /> : <CameraRig shot={shot} initial={pose.current ?? 'settle'} />}
+      {walking ? <Walker pose={pose} spawn={spawn} bounds={bounds} /> : <CameraRig shot={shot} initial={pose.current ?? 'settle'} />}
 
       <hemisphereLight args={['#fff8ee', '#a9a6a0', 0.7]} />
       <directionalLight

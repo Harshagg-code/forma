@@ -17,6 +17,7 @@ export const COPY = {
       'THE NEW STANDARD OF BEAUTY — UPDATED EVERY SEASON.',
     ],
     ffsLabel: 'FACE FIT SCORE',
+    pavilion: ['FORMA', 'FACIAL TRANSFORMATION SYSTEM'], // [board]
     ffsTiers: [ // [board]
       { name: 'ELITE', range: '90 – 100' },
       { name: 'PRIME', range: '75 – 89' },
@@ -30,6 +31,7 @@ export const COPY = {
     score: `YOUR FACE FIT SCORE: ${SCORES.mirror}/100.`,
     verdict: 'BELOW CURRENT COHORT AVERAGE.',
     upgrade: 'PROFILE UPGRADE AVAILABLE — SEASON 07.',
+    trends: 'POPULAR PROFILES — THIS SEASON', // [board]
   },
 
   // ---- scene 03 · clinic scan ----

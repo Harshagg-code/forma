@@ -166,3 +166,6 @@ body {
   margin: 0; font-size: 0.85rem; letter-spacing: 0.35em; padding-left: 0.35em; text-transform: uppercase;
   color: rgba(43, 42, 42, 0.75); animation: hintfade 7s ease forwards; pointer-events: none;
 }
+
+/* scenes 08-09: cooler, desaturated grade (cheap CSS filter, no post-processing) */
+.app--cool canvas { filter: saturate(0.5) contrast(1.03); }

@@ -22,6 +22,7 @@ export const mats = {
   }),
   charcoal: new THREE.MeshStandardMaterial({ color: COLORS.charcoal, roughness: 0.45, metalness: 0.2 }),
   ivory: new THREE.MeshStandardMaterial({ color: COLORS.ivory, roughness: 0.7 }),
+  charcoalSoft: new THREE.MeshStandardMaterial({ color: '#d4d0c8', roughness: 0.35, metalness: 0.1 }), // pearl stone for decks
 }
 
 // Revolve a [[radius, y], ...] profile around the Y axis (bottom to top, outward normals).
