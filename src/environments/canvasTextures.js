@@ -121,3 +121,72 @@ export function diffLinesTexture() {
     g.setLineDash([])
   })
 }
+
+// ---- scene 05: projected facial map ----
+// A flat map in face coordinates (u right, v up, metres, origin at the middle of the face). One texture per zone so
+// the zones can light one after another; plus a faint wireframe base. Order matches COPY.apartment.zones:
+// BROW, CHEEKS, JAWLINE, CHIN, TEMPLES, NECK.
+export const FACE_MAP = { w: 0.36, h: 0.5, cy: -0.06, vTop: 0.19 }
+const ZONE_SHAPES = [
+  (p) => p.rect(-0.07, 0.046, 0.07, 0.088, 0.012), // brow
+  (p) => { p.ell(-0.053, -0.02, 0.032, 0.027); p.ell(0.053, -0.02, 0.032, 0.027) }, // cheeks
+  (p) => { p.arc(-1); p.arc(1) }, // jawline
+  (p) => p.ell(0, -0.122, 0.028, 0.018), // chin
+  (p) => { p.ell(-0.088, 0.045, 0.018, 0.03); p.ell(0.088, 0.045, 0.018, 0.03) }, // temples
+  (p) => p.rect(-0.045, -0.225, 0.045, -0.15, 0.01), // neck
+]
+function painter(g, W, H) {
+  const sx = W / FACE_MAP.w, sy = H / FACE_MAP.h
+  const X = (u) => W / 2 + u * sx
+  const Y = (v) => (FACE_MAP.vTop - v) * sy
+  return {
+    X, Y,
+    ell: (u, v, ru, rv) => { g.moveTo(X(u) + ru * sx, Y(v)); g.ellipse(X(u), Y(v), ru * sx, rv * sy, 0, 0, Math.PI * 2) },
+    rect: (u0, v0, u1, v1, r) => { g.roundRect(X(u0), Y(v1), (u1 - u0) * sx, (v1 - v0) * sy, r * sx) },
+    arc: (s) => { // jaw: from below the ear to the chin, as a thick curved band
+      g.moveTo(X(s * 0.075), Y(-0.045))
+      g.quadraticCurveTo(X(s * 0.068), Y(-0.105), X(s * 0.012), Y(-0.13))
+      g.lineTo(X(s * 0.012), Y(-0.108))
+      g.quadraticCurveTo(X(s * 0.05), Y(-0.088), X(s * 0.058), Y(-0.045))
+      g.closePath()
+    },
+  }
+}
+export function faceMapZoneTexture(i) {
+  return canvasTexture(256, 356, (g, W, H) => {
+    g.clearRect(0, 0, W, H)
+    const p = painter(g, W, H)
+    g.beginPath(); ZONE_SHAPES[i](p)
+    g.fillStyle = 'rgba(238,140,40,0.34)'; g.fill()
+    g.save(); g.clip() // fine cross-hatch inside the zone
+    g.strokeStyle = 'rgba(214,112,20,0.55)'; g.lineWidth = 1
+    for (let k = -H; k < W + H; k += 9) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke() }
+    g.restore()
+    g.beginPath(); ZONE_SHAPES[i](p)
+    g.strokeStyle = 'rgba(255,150,30,1)'; g.lineWidth = 3; g.stroke()
+  })
+}
+export function faceMapBaseTexture() {
+  return canvasTexture(256, 356, (g, W, H) => {
+    g.clearRect(0, 0, W, H)
+    const p = painter(g, W, H)
+    g.strokeStyle = 'rgba(214,120,30,0.7)'; g.lineWidth = 1.5
+    g.beginPath(); g.ellipse(p.X(0), p.Y(-0.02), 0.082 * (W / FACE_MAP.w), 0.112 * (H / FACE_MAP.h), 0, 0, Math.PI * 2); g.stroke()
+    g.setLineDash([4, 5]); g.strokeStyle = 'rgba(214,120,30,0.55)'
+    ;[[0, -0.14, 0, 0.1], [-0.08, -0.01, 0.08, -0.01], [-0.075, 0.04, 0.075, 0.04], [-0.06, -0.075, 0.06, -0.075]].forEach(([u0, v0, u1, v1]) => {
+      g.beginPath(); g.moveTo(p.X(u0), p.Y(v0)); g.lineTo(p.X(u1), p.Y(v1)); g.stroke()
+    })
+    g.setLineDash([])
+    ;[[-0.04, 0.014], [0.04, 0.014]].forEach(([u, v]) => { g.beginPath(); g.arc(p.X(u), p.Y(v), 5, 0, Math.PI * 2); g.stroke() })
+    g.beginPath(); g.moveTo(p.X(-0.02), p.Y(-0.065)); g.quadraticCurveTo(p.X(0), p.Y(-0.075), p.X(0.02), p.Y(-0.065)); g.stroke()
+  })
+}
+
+// soft round glow (amber by default) for sprites
+export function glowTexture(rgb = '255,160,50') {
+  return canvasTexture(128, 128, (g, W, H) => {
+    const r = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2)
+    r.addColorStop(0, `rgba(${rgb},0.9)`); r.addColorStop(0.35, `rgba(${rgb},0.35)`); r.addColorStop(1, `rgba(${rgb},0)`)
+    g.fillStyle = r; g.fillRect(0, 0, W, H)
+  })
+}

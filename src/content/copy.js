@@ -8,7 +8,7 @@ export const SCORES = {
 }
 
 export const COPY = {
-  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance', clinic1: 'Walk to the Atelier', clinic2: 'Walk to the design screen', clinic3: 'Walk to the Permanence Suite' }, // bottom hint once you can move in scene 01
+  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance', clinic1: 'Walk to the Atelier', clinic2: 'Walk to the design screen', clinic3: 'Walk to the Permanence Suite', suite: 'Walk to the ampoule' }, // bottom hint once you can move in scene 01
   hint: 'WASD to move · Click to look',
 
   // ---- scene 01 · city ----
@@ -76,6 +76,9 @@ export const COPY = {
 
   // ---- scene 05 · commitment ----
   commitment: {
+    prompt: 'PRESS E TO ACTIVATE THE AMPOULE',
+    ampoule: 'PERMANENCE AMPOULE',
+    suite: 'PERMANENCE SUITE',
     confirmed: 'TARGET PROFILE CONFIRMED.',
     accepted: 'SUBSCRIPTION AGREEMENT ACCEPTED.',
     authorised: 'PERMANENCE PROCESS AUTHORISED.',

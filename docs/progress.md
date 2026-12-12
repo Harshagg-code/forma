@@ -86,3 +86,20 @@ City scenes 01, 02, 08 render (checked at 700x425 in headless software rendering
 
 - **Skin is matte satin.** The skin shader now forces metalness to 0 on skin texels and pulls roughness to 0.5 (optimised 80% of the way, porcelain fully), so there is a soft sheen and no chrome look. Natural skin keeps its own roughness. Clothes, hair and eyes are untouched.
 - **Difference lines realigned.** `diffLinesTexture` is now laid out in portrait-cell coordinates, measured from the hero_male portrait: brow, cheekbone and jaw arcs on both faces, with dashed level lines between them. Checked in scene 02 against the NPC compare mirror.
+
+## Stage F — Scene 05, The Commitment (Permanence Suite)
+
+- **Light.** In scene 05 the clinic grade is quieter and more clinical: cool-white hemisphere and key light at lower intensity, a single white point light over the chair, amber pools in the other rooms turned down, environment intensity 0.55 and tone-mapping exposure 0.82 (restored on exit).
+- **Patient.** hero_female lies in a new procedure chair (`ProcedureChair` in `Clinic.jsx`). `Avatar` gained `pose="reclined"`: the pelvis tips the torso back by `RECLINE` (1.0 rad), and the legs and arms are re-aimed like the seated pose, with legs nearly level and arms along the torso. It also gained a `rate` prop that slows the face and skin blends (0.35 here, so the change takes a few seconds).
+- **Robotic arm.** A floor plate and column behind her head carry a jointed arm: shoulder, upper arm, elbow, forearm, wrist and a lens applicator. Each frame a two-link solve points the wrist at a target. It idles parked above her, then moves in over the brow and sweeps each zone while the lens glows and a faint amber beam falls on the face.
+- **Projected facial map.** A map hovers just over her face, positioned from the head bone so it follows the pose. It has six zones in `COPY.apartment.zones` order: BROW, CHEEKS, JAWLINE, CHIN, TEMPLES, NECK. Each zone is its own canvas texture, built in `canvasTextures.js` (`faceMapZoneTexture`, `faceMapBaseTexture`). They light in sequence, 1.5 s each, with the active one pulsing and the zone name beside it; lit zones stay softly lit, then the map fades.
+- **Ampoule.** `PermanenceCartridge` sits in a glass case on a pedestal (`AmpouleCase`). When activated it glows amber (a tinted shell, a soft sprite halo, a pulsing base ring).
+- **Flow.**
+  1. The viewer walks to the case and presses E (`PRESS E TO ACTIVATE THE AMPOULE`).
+  2. A camera takeover opens on a wide shot of the chair.
+  3. `TARGET PROFILE CONFIRMED.`, `SUBSCRIPTION AGREEMENT ACCEPTED.` and `PERMANENCE PROCESS AUTHORISED.` appear in order (`PermanenceUI.jsx`, top of the screen).
+  4. The camera moves in to a close shot of her face and the arm works through the six zones. About halfway, her face preset lerps from original to the profile chosen in the Atelier and her skin goes to optimised. If the viewer skipped the Atelier, it falls back to refined.
+  5. At the end her eyes open, the map fades, and after 3.2 s the scene fades to scene 06 (the apartment placeholder).
+- **State.** `permanencePhase` ('walk' | 'authorising' | 'applying' | 'done'), reset on entering scene 05. Timings are in `PERM` (`Clinic.jsx`): authorise 7.6 s, zone 1.5 s, settle 3.2 s.
+- **Checked** in headless Chrome. Not checked: the real walk from the door to the case, since I jumped to scene 05 and triggered E with a synthetic key event.
+- **Known issues.** The walker has no collision with the chair or arm, so the player can walk through them. The face map sits about a centimetre off her face and is only roughly aligned. The zone label text is small.

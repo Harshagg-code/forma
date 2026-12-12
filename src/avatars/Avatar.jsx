@@ -11,7 +11,7 @@ import { FACE_BONES, boneTarget } from './facePresets.js'
 // facePreset: see facePresets.js   expression: 'neutral' | 'closed' | 'smile'
 // skin: 'natural' | 'optimised' | 'porcelain' (blended in the shader, so switching is smooth)
 // snap: apply preset / skin / expression instantly (used when rendering portraits)
-// pose: 'stand' (default, or the clip) | 'seated' (hips, legs and arms posed by hand)
+// pose: 'stand' (default, or the clip) | 'seated' (hips, legs and arms posed by hand) | 'reclined' (procedure chair: torso tipped back)
 
 const base = `${import.meta.env.BASE_URL}models/avatars/`
 export const AVATAR_URL = (name) => `${base}${name}.glb`
@@ -21,6 +21,9 @@ export const CLIPS_URL = (model) => `${base}${isMale(model) ? 'clips_male' : 'cl
 export const WALK_SPEED = { female: 1.214, male: 1.0115 }
 export const walkSpeed = (model) => (isMale(model) ? WALK_SPEED.male : WALK_SPEED.female)
 
+export const RECLINE = 1.0 // torso tilt back from vertical, radians
+const RECLINE_HIP_Y = 0.6 // hip height above the avatar's origin when reclined
+const AXIS_X = new THREE.Vector3(1, 0, 0)
 const SKINS = {
   natural: { mix: 0, tint: '#ffffff', rough: 0 },
   optimised: { mix: 0.45, tint: '#f6e2d2', rough: 0.8 },
@@ -79,7 +82,7 @@ function cleanClips(clips) {
 
 export default function Avatar({
   model = 'hero_female', clip, facePreset = 'original', expression = 'neutral', skin = 'natural',
-  blink = true, pose = 'stand', snap = false, offset, timeScale = 1, ref: outerRef, ...props
+  blink = true, pose = 'stand', snap = false, offset, timeScale = 1, rate = 1, ref: outerRef, ...props
 }) {
   const { scene } = useGLTF(AVATAR_URL(model))
   const { animations: rawClips } = useGLTF(CLIPS_URL(model))
@@ -122,11 +125,24 @@ export default function Avatar({
         [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.05, -0.3, 1]],
       ]
     }
-    const limbs = [...L('L'), ...L('R')].map(([b, c, d]) => ({ b: get(b), c: get(c), d: new THREE.Vector3(...d).normalize() })).filter((l) => l.b && l.c)
-    limbs.forEach((l) => { l.rest = l.b.quaternion.clone() })
+    // reclined (procedure chair): legs nearly level, arms resting along the tilted torso
+    const LR = (side) => {
+      const sx = side === 'L' ? 1 : -1
+      return [
+        [`Bip01_${side}_Thigh`, `Bip01_${side}_Calf`, [sx * 0.1, 0.05, 1]],
+        [`Bip01_${side}_Calf`, `Bip01_${side}_Foot`, [sx * 0.05, -0.2, 1]],
+        [`Bip01_${side}_Foot`, `Bip01_${side}_Toe0`, [0, 0.35, 1]],
+        [`Bip01_${side}_UpperArm`, `Bip01_${side}_Forearm`, [sx * 0.2, -0.55, 0.5]],
+        [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.1, -0.12, 1]],
+      ]
+    }
+    const mk = (list) => list.map(([b, c, d]) => ({ b: get(b), c: get(c), d: new THREE.Vector3(...d).normalize() })).filter((l) => l.b && l.c)
+    const limbs = mk([...L('L'), ...L('R')])
+    const limbsR = mk([...LR('L'), ...LR('R')])
+    ;[...limbs, ...limbsR].forEach((l) => { l.rest = l.b.quaternion.clone() })
     const hips = get('Bip01')
     const foot = get('Bip01_L_Foot')
-    return { root, u, morphs, bones, limbs, hips, foot, hipsY: hips?.position.y ?? 0, footY: null }
+    return { root, u, morphs, bones, limbs, limbsR, hips, hipsRest: hips?.quaternion.clone(), foot, hipsY: hips?.position.y ?? 0, footY: null }
   }, [scene])
 
   const state = useRef({
@@ -150,8 +166,8 @@ export default function Avatar({
 
   useFrame(({ clock }, dt) => {
     const st = state.current
-    const k = snap ? 1 : 1 - Math.exp(-dt * 5)
-    const kSkin = snap ? 1 : 1 - Math.exp(-dt * 2.5)
+    const k = snap ? 1 : 1 - Math.exp(-dt * 5 * rate)
+    const kSkin = snap ? 1 : 1 - Math.exp(-dt * 2.5 * rate)
 
     // skin grade
     const sk = SKINS[skin] ?? SKINS.natural
@@ -171,6 +187,30 @@ export default function Avatar({
       e.b.scale.set(e.s.x * cur[0], e.s.y * cur[1], e.s.z * cur[2])
       e.b.position.set(e.p.x + cur[3], e.p.y + cur[4], e.p.z + cur[5])
     })
+
+    // reclined pose: the pelvis tips the torso back (about the group's x axis), the legs and arms are re-aimed as when seated
+    if (pose === 'reclined' && rig.limbsR.length) {
+      const g = group.current
+      g.updateWorldMatrix(true, true)
+      g.getWorldQuaternion(v.qg)
+      rig.hips.position.y = RECLINE_HIP_Y
+      rig.hips.parent.getWorldQuaternion(v.qa)
+      v.qb.setFromAxisAngle(AXIS_X, -RECLINE).premultiply(v.qg).multiply(v.qg.clone().invert()) // world tilt
+      rig.hips.quaternion.copy(v.qa.clone().invert().multiply(v.qb).multiply(v.qa).multiply(rig.hipsRest))
+      rig.limbsR.forEach((l) => {
+        l.b.quaternion.copy(l.rest)
+        l.b.updateWorldMatrix(true, true)
+        l.b.getWorldPosition(v.a); l.c.getWorldPosition(v.b)
+        v.b.sub(v.a).normalize()
+        const want = l.d.clone().applyQuaternion(v.qg)
+        v.qa.setFromUnitVectors(v.b, want)
+        l.b.getWorldQuaternion(v.qb)
+        v.qb.premultiply(v.qa)
+        l.b.parent.getWorldQuaternion(v.qa)
+        l.b.quaternion.copy(v.qa.invert().multiply(v.qb))
+        l.b.updateWorldMatrix(false, true)
+      })
+    }
 
     // seated pose: re-aim the legs and arms from their rest orientation, then drop the hips so the feet stay on the floor
     if (pose === 'seated' && rig.limbs.length) {

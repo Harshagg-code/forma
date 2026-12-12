@@ -10,6 +10,7 @@ import Landing from './ui/Landing.jsx'
 import PlaceholderScene from './ui/PlaceholderScene.jsx'
 import ScanUI from './ui/ScanUI.jsx'
 import DesignUI from './ui/DesignUI.jsx'
+import PermanenceUI from './ui/PermanenceUI.jsx'
 import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
 import ClinicScene from './scenes/ClinicScene.jsx'
@@ -24,7 +25,7 @@ function Shell() {
   // the clinic environment (current showroom) covers scenes 03-05
   const cityVariant = state.stage === 1 ? 'platform' : state.stage === 2 ? 'mirror' : 'drift'
   const cool = state.stage === 8 || state.stage === 9 // cooler, desaturated grade only for scenes 08 and 09
-  const clinicStep = state.stage === 3 ? 'scan' : state.stage === 4 ? 'design' : 'hold'
+  const clinicStep = state.stage === 3 ? 'scan' : state.stage === 4 ? 'design' : 'permanence'
 
   return (
     <div className={`app ${cool ? 'app--cool' : ''}`}>
@@ -50,6 +51,7 @@ function Shell() {
             bounds={scene.bounds}
             scanPhase={state.scanPhase}
             atelierPhase={state.atelierPhase}
+            permanencePhase={state.permanencePhase}
             selectedFace={state.selectedFace}
             actions={actions}
             onExit={() => fadeThrough(actions.nextScene)}
@@ -61,9 +63,10 @@ function Shell() {
         {state.stage === 'landing' && <Landing />}
         {env === 'clinic' && clinicStep === 'scan' && <ScanUI />}
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
+        {env === 'clinic' && clinicStep === 'permanence' && <PermanenceUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
-        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && !(env === 'clinic' && clinicStep !== 'hold') && (
+        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && env !== 'clinic' && (
           <PlaceholderScene over={env === 'clinic' || env === 'city'} />
         )}
       </div>

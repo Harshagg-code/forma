@@ -183,3 +183,12 @@ body {
 .guide--bottom { top: auto; bottom: 9vh; }
 .guide--dark { color: rgba(43, 42, 42, 0.85); text-shadow: 0 0 12px rgba(255, 248, 236, 0.85); }
 .scene-ui--design .option__line { display: none; } /* keep the cards compact so the 3D screen stays visible */
+
+/* scene 05: authorisation lines, clinical and quiet */
+@keyframes authin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.auth { position: fixed; top: 7vh; left: 0; right: 0; justify-items: center; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.auth__line {
+  opacity: 0; font-size: 0.95rem; letter-spacing: 0.38em; padding-left: 0.38em; text-transform: uppercase; color: rgba(43, 42, 42, 0.85);
+  text-shadow: 0 0 12px rgba(250, 248, 242, 0.9); animation: authin 0.9s ease forwards;
+}
+.auth__line::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.9rem; border-radius: 50%; background: var(--champagne); vertical-align: 0.05em; }

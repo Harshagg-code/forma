@@ -6,14 +6,14 @@ import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-lat
 import { COPY, SCORES } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import PermanenceCartridge from '../products/PermanenceCartridge.jsx'
-import GuidedApplicator from '../products/GuidedApplicator.jsx'
 import PreviewMask from '../products/PreviewMask.jsx'
 import { ScanRing } from '../products/ScanningCradle.jsx'
 import ScanFX from '../face/ScanFX.jsx'
-import Avatar from '../avatars/Avatar.jsx'
+import Avatar, { RECLINE } from '../avatars/Avatar.jsx'
 import { FACE_PRESETS } from '../avatars/facePresets.js'
 import { FaceStudio, PortraitRow } from '../avatars/FaceStudio.jsx'
-import { CASE, CHAMBER, CHAIR_POS, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
+import { faceMapBaseTexture, faceMapZoneTexture, FACE_MAP, glowTexture } from './canvasTextures.js'
+import { AMPOULE, CASE, CHAMBER, CHAIR_POS, PROCEDURE, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
 
 // The FORMA clinic (scenes 03-05): three circular pearl-white rooms joined by corridors, soft amber light.
 //   Scan Suite (x=0): the customer in a scanning chair, sensor ring, hologram panel
@@ -506,21 +506,258 @@ function Atelier({ phase, selectedFace, onPrinted }) {
 }
 
 // ---------- Permanence Suite ----------
+// Scene 05. Quieter, clinical: the customer (hero_female) lies reclined in the procedure chair, a jointed robotic arm
+// stands behind her head, and a projected facial map lights its six zones in sequence over her face. The Permanence
+// Ampoule sits in a glass case across the room; activating it starts the sequence (phase from ClinicScene).
+//   phase: 'walk' | 'authorising' | 'applying' | 'done'
 
-function PermanenceSuite() {
-  const x = ROOMS.permanence.x
+export const PERM = { authorise: 7.6, zone: 1.5, settle: 3.2 } // seconds: lines, per zone, reveal after the last zone
+const ZONE_V = [[0, 0.067], [0.053, -0.02], [0, -0.09], [0, -0.122], [0.088, 0.045], [0, -0.19]] // arm target per zone (u, v)
+const NY = Math.sin(RECLINE), NZ = Math.cos(RECLINE) // face normal, chair-local
+const UY = Math.cos(RECLINE), UZ = -Math.sin(RECLINE) // towards the top of the head
+const FACE_OFF = { up: 0.08, fwd: 0.07 } // face centre from the head bone
+const SHOULDER = [0, 1.75, -1.6] // arm base (chair-local)
+const L1 = 0.82, L2 = 0.82, TOOL = 0.28, GAP = 0.24
+const PARK = new THREE.Vector3(0, 2.1, -1.0)
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v))
+
+function ProcedureChair() {
   return (
     <group>
-      <ScanChair position={[x, 0, -0.2]} rotation={[0, Math.PI / 2, 0]} />
-      <Pedestal position={[x + 2.8, 0, -3.1]} radius={0.55}>
-        <Showpiece y={0.1} position-x={-0.25} scale={0.6}><PermanenceCartridge /></Showpiece>
-        <Showpiece y={0.1} position-x={0.28} scale={0.6}><GuidedApplicator /></Showpiece>
+      <mesh position={[0, 0.03, 0.05]} material={mats.chrome}><cylinderGeometry args={[0.55, 0.6, 0.06, 48]} /></mesh>
+      <mesh position={[0, 0.03, 0.05]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.575, 0.012, 8, 64]} /></mesh>
+      <mesh position={[0, 0.27, -0.05]} material={mats.chrome}><cylinderGeometry args={[0.07, 0.1, 0.5, 20]} /></mesh>
+      {/* seat, back (tipped to RECLINE), head rest and leg rest */}
+      <RoundedBox args={[0.66, 0.1, 0.55]} radius={0.045} smoothness={4} position={[0, 0.5, 0.08]} material={mats.porcelain} />
+      <group position={[0, 0.786, -0.474]} rotation={[-RECLINE, 0, 0]}>
+        <RoundedBox args={[0.66, 1.0, 0.1]} radius={0.045} smoothness={4} material={mats.porcelain} />
+        <RoundedBox args={[0.3, 0.2, 0.12]} radius={0.06} smoothness={4} position={[0, 0.5, 0.07]} material={mats.ivory} />
+      </group>
+      <RoundedBox args={[0.5, 0.09, 0.9]} radius={0.04} smoothness={4} position={[0, 0.45, 0.62]} rotation={[0.06, 0, 0]} material={mats.porcelain} />
+      {[-1, 1].map((sx) => (
+        <RoundedBox key={sx} args={[0.09, 0.05, 0.8]} radius={0.02} smoothness={3} position={[sx * 0.42, 0.62, 0.12]} material={mats.ivory} />
+      ))}
+    </group>
+  )
+}
+
+// where the middle of her face is, chair-local, from the head bone (so the map and the arm follow the pose)
+const FACE_FALLBACK = new THREE.Vector3(0, 1.0, -0.62)
+const v3 = new THREE.Vector3()
+function faceCentre(patient, chair, out) {
+  const head = patient.current?.getObjectByName('Bip01_Head')
+  if (!head || !chair.current) return out.copy(FACE_FALLBACK)
+  head.getWorldPosition(out)
+  chair.current.worldToLocal(out)
+  out.y += UY * FACE_OFF.up + NY * FACE_OFF.fwd
+  out.z += UZ * FACE_OFF.up + NZ * FACE_OFF.fwd
+  return out
+}
+
+function ProcedureStation({ phase, face }) {
+  const chair = useRef()
+  const patient = useRef()
+  const map = useRef()
+  const arm = { yaw: useRef(), upper: useRef(), elbow: useRef(), wrist: useRef() }
+  const beam = useRef()
+  const lens = useRef()
+  const zoneMats = useRef([])
+  const labels = useRef([])
+  const baseMat = useRef()
+  const clk = useRef({ phase: null, t0: 0 })
+  const wrist = useMemo(() => new THREE.Vector3().copy(PARK), [])
+  const fc = useMemo(() => new THREE.Vector3(), [])
+  const sh = useMemo(() => new THREE.Vector3(...SHOULDER), [])
+  const [morph, setMorph] = useState(false)
+  const zoneTex = useMemo(() => [0, 1, 2, 3, 4, 5].map(faceMapZoneTexture), [])
+  const baseTex = useMemo(faceMapBaseTexture, [])
+  const done = phase === 'done'
+  const morphing = morph || done
+
+  useFrame(({ clock }, dt) => {
+    const e = clock.elapsedTime
+    if (clk.current.phase !== phase) clk.current = { phase, t0: e }
+    const t = e - clk.current.t0
+    faceCentre(patient, chair, fc)
+
+    // map + zone brightness
+    let mapA = 0, active = -1
+    const lit = new Array(6).fill(0)
+    if (phase === 'authorising') mapA = clampN(t / 2.5, 0, 1)
+    if (phase === 'applying') {
+      mapA = 1
+      active = Math.min(5, Math.floor(t / PERM.zone))
+      for (let i = 0; i < 6; i++) {
+        const ti = t - i * PERM.zone
+        lit[i] = ti < 0 ? 0 : ti < 0.3 ? ti / 0.3 : ti < PERM.zone ? 1 : 0.4
+      }
+      if (!morph && t > PERM.zone * 3) setMorph(true)
+    }
+    if (phase === 'done') { mapA = clampN(1 - t / 1.6, 0, 1); lit.fill(0.4) }
+    if (map.current) {
+      map.current.visible = mapA > 0.01
+      map.current.position.set(fc.x, fc.y + NY * 0 + 0.0, fc.z).addScaledVector(v3.set(0, NY, NZ), 0.05)
+    }
+    if (baseMat.current) baseMat.current.opacity = mapA * 0.9
+    zoneMats.current.forEach((m, i) => { if (m) m.opacity = mapA * lit[i] * (i === active ? 0.8 + 0.2 * Math.sin(e * 9) : 0.55) })
+    labels.current.forEach((g, i) => { if (g) g.visible = i === active && mapA > 0.5 })
+
+    // arm: parked, then hovering over the brow, then following the lit zone; a two-link solve to the wrist target
+    let u = 0, v = 0.067, k = 1.1
+    if (phase === 'walk') k = 1
+    if (phase === 'applying') {
+      const ti = t - active * PERM.zone
+      const p = clampN(ti / PERM.zone, 0, 1)
+      const sw = Math.sin(p * Math.PI * 2) // a slow sweep within the zone
+      ;[u, v] = ZONE_V[active]
+      if (active === 1 || active === 4) u *= sw
+      if (active === 2) { u = 0.05 * sw; v = -0.095 }
+      k = 3
+    }
+    if (phase === 'done') k = 1.2
+    const target = v3.set(0, 0, 0)
+    if (phase === 'walk' || phase === 'done') {
+      target.copy(PARK).add({ x: Math.sin(e * 0.4) * 0.04, y: Math.sin(e * 0.7) * 0.03, z: 0 })
+    } else {
+      target.set(fc.x + u, fc.y + UY * v, fc.z + UZ * v).addScaledVector({ x: 0, y: NY, z: NZ }, GAP + TOOL)
+    }
+    wrist.lerp(target, 1 - Math.exp(-dt * k))
+    const d = target.copy(wrist).sub(sh)
+    const yaw = Math.atan2(d.x, d.z)
+    const r = Math.hypot(d.x, d.z)
+    const dist = clampN(Math.hypot(r, d.y), Math.abs(L1 - L2) + 0.03, L1 + L2 - 0.01)
+    const alpha = Math.atan2(d.y, r) + Math.acos(clampN((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1))
+    const bend = Math.PI - Math.acos(clampN((L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2), -1, 1))
+    const toolPitch = Math.atan2(-NY, -NZ)
+    arm.yaw.current.rotation.y = yaw
+    arm.upper.current.rotation.x = -alpha
+    arm.elbow.current.rotation.x = bend
+    arm.wrist.current.rotation.x = -toolPitch - (-alpha + bend)
+    const on = phase === 'applying' ? 1 : phase === 'authorising' ? 0.15 : 0
+    if (beam.current) beam.current.opacity += (on * 0.07 - beam.current.opacity) * (1 - Math.exp(-dt * 4))
+    if (lens.current) lens.current.emissiveIntensity = 0.6 + on * 3
+  })
+
+  const zones = COPY.apartment.zones
+  return (
+    <group ref={chair} position={PROCEDURE.pos} rotation={[0, PROCEDURE.rotY, 0]}>
+      <ProcedureChair />
+      <Suspense fallback={null}>
+        <Avatar
+          ref={patient} model="hero_female" pose="reclined" rate={0.35}
+          expression={done ? 'neutral' : 'closed'}
+          facePreset={morphing ? face : 'original'} skin={morphing ? 'optimised' : 'natural'}
+        />
+      </Suspense>
+
+      {/* projected facial map, hovering just above her face: six zones, lit in sequence */}
+      <group ref={map} rotation={[-RECLINE, 0, 0]} visible={false}>
+        <mesh position={[0, FACE_MAP.cy, 0]} renderOrder={5}>
+          <planeGeometry args={[FACE_MAP.w, FACE_MAP.h]} />
+          <meshBasicMaterial ref={baseMat} map={baseTex} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
+        </mesh>
+        {zoneTex.map((tex, i) => (
+          <mesh key={i} position={[0, FACE_MAP.cy, 0.002]} renderOrder={6}>
+            <planeGeometry args={[FACE_MAP.w, FACE_MAP.h]} />
+            <meshBasicMaterial ref={(m) => { zoneMats.current[i] = m }} map={tex} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
+          </mesh>
+        ))}
+        {zones.map((z, i) => (
+          <group key={z} ref={(g) => { labels.current[i] = g }} position={[0.14, ZONE_V[i][1], 0.004]} visible={false}>
+            <mesh position={[-0.03, 0, 0]}><planeGeometry args={[0.06, 0.0015]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
+            <T size={0.016} anchorX="left" position={[0.005, 0, 0]}>{z}</T>
+          </group>
+        ))}
+      </group>
+
+      {/* robotic arm: floor plate and column behind her head, shoulder, upper arm, elbow, forearm, wrist, applicator */}
+      <group>
+        <mesh position={[0, 0.03, SHOULDER[2]]} material={mats.chrome}><cylinderGeometry args={[0.34, 0.38, 0.06, 40]} /></mesh>
+        <mesh position={[0, SHOULDER[1] / 2, SHOULDER[2]]} material={mats.porcelain}><cylinderGeometry args={[0.09, 0.12, SHOULDER[1], 24]} /></mesh>
+        <mesh position={[0, 0.9, SHOULDER[2]]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.105, 0.008, 8, 40]} /></mesh>
+        <group position={SHOULDER}>
+          <mesh material={mats.chrome}><sphereGeometry args={[0.13, 24, 16]} /></mesh>
+          <group ref={arm.yaw}>
+            <group ref={arm.upper}>
+              <mesh position={[0, 0, L1 / 2]} rotation={[Math.PI / 2, 0, 0]} material={mats.porcelain}><capsuleGeometry args={[0.055, L1 - 0.2, 8, 20]} /></mesh>
+              <group position={[0, 0, L1]}>
+                <mesh material={mats.chrome}><sphereGeometry args={[0.085, 20, 14]} /></mesh>
+                <mesh rotation={[0, Math.PI / 2, 0]} material={mats.champagne}><torusGeometry args={[0.088, 0.008, 8, 36]} /></mesh>
+                <group ref={arm.elbow}>
+                  <mesh position={[0, 0, L2 / 2]} rotation={[Math.PI / 2, 0, 0]} material={mats.porcelain}><capsuleGeometry args={[0.045, L2 - 0.18, 8, 20]} /></mesh>
+                  <group position={[0, 0, L2]}>
+                    <mesh material={mats.chrome}><sphereGeometry args={[0.065, 18, 12]} /></mesh>
+                    <group ref={arm.wrist}>
+                      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]} material={mats.silver}><cylinderGeometry args={[0.05, 0.035, 0.2, 24]} /></mesh>
+                      <mesh position={[0, 0, TOOL - 0.03]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.045, 0.045, 0.012, 28]} /><meshStandardMaterial ref={lens} color="#f6e4b8" emissive="#ffc27a" emissiveIntensity={0.6} /></mesh>
+                      <mesh position={[0, 0, TOOL + GAP / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={4}>
+                        <cylinderGeometry args={[0.1, 0.02, GAP, 28, 1, true]} />
+                        <meshBasicMaterial ref={beam} color="#ff9a2e" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} fog={false} />
+                      </mesh>
+                    </group>
+                  </group>
+                </group>
+              </group>
+            </group>
+          </group>
+        </group>
+      </group>
+    </group>
+  )
+}
+
+// The Permanence Ampoule in a glass case: dormant until activated, then it glows amber
+function AmpouleCase({ phase }) {
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e8eef0', metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), [])
+  const ring = useMemo(() => mats.champagne.clone(), [])
+  const shell = useRef()
+  const halo = useRef()
+  const glow = useMemo(() => glowTexture(), [])
+  const lit = useRef(0)
+  useFrame(({ clock }, dt) => {
+    lit.current += ((phase === 'walk' ? 0 : 1) - lit.current) * (1 - Math.exp(-dt * 1.4))
+    const pulse = 0.85 + 0.15 * Math.sin(clock.elapsedTime * 2.4)
+    ring.emissiveIntensity = 0.4 + lit.current * 3 * pulse
+    if (shell.current) shell.current.opacity = lit.current * 0.55 * pulse
+    if (halo.current) halo.current.opacity = lit.current * 0.45 * pulse
+  })
+  return (
+    <group position={AMPOULE.pos} rotation={[0, AMPOULE.rotY, 0]}>
+      <Pedestal position={[0, 0, 0]} radius={0.5} height={1.0}>
+        <mesh position={[0, 0.5, 0]} material={glass}><boxGeometry args={[0.8, 1.0, 0.8]} /></mesh>
+        {[[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].map(([x, z]) => (
+          <mesh key={`${x}${z}`} position={[x, 0.5, z]} material={mats.chrome}><boxGeometry args={[0.025, 1.0, 0.025]} /></mesh>
+        ))}
+        <mesh position={[0, 1.01, 0]} material={mats.chrome}><boxGeometry args={[0.84, 0.025, 0.84]} /></mesh>
+        <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} material={ring}><ringGeometry args={[0.28, 0.32, 48]} /></mesh>
+        <Showpiece y={0.16} scale={0.6}>
+          <PermanenceCartridge />
+          <mesh position={[0, 0.665, 0]} renderOrder={3}>
+            <capsuleGeometry args={[0.185, 0.57, 12, 36]} />
+            <meshBasicMaterial ref={shell} color="#ff9a2e" transparent opacity={0} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <sprite position={[0, 0.66, 0]} scale={[1.3, 1.3, 1]} renderOrder={3}>
+            <spriteMaterial ref={halo} map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+          </sprite>
+        </Showpiece>
       </Pedestal>
-      <Pedestal position={[x + 3.2, 0, 2.6]}>
+      <T position={[0, 0.55, 0.52]} size={0.05} letterSpacing={0.3}>{COPY.commitment.ampoule}</T>
+    </group>
+  )
+}
+
+function PermanenceSuite({ phase, selectedFace }) {
+  const x = ROOMS.permanence.x
+  const face = selectedFace in FACE_PRESETS && selectedFace !== 'original' ? selectedFace : 'refined' // direct jumps to scene 05
+  return (
+    <group>
+      <ProcedureStation phase={phase} face={face} />
+      <AmpouleCase phase={phase} />
+      <Pedestal position={[x + 3.4, 0, 3.0]}>
         <Showpiece y={0.2} scale={0.5}><PreviewMask position={[0, 0.5, 0]} /></Showpiece>
       </Pedestal>
       <GlassArc position={[x, 0, 0]} radius={4.6} start={Math.PI * 0.55} length={0.8} />
-      <T position={[x, 3.6, -R + 0.4]} size={0.22} letterSpacing={0.4}>PERMANENCE SUITE</T>
+      <T position={[x, 3.6, -R + 0.4]} size={0.22} letterSpacing={0.4}>{COPY.commitment.suite}</T>
     </group>
   )
 }
@@ -532,7 +769,7 @@ const gapsAtelier = [{ a: WEST, half: half(CORRIDOR_W) }, { a: EAST, half: half(
 const gapsPerm = [{ a: WEST, half: half(CORRIDOR_W) }]
 const edge = (w) => Math.sqrt(R * R - (w / 2) ** 2) - 0.05 // where a corridor leaves the circular wall
 
-export default function Clinic({ scanPhase, scanProgress, boost, onScanDone, atelierPhase, selectedFace, onPrinted }) {
+export default function Clinic({ scanPhase, scanProgress, boost, onScanDone, atelierPhase, selectedFace, onPrinted, permanencePhase }) {
   const c1 = edge(CORRIDOR_W)
   return (
     <group>
@@ -546,7 +783,7 @@ export default function Clinic({ scanPhase, scanProgress, boost, onScanDone, ate
 
       <ScanSuite scanPhase={scanPhase} scanProgress={scanProgress} boost={boost} onScanDone={onScanDone} />
       <Atelier phase={atelierPhase} selectedFace={selectedFace} onPrinted={onPrinted} />
-      <PermanenceSuite />
+      <PermanenceSuite phase={permanencePhase} selectedFace={selectedFace} />
       <FaceStudio />
     </group>
   )

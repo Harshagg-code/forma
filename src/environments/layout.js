@@ -28,3 +28,8 @@ export const HEAD_POS = [0, 1.28, -0.7]
 export const DESIGN_SCREEN = { pos: [17.6, 0, -3.9], rotY: -0.7 }
 export const CHAMBER = { pos: [18.0, 0, 3.6], rotY: -2.3 }
 export const CASE = { pos: [14.2, 0, 4.6], rotY: 2.97 }
+
+// Permanence Suite (scene 05) stations: the procedure chair (legs towards the door, head to the east, robotic arm behind
+// the head) and the glass case with the Permanence Ampoule. Both face into the room.
+export const PROCEDURE = { pos: [ROOMS.permanence.x + 1.8, 0, -0.4], rotY: -1.9 }
+export const AMPOULE = { pos: [ROOMS.permanence.x - 1.6, 0, 2.7], rotY: 2.31 }
