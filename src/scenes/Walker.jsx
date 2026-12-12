@@ -10,9 +10,11 @@ const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
 }
 
+const inZone = (z, x, y) => (z.r ? Math.hypot(x - z.cx, y - z.cz) <= z.r : x >= z.minX && x <= z.maxX && y >= z.minZ && y <= z.maxZ)
+
 // First-person walking: WASD / arrows + mouse look (click to lock), smooth accel, boundary clamp.
 // `spawn` = { pos, look } (pos[1] is eye height, so raised decks work); `bounds` is either
-// { cx, cz, r } (circle) or { minX, maxX, minZ, maxZ } (rectangle), from scenes.js.
+// { cx, cz, r } (circle), { minX, maxX, minZ, maxZ } (rectangle) or { zones: [...] } (union of both), from scenes.js.
 // `pose` is kept up to date so a guided shot can start from where the player stands.
 export default function Walker({ pose, spawn, bounds }) {
   const camera = useThree((s) => s.camera)
@@ -58,11 +60,21 @@ export default function Walker({ pose, spawn, bounds }) {
     if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(shift.current ? RUN : WALK)
     vel.current.lerp(wish, 1 - Math.exp(-d * 7)) // smooth accel and damping
 
+    const prevX = camera.position.x
+    const prevZ = camera.position.z
     camera.position.x += vel.current.x * d
     camera.position.z += vel.current.z * d
     camera.position.y = spawn.pos[1]
     const b = bounds
-    if (b?.r) {
+    if (b?.zones) {
+      // union of zones (rooms + corridors): if a step leaves them, slide along one axis or stay put
+      const p = camera.position
+      if (!b.zones.some((z) => inZone(z, p.x, p.z))) {
+        if (b.zones.some((z) => inZone(z, p.x, prevZ))) p.z = prevZ
+        else if (b.zones.some((z) => inZone(z, prevX, p.z))) p.x = prevX
+        else { p.x = prevX; p.z = prevZ }
+      }
+    } else if (b?.r) {
       const dx = camera.position.x - b.cx
       const dz = camera.position.z - b.cz
       const r = Math.hypot(dx, dz)

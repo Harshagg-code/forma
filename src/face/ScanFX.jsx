@@ -36,7 +36,7 @@ function FxLine({ pts, th, fx }) {
     const m = ref.current?.material
     if (m) m.opacity = clamp01((fx.current.p - th) / 0.08) * 0.65 * fx.current.master
   })
-  return <Line ref={ref} points={pts} color={COLORS.champagne} lineWidth={1.2} transparent opacity={0} depthWrite={false} toneMapped={false} />
+  return <Line ref={ref} points={pts} color={COLORS.champagne} lineWidth={1.2} transparent opacity={0} depthWrite={false} depthTest={false} renderOrder={10} toneMapped={false} />
 }
 
 function FxDot({ pos, th, fx }) {
@@ -45,16 +45,17 @@ function FxDot({ pos, th, fx }) {
     if (ref.current) ref.current.material.opacity = clamp01((fx.current.p - th) / 0.08) * fx.current.master
   })
   return (
-    <mesh ref={ref} position={pos}>
+    <mesh ref={ref} position={pos} renderOrder={10}>
       <sphereGeometry args={[0.011, 12, 8]} />
-      <meshBasicMaterial color={COLORS.champagne} transparent opacity={0} toneMapped={false} />
+      <meshBasicMaterial color={COLORS.champagne} transparent opacity={0} depthTest={false} toneMapped={false} />
     </mesh>
   )
 }
 
 // Scan visuals around the head: a light band sweeping over it, then faint measurement lines.
-// Drives `boost` (cradle glow) and calls onComplete once after SCAN_SECONDS.
-export default function ScanFX({ phase, stage, boost, onComplete, ...props }) {
+// Drives `boost` (cradle glow), writes 0..1 scan progress into the optional `progress` ref, and calls
+// onComplete once after SCAN_SECONDS.
+export default function ScanFX({ phase, stage, boost, progress, onComplete, ...props }) {
   const fx = useRef({ p: 0, master: 0 })
   const t0 = useRef(null)
   const called = useRef(false)
@@ -84,6 +85,8 @@ export default function ScanFX({ phase, stage, boost, onComplete, ...props }) {
       // measurements linger through the result, then fade once we move to scene 2
       f.master = stage === 1 ? 1 : Math.max(0, f.master - dt * 1.2)
     }
+
+    if (progress) progress.current = f.p
 
     // band: up then back down, easing at each end
     const p = f.p

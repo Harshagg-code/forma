@@ -3,6 +3,10 @@
 // the player in the walkable area: { cx, cz, r } circle or { minX, maxX, minZ, maxZ } rectangle.
 // Clinic and city are real; the other environments' spawns are provisional until they are built.
 // On-screen lines (billboards, scores, UI labels) live in copy.js, not here.
+import { CLINIC_ZONES } from '../environments/layout.js'
+
+const CLINIC_BOUNDS = { zones: CLINIC_ZONES } // three connected rooms, walkable between them
+
 export const SCENES = [
   {
     id: 1,
@@ -42,8 +46,8 @@ They are asking, 'Am I still relevant?'"`,
     id: 3,
     title: "The FORMA Clinic",
     environment: 'clinic',
-    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
-    bounds: { cx: 0, cz: 0, r: 7.2 },
+    spawn: { pos: [0, 1.65, 12], look: [0, 1.5, -1] },
+    bounds: CLINIC_BOUNDS,
     narration: `"FORMA was created to make facial transformation personal, precise and accessible.
 
 Every transformation begins with a baseline.
@@ -56,8 +60,8 @@ This profile becomes the reference point for every future modification."`,
     id: 4,
     title: "The Design and Preview Atelier",
     environment: 'clinic',
-    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
-    bounds: { cx: 0, cz: 0, r: 7.2 },
+    spawn: { pos: [9.6, 1.65, 0], look: [20, 1.7, 0] },
+    bounds: CLINIC_BOUNDS,
     narration: `"With the baseline registered, the customer can begin designing their next appearance.
 
 FORMA's AI generates personalised facial profiles based on selected preferences and current design trends.
@@ -72,8 +76,8 @@ It becomes something they can physically experience."`,
     id: 5,
     title: "The Commitment",
     environment: 'clinic',
-    spawn: { pos: [0, 1.65, 6], look: [0, 1.75, -1.3] },
-    bounds: { cx: 0, cz: 0, r: 7.2 },
+    spawn: { pos: [24.6, 1.65, 0], look: [33, 1.6, 0] },
+    bounds: CLINIC_BOUNDS,
     narration: `"Once the customer approves the target profile, the transformation is authorised.
 
 The Permanence Ampoule represents the point of commitment.

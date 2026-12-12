@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { lathe, mats } from './materials.js'
 
@@ -53,6 +53,27 @@ export default function ScanningCradle({ boost, ...props }) {
         <mesh material={glow}>
           <torusGeometry args={[HALO_R - 0.14, 0.01, 12, 160]} />
         </mesh>
+      </group>
+    </group>
+  )
+}
+
+// The cradle's sensor ring on its own: a chrome hoop with a pulsing champagne ring inside, circling the head
+// about the vertical axis. radius is the hoop radius; speed in rad/s; boost is an optional ref (0..1) that
+// speeds it up and brightens the glow (scene 03 scan).
+export function ScanRing({ radius = 0.36, speed = 0.5, boost, ...props }) {
+  const spin = useRef()
+  const glow = useMemo(() => mats.champagne.clone(), [])
+  useFrame(({ clock }, dt) => {
+    const b = boost?.current ?? 0
+    spin.current.rotation.y += dt * (speed + 2.2 * b)
+    glow.emissiveIntensity = 1.4 + 1.2 * Math.sin(clock.elapsedTime * 1.4) + 3.5 * b
+  })
+  return (
+    <group {...props}>
+      <group ref={spin}>
+        <mesh material={mats.chrome}><torusGeometry args={[radius, 0.012, 16, 96]} /></mesh>
+        <mesh material={glow}><torusGeometry args={[radius - 0.035, 0.005, 10, 96]} /></mesh>
       </group>
     </group>
   )

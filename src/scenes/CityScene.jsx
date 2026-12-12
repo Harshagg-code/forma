@@ -70,11 +70,11 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
       <fog attach="fog" args={[fog, 40, 250]} />
 
       {/* night: dim cool ambient, a pale moon, a warm fill and a few amber pools of light */}
-      <hemisphereLight args={cool ? ['#6b7783', '#1c1e20', 0.6] : ['#55607a', '#1f1a1b', 0.55]} />
-      <directionalLight position={[-80, 70, -50]} intensity={cool ? 0.6 : 0.65} color={cool ? '#b8c6d4' : '#9fb2d4'} />
-      <directionalLight position={[40, 20, 60]} intensity={0.25} color={cool ? '#9fb0c0' : '#ffb878'} />
-      <pointLight position={[0, 6, 14]} intensity={cool ? 40 : 70} distance={48} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
-      <pointLight position={[0, 6, -9]} intensity={cool ? 36 : 60} distance={44} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
+      <hemisphereLight args={cool ? ['#7d8b99', '#25282b', 0.9] : ['#6a7694', '#2a2325', 0.9]} />
+      <directionalLight position={[-80, 70, -50]} intensity={cool ? 0.9 : 1.0} color={cool ? '#b8c6d4' : '#9fb2d4'} />
+      <directionalLight position={[40, 20, 60]} intensity={0.55} color={cool ? '#9fb0c0' : '#ffb878'} />
+      <pointLight position={[0, 6, 14]} intensity={cool ? 70 : 120} distance={48} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
+      <pointLight position={[0, 6, -9]} intensity={cool ? 60 : 100} distance={44} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
       <pointLight position={[0, 3, 34]} intensity={cool ? 20 : 35} distance={30} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
       {/* generated local environment so chrome and glass have something to reflect */}
       <Environment resolution={256} frames={1}>

@@ -8,7 +8,7 @@ export const SCORES = {
 }
 
 export const COPY = {
-  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance' }, // bottom hint once you can move in scene 01
+  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance', clinic1: 'Walk to the Atelier', clinic2: 'Walk to the design screen', clinic3: 'Walk to the Permanence Suite' }, // bottom hint once you can move in scene 01
   hint: 'WASD to move · Click to look',
 
   // ---- scene 01 · city ----
@@ -44,24 +44,13 @@ export const COPY = {
 
   // ---- scene 03 · clinic scan ----
   scan: {
-    prompt: 'Begin your Face Fit analysis',
+    prompt: 'PRESS E TO BEGIN BASELINE SCAN', // [chair]
     analysing: 'Analysing…',
+    panel: 'BASELINE SCAN', // [hologram panel]
+    checks: ['STRUCTURE', 'VOLUME', 'SYMMETRY', 'TISSUE MAP'], // [hologram panel]
     complete: 'BASELINE SCAN COMPLETE.',
     registered: 'ORIGINAL PROFILE REGISTERED.',
     score: `FACE FIT SCORE: ${SCORES.baseline}/100.`,
-  },
-  result: {
-    title: 'Face Fit Score',
-    outOf: '/100',
-    // TODO: legacy metrics from the previous script; replace with the board's checks (structure, volume, symmetry, tissue map)
-    metrics: [
-      { label: 'Facial symmetry', value: 71 },
-      { label: 'Facial proportions', value: 64 },
-      { label: 'Contour definition', value: 62 },
-      { label: 'Trend alignment', value: 58 },
-    ],
-    improvements: 'Personalised improvements are available.',
-    cta: 'Design your ideal',
   },
 
   // ---- scene 04 · atelier ----
@@ -77,6 +66,12 @@ export const COPY = {
       { id: 'signature', name: 'Signature', score: SCORES.profiles.signature, line: 'A one-of-one face, entirely yours.' },
     ],
     confirm: 'Confirm design',
+    approve: 'Approve for preview',
+    interface: 'AI DESIGN INTERFACE', // [screen]
+    prompt: 'PRESS E TO OPEN DESIGN INTERFACE', // [screen]
+    printing: 'PREVIEW MASK — FABRICATION', // [chamber]
+    layer: (n) => `LAYER ${n} / 812`, // [chamber]
+    caseLabel: 'PREVIEW MASK', // [display case]
   },
 
   // ---- scene 05 · commitment ----

@@ -8,6 +8,7 @@ const initialState = {
   selectedFace: 'original', // 'original' | 'refined' | 'elevated' | 'signature'
   faceFitScore: SCORES.mirror, // current score: mirror 58, baseline 62 from scene 03
   targetScore: null, // score of the chosen profile (76 / 84 / 88), set when a face is selected
+  atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done'
   season: 'S06', // 'S06' | 'S07'
   maintenanceProgress: 0, // 0..100, night-wand sync / maintenance routine
   scanPhase: 'idle', // scenes 02 (public mirror) and 03: 'idle' | 'scanning' | 'done'
@@ -21,6 +22,7 @@ function enter(state, n) {
     ...state,
     stage: n,
     scanPhase: n === 2 || n === 3 ? 'idle' : state.scanPhase,
+    atelierPhase: n === 4 ? 'walk' : state.atelierPhase,
     faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
   }
 }
@@ -38,6 +40,8 @@ function reducer(state, action) {
       return (state.stage === 2 || state.stage === 3) && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
     case 'finishScan':
       return state.scanPhase === 'scanning' ? { ...state, scanPhase: 'done' } : state
+    case 'setAtelierPhase':
+      return state.stage === 4 ? { ...state, atelierPhase: action.phase } : state
     case 'selectFace':
       return { ...state, selectedFace: action.face, targetScore: SCORES.profiles[action.face] ?? null }
     case 'setSeason':
@@ -73,6 +77,7 @@ export function ExperienceProvider({ children }) {
       goToScene: (n) => dispatch({ type: 'goToScene', n }),
       startScan: () => dispatch({ type: 'startScan' }),
       finishScan: () => dispatch({ type: 'finishScan' }),
+      setAtelierPhase: (phase) => dispatch({ type: 'setAtelierPhase', phase }),
       selectFace: (face) => dispatch({ type: 'selectFace', face }),
       setSeason: (season) => dispatch({ type: 'setSeason', season }),
       setMaintenance: (progress) => dispatch({ type: 'setMaintenance', progress }),

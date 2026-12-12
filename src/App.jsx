@@ -12,8 +12,9 @@ import ScanUI from './ui/ScanUI.jsx'
 import DesignUI from './ui/DesignUI.jsx'
 import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
-import ShowroomScene from './scenes/ShowroomScene.jsx'
+import ClinicScene from './scenes/ClinicScene.jsx'
 import CityScene from './scenes/CityScene.jsx'
+import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
   const { state, actions } = useExperience()
@@ -42,14 +43,16 @@ function Shell() {
         {/* the canvas renders by environment; apartment, underground and archive are 2D placeholders for now */}
         {state.stage === 'landing' && <LandingScene />}
         {env === 'clinic' && (
-          <ShowroomScene
+          <ClinicScene
+            key={state.stage}
             step={clinicStep}
             spawn={scene.spawn}
             bounds={scene.bounds}
             scanPhase={state.scanPhase}
+            atelierPhase={state.atelierPhase}
             selectedFace={state.selectedFace}
-            faceFitScore={state.faceFitScore}
             actions={actions}
+            onExit={() => fadeThrough(actions.nextScene)}
           />
         )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
@@ -59,7 +62,7 @@ function Shell() {
         {env === 'clinic' && clinicStep === 'scan' && <ScanUI />}
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
-        {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--mirror">{COPY.guidance.city2}</div>}
+        {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
         {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && !(env === 'clinic' && clinicStep !== 'hold') && (
           <PlaceholderScene over={env === 'clinic' || env === 'city'} />
         )}
@@ -69,6 +72,8 @@ function Shell() {
 }
 
 export default function App() {
+  // ?debug=avatars: avatar test page (hero head cycling face presets, crowd row)
+  if (new URLSearchParams(window.location.search).get('debug') === 'avatars') return <AvatarDebug />
   return (
     <ExperienceProvider>
       <FadeProvider>

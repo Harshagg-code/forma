@@ -7,7 +7,8 @@ import { COPY } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import Crowd from '../avatars/Crowd.jsx'
 import ServiceRobot from '../avatars/ServiceRobot.jsx'
-import { canvasTexture, compareTexture, facesTexture, mirrorTexture, profilesLineTexture, rng, stoneTexture, verticalGradient, viewerTexture, windowTexture } from './canvasTextures.js'
+import { canvasTexture, diffLinesTexture, rng, scanGridTexture, stoneTexture, verticalGradient, windowTexture } from './canvasTextures.js'
+import { FaceStudio, LiveFace, PortraitRow, faceKey, useLiveFace } from '../avatars/FaceStudio.jsx'
 
 // The optimised city at night (warm lit windows, amber lamps, charcoal sky). variant: 'platform' (scene 01) | 'mirror' (scene 02) | 'drift' (scene 08).
 // Layout: viewer's platform at z=+32 looking north (-z) over a plaza; FORMA pavilion at z=-24;
@@ -339,11 +340,14 @@ const Line = ({ children, y = 0, size = 0.2, color = '#f6e4b8', maxWidth, x = 0,
   </Text>
 )
 
-function Billboard({ position, rotation, w = 14, h = 8, text, identical, seed }) {
-  const faces = useMemo(() => facesTexture(5, { identical, seed }), [identical, seed])
+// real portraits (rendered from the Rocketbox heroes), elevated / signature profiles; identical = the same face everywhere
+const BOARD_FACES = ['f:elevated:optimised', 'm:elevated:optimised', 'f:signature:optimised', 'm:signature:optimised', 'f:refined:optimised', 'm:refined:optimised']
+const SAME_FACE = faceKey('f', 's07', 'porcelain')
+function Billboard({ position, rotation, w = 14, h = 8, text, identical, seed = 0, n = 5 }) {
+  const keys = Array.from({ length: n }, (_, i) => (identical ? SAME_FACE : BOARD_FACES[(i + seed) % BOARD_FACES.length]))
   return (
     <Screen position={position} rotation={rotation} w={w} h={h}>
-      <mesh position={[0, -h * 0.17, 0.01]}><planeGeometry args={[w, h * 0.66]} /><meshBasicMaterial map={faces} toneMapped={false} /></mesh>
+      <PortraitRow keys={keys} w={w} h={h * 0.66} position={[0, -h * 0.17, 0.01]} />
       {text && <Line y={h * 0.33} size={h * 0.095} maxWidth={w * 0.9}>{text}</Line>}
     </Screen>
   )
@@ -351,8 +355,6 @@ function Billboard({ position, rotation, w = 14, h = 8, text, identical, seed })
 
 function Displays({ variant }) {
   const drift = variant === 'drift'
-  const mirror = useMemo(mirrorTexture, [])
-  const trends = useMemo(() => facesTexture(3, { w: 768, h: 512, seed: 9, identical: drift }), [drift])
   const tiers = COPY.city.ffsTiers
   return (
     <group>
@@ -368,18 +370,20 @@ function Displays({ variant }) {
       </Screen>
 
       {/* faces on offer beside the pavilion */}
-      <Billboard position={[-10, 3.2, -12]} rotation={[0, 0.2, 0]} w={3.6} h={4.4} identical={drift} seed={21} />
-      <Billboard position={[10, 3.2, -12]} rotation={[0, -0.2, 0]} w={3.6} h={4.4} identical={drift} seed={22} />
+      <Billboard position={[-10, 3.2, -12]} rotation={[0, 0.2, 0]} w={3.6} h={4.4} identical={drift} seed={1} n={2} />
+      <Billboard position={[10, 3.2, -12]} rotation={[0, -0.2, 0]} w={3.6} h={4.4} identical={drift} seed={3} n={2} />
 
       {variant === 'drift' && (
         <group>
-          <Screen position={[-4, 1.95, 8]} rotation={[0, 0.28, 0]} w={2.6} h={3.7} map={mirror}>
+          <Screen position={[-4, 1.95, 8]} rotation={[0, 0.28, 0]} w={2.6} h={3.7}>
+            <PortraitRow keys={[faceKey('f', 'original', 'natural'), SAME_FACE]} w={2.5} h={2.4} position={[0, 0.35, 0.01]} />
             <Line y={-1.35} size={0.17} maxWidth={2.3}>{COPY.drift.outdated}</Line>
           </Screen>
           <Screen position={[2.3, 1.95, 8]} rotation={[0, 0.1, 0]} w={2.4} h={1.6}>
             <Line size={0.17} maxWidth={2.1}>{COPY.drift.ad}</Line>
           </Screen>
-          <Screen position={[6.8, 2.0, 7]} rotation={[0, -0.25, 0]} w={3.2} h={2.4} map={trends}>
+          <Screen position={[6.8, 2.0, 7]} rotation={[0, -0.25, 0]} w={3.2} h={2.4}>
+            <PortraitRow keys={[SAME_FACE, SAME_FACE, SAME_FACE]} w={3.1} h={1.8} position={[0, -0.12, 0.01]} />
             <Line y={1.02} size={0.13} maxWidth={3}>{COPY.mirror.trends}</Line>
           </Screen>
         </group>
@@ -394,7 +398,6 @@ const glowMat = { color: '#ffe9c0', toneMapped: false }
 
 // transparent display board on two chrome posts: kind 'trends' (line-art profiles) or 'rankings'
 function HoloBoard({ position, rotY = 0, kind }) {
-  const lines = useMemo(profilesLineTexture, [])
   const w = 3.2, h = 4.2, cy = 2.7
   return (
     <group position={position} rotation={[0, rotY, 0]}>
@@ -411,7 +414,7 @@ function HoloBoard({ position, rotY = 0, kind }) {
       {kind === 'trends' ? (
         <>
           <Line y={cy + 1.7} size={0.17} maxWidth={w * 0.9}>{COPY.mirror.trends}</Line>
-          <mesh position={[0, cy + 0.2, 0.01]}><planeGeometry args={[2.9, 2.9 * 400 / 512]} /><meshBasicMaterial map={lines} transparent depthWrite={false} toneMapped={false} /></mesh>
+          <PortraitRow keys={['f:refined:optimised', 'm:elevated:optimised', 'f:signature:optimised']} w={2.9} h={1.5} position={[0, cy + 0.2, 0.01]} />
           {COPY.mirror.rankRows.slice().reverse().map(([, name, score], i) => (
             <Line key={name} x={-1.0 + i * 1.0} y={cy - 1.0} size={0.12}>{`${name} ${score}`}</Line>
           ))}
@@ -437,9 +440,9 @@ function HoloBoard({ position, rotY = 0, kind }) {
 // kind: 'compare' (NPC natural vs refined) | 'score' (NPC reading a score) | 'free' (the viewer's, press E)
 function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
   const camera = useThree((s) => s.camera)
-  const compare = useMemo(compareTexture, [])
-  const plain = useMemo(() => viewerTexture(false), [])
-  const holo = useMemo(() => viewerTexture(true), [])
+  const diff = useMemo(diffLinesTexture, [])
+  const grid = useMemo(scanGridTexture, [])
+  const live = useLiveFace()
   const dim = useMemo(() => canvasTexture(8, 8, (g, W, H) => { g.fillStyle = 'rgba(18,16,15,0.7)'; g.fillRect(0, 0, W, H) }), [])
   const refs = { prompt: useRef(), idle: useRef(), scan: useRef(), bar: useRef(), done: useRef(), l1: useRef(), l2: useRef(), l3: useRef() }
   const near = useRef(false)
@@ -491,7 +494,8 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
 
       {kind === 'compare' && (
         <group position={[0, CY, 0.03]}>
-          <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={compare} transparent toneMapped={false} /></mesh>
+          <PortraitRow keys={[faceKey('m', 'original', 'natural'), faceKey('m', 'elevated', 'optimised')]} w={W - 0.1} h={1.5} position={[0, 0.2, 0.005]} />
+          <mesh position={[0, 0, 0.01]}><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={diff} transparent depthWrite={false} toneMapped={false} /></mesh>
           <Line x={-0.52} y={-1.25} size={0.1}>{COPY.mirror.natural}</Line>
           <Line x={0.52} y={-1.25} size={0.1}>{COPY.mirror.refined}</Line>
         </group>
@@ -507,10 +511,11 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
       {free && (
         <group position={[0, CY, 0.03]}>
           <group ref={refs.idle}>
-            <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={plain} transparent toneMapped={false} /></mesh>
+            <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial key={live ? 'tex' : 'none'} map={live} color={live ? '#ffffff' : '#2a231e'} toneMapped={false} /></mesh>
           </group>
           <group ref={refs.scan} visible={false}>
-            <mesh position={[0, 0, 0.005]}><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={holo} transparent toneMapped={false} /></mesh>
+            <mesh position={[0, 0, 0.005]}><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial key={live ? 'tex' : 'none'} map={live} color={live ? '#ffffff' : '#2a231e'} toneMapped={false} /></mesh>
+            <mesh position={[0, 0, 0.007]}><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial map={grid} transparent depthWrite={false} toneMapped={false} /></mesh>
             <mesh ref={refs.bar} position={[0, 0, 0.01]}>
               <planeGeometry args={[W - 0.1, 0.07]} />
               <meshBasicMaterial color="#ffe3a8" transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -715,6 +720,7 @@ function Pods() {
 
 // ---------- the city ----------
 
+const CROWD_AREA = { x: [-20, 20], z: [-8, 22] } // lanes for the walkers
 const GROUPS = [
   { at: [-4, 12.5], face: [-4, 8], n: 5, r: 1.3 }, // queue at the mirror
   { at: [-11, 8.5], face: [-12, 4], n: 5, r: 1.3 }, // reading the score board
@@ -778,11 +784,13 @@ export default function City({ variant, scanPhase = 'idle', onScan }) {
         </group>
       )}
       <Lamps />
+      <FaceStudio />
+      {variant === 'mirror' && <LiveFace at={[7, 7]} skin={scanPhase === 'idle' ? 'natural' : 'porcelain'} />}
 
       <Crowd
         groups={platform ? PLATFORM_GROUPS : variant === 'mirror' ? MIRROR_GROUPS : GROUPS}
-        walkers={platform ? 8 : variant === 'mirror' ? 14 : 70}
-        area={{ x: [-20, 20], z: [-8, 22] }}
+        walkers={platform ? 5 : variant === 'mirror' ? 8 : 2}
+        area={CROWD_AREA}
         similarity={drift ? 1 : platform ? 0.85 : variant === 'mirror' ? 0.7 : 0.55}
         seed={drift ? 5 : 3}
       />

@@ -179,4 +179,7 @@ body {
   animation: guidein 1.6s ease 9.5s forwards; pointer-events: none;
 }
 /* scene 02: shown once the result has played and the walker is released */
-.guide--mirror { animation-delay: 8s; }
+.guide--late { animation-delay: 8s; }
+.guide--bottom { top: auto; bottom: 9vh; }
+.guide--dark { color: rgba(43, 42, 42, 0.85); text-shadow: 0 0 12px rgba(255, 248, 236, 0.85); }
+.scene-ui--design .option__line { display: none; } /* keep the cards compact so the 3D screen stays visible */
