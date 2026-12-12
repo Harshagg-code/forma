@@ -26,6 +26,12 @@ Script is `docs/context1.md`; spec is `docs/build-prompt.md`; brief in `docs/bri
   - `src/scenes/CityScene.jsx`: lighting, fog, local Lightformer environment, walking; variant `platform` | `mirror` | `drift`. Drift uses cool lights plus a CSS `saturate(0.5)` on the canvas (`.app--cool`, scenes 08 and 09 only).
   - Walker now takes `bounds` (circle or rectangle) and uses `spawn.pos[1]` as eye height, so the raised platform works. Spawns and bounds for 01, 02, 08 are in `scenes.js`.
   - Scene 01: stand on the platform (eye 8.65) looking down at the plaza; scene 02: street level near the mirrors; scene 08: same street, cool grade, identical faces, "STAY UPDATED. STAY RELEVANT.", "YOUR PROFILE IS OUTDATED."
+- **Stage C (scene 01, The Optimised City):**
+  - Opening: 9 s cinematic glide (`CameraRig` with a curved `via` path, high over the city down onto the platform), ending exactly on the spawn pose, then `Walker` takes over. Bottom/top hint "Walk to the street entrance" fades in after the glide.
+  - Platform now closed on all sides (glass + chrome rails, six pillars, champagne fascia and glowing underside). Only opening is the right end: steps down to the street and a chrome archway "COMMERCIAL STREET" with a pulsing champagne beam. Walking into it (`ExitZone`) fades to scene 02.
+  - Skyline: instanced boxes plus instanced curved glass cylinders (emissive window textures), instanced green terraces (pearl slabs, sage planting, bushes) that skip the billboard bands, closed monorail loop (tube track, pylons, four cars moving along the curve), suspended walkways (box bridges + an arched sky-bridge), warm FORMA studio frontages at the foot of the hero towers, pavilion, billboards with the two script lines, public Face Fit Score board (Elite / Prime / Standard / Unoptimised).
+  - Crowd of 26 (5 on the platform, rest on the plaza and at the FFS board/pavilion, 8 walking), similarity 0.85 so faces read as one refined look.
+  - Scenes 02 and 08 keep their previous crowd and screens.
 
 ## Verified (headless Chrome)
 City scenes 01, 02, 08 render (checked at 700x425 in headless software rendering); city -> clinic transition works; clinic still scans to 62 after the Walker change. `?scene=1` placeholder; `?scene=3` → scan → 62 → options 76/84/88 → confirm → scene 05 → Continue through 06–10 → end → Restart returns to landing. Fixed on the way: drei `<Html>` overlays broke when the showroom was in the very first mount (`?scene=N`); they now mount after the first commit.
@@ -47,4 +53,4 @@ City scenes 01, 02, 08 render (checked at 700x425 in headless software rendering
 - Pointer lock can't be tested headless (shows a harmless error when a scripted click tries to lock).
 
 ## Next step
-Tune the city on a real machine (look and frame rate), then Stage C: the interactive moments (narration playback, mirror interaction in 02, drift notification in 08) or the next environment (apartment for 06 and 07), whichever you prefer.
+(Stage C done.) Tune the city on a real machine (look and frame rate), then Stage C: the interactive moments (narration playback, mirror interaction in 02, drift notification in 08) or the next environment (apartment for 06 and 07), whichever you prefer.

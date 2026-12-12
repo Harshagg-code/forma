@@ -4,7 +4,8 @@ import '@fontsource/cormorant-garamond/latin-300.css'
 import '@fontsource/cormorant-garamond/latin-400.css'
 import './ui/ui.css'
 import { ExperienceProvider, useExperience } from './state/ExperienceContext.jsx'
-import { FadeProvider } from './ui/Fade.jsx'
+import { FadeProvider, useFade } from './ui/Fade.jsx'
+import { COPY } from './content/copy.js'
 import Landing from './ui/Landing.jsx'
 import PlaceholderScene from './ui/PlaceholderScene.jsx'
 import ScanUI from './ui/ScanUI.jsx'
@@ -16,6 +17,7 @@ import CityScene from './scenes/CityScene.jsx'
 
 function Shell() {
   const { state, actions } = useExperience()
+  const fadeThrough = useFade()
   const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
   const env = scene?.environment // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'
   // the clinic environment (current showroom) covers scenes 03-05
@@ -50,12 +52,13 @@ function Shell() {
             actions={actions}
           />
         )}
-        {env === 'city' && <CityScene variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} />}
+        {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} />}
       </Canvas>
       <div className="overlay">
         {state.stage === 'landing' && <Landing />}
         {env === 'clinic' && clinicStep === 'scan' && <ScanUI />}
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
+        {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage !== 'landing' && !(env === 'clinic' && clinicStep !== 'hold') && (
           <PlaceholderScene over={env === 'clinic' || env === 'city'} />
         )}

@@ -169,3 +169,12 @@ body {
 
 /* scenes 08-09: cooler, desaturated grade (cheap CSS filter, no post-processing) */
 .app--cool canvas { filter: saturate(0.5) contrast(1.03); }
+
+/* scene 01 guidance: appears once the glide has handed control over */
+@keyframes guidein { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 1; } }
+.guide {
+  position: absolute; left: 0; right: 0; top: 9vh; text-align: center; opacity: 0;
+  font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; letter-spacing: 0.32em; text-transform: uppercase;
+  color: rgba(43, 42, 42, 0.8); text-shadow: 0 0 12px rgba(255, 244, 226, 0.7);
+  animation: guidein 1.6s ease 9.5s forwards; pointer-events: none;
+}

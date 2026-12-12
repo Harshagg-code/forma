@@ -9,7 +9,7 @@ export const SCENES = [
     title: "The Optimised City",
     environment: 'city',
     spawn: { pos: [0, 8.65, 28.6], look: [0, -1, -18] },
-    bounds: { minX: -10.5, maxX: 10.5, minZ: 27.3, maxZ: 36 },
+    bounds: { minX: -10.5, maxX: 11.8, minZ: 27.3, maxZ: 36 }, // right end leads to the street entrance (archway at x=12, z=29.5)
     narration: `"Welcome to 2037.
 
 Technology has transformed almost every aspect of human life. But one of the biggest changes has been something far more personal.

@@ -8,6 +8,7 @@ export const SCORES = {
 }
 
 export const COPY = {
+  guidance: { city1: 'Walk to the street entrance' }, // bottom hint once you can move in scene 01
   hint: 'WASD to move · Click to look',
 
   // ---- scene 01 · city ----
@@ -17,6 +18,7 @@ export const COPY = {
       'THE NEW STANDARD OF BEAUTY — UPDATED EVERY SEASON.',
     ],
     ffsLabel: 'FACE FIT SCORE',
+    street: 'COMMERCIAL STREET', // archway at the end of the platform
     pavilion: ['FORMA', 'FACIAL TRANSFORMATION SYSTEM'], // [board]
     ffsTiers: [ // [board]
       { name: 'ELITE', range: '90 – 100' },

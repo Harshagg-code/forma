@@ -43,7 +43,7 @@ function makeGeometry() {
 const dummy = new THREE.Object3D()
 const tmp = new THREE.Color()
 
-// groups: [{ at:[x,z], face:[x,z], n, r }] standing people arranged on an arc facing a point.
+// groups: [{ at:[x,z], face:[x,z], n, r, y? }] standing people side by side facing a point (y = floor height).
 // walkers: number of people walking straight lanes (north-south or east-west) across `area`.
 export default function Crowd({ groups = [], walkers = 40, area = { x: [-20, 20], z: [-12, 22] }, similarity = 0.5, seed = 3 }) {
   const geo = useMemo(makeGeometry, [])
@@ -73,7 +73,7 @@ export default function Crowd({ groups = [], walkers = 40, area = { x: [-20, 20]
         const back = r() * gp.r * 0.8
         const x = gp.at[0] + px * side - fx * back
         const z = gp.at[1] + pz * side - fz * back
-        out.push(mk({ x, z, h: Math.atan2(gp.face[0] - x, gp.face[1] - z) + (r() - 0.5) * 0.25 }))
+        out.push(mk({ x, z, y: gp.y ?? 0, h: Math.atan2(gp.face[0] - x, gp.face[1] - z) + (r() - 0.5) * 0.25 }))
       }
     })
     for (let i = 0; i < walkers; i++) {
@@ -110,12 +110,12 @@ export default function Crowd({ groups = [], walkers = 40, area = { x: [-20, 20]
       }
       const bob = p.sp ? Math.abs(Math.sin(t * p.sp * 5 + p.ph)) * 0.035 : Math.sin(t * 0.8 + p.ph) * 0.004
       const sway = p.sp ? Math.sin(t * p.sp * 2.5 + p.ph) * 0.05 : Math.sin(t * 0.3 + p.ph) * 0.08
-      dummy.position.set(p.x, bob, p.z)
+      dummy.position.set(p.x, (p.y ?? 0) + bob, p.z)
       dummy.rotation.set(0, p.h, 0)
       dummy.scale.setScalar(p.sc)
       dummy.updateMatrix()
       body.current.setMatrixAt(i, dummy.matrix)
-      dummy.position.set(p.x, bob + 1.62 * p.sc, p.z)
+      dummy.position.set(p.x, (p.y ?? 0) + bob + 1.62 * p.sc, p.z)
       dummy.rotation.set(0, p.h + sway, 0)
       dummy.scale.set(p.sc * p.hs[0], p.sc * p.hs[1], p.sc * p.hs[2])
       dummy.updateMatrix()

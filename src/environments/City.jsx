@@ -25,28 +25,49 @@ const HERO_W = 14
 
 // ---------- skyline ----------
 
+// Monorail loop (closed squircle, y=LOOP_Y). Towers are kept clear of it.
+const LOOP_Y = 19
+const loopF = (x, z) => Math.pow(Math.abs(x / 50), 4) + Math.pow(Math.abs((z + 35) / 45), 4)
+
+// one fixed layout shared by towers, terraces and (via the same seed) every variant
+const LAYOUT = (() => {
+  const r = rng(11)
+  const boxes = TOWER_CLASSES.map(() => [])
+  const cyls = []
+  HEROES.forEach((h) => boxes[h.c].push({ x: h.x, z: h.z, w: HERO_W, d: HERO_W, hero: true }))
+  let tries = 0
+  let count = 0
+  while (count < 100 && tries++ < 4000) {
+    const edge = r() < 0.7
+    const x = edge ? (r() < 0.5 ? -1 : 1) * (40 + r() * 75) : (r() - 0.5) * 160
+    const z = edge ? 36 - r() * 185 : -72 - r() * 90
+    if (Math.abs(x) < 40 && z > -68) continue // keep the plaza clear
+    if (z > -5 && Math.abs(x) < 80) continue // and the sides of the viewing platform open
+    const w = 9 + r() * 9
+    const d = 9 + r() * 9
+    if (Math.abs(loopF(x, z) - 1) < 0.4) continue // monorail corridor
+    if (HEROES.some((h) => Math.abs(x - h.x) < HERO_W / 2 + w / 2 + 3 && Math.abs(z - h.z) < HERO_W / 2 + d / 2 + 3)) continue
+    const c = r() < 0.35 ? 1 : r() < 0.5 ? 0 : r() < 0.6 ? 2 : 3
+    // roughly every third tower is a curved glass cylinder instead of a box
+    if (r() < 0.34 && c >= 1) cyls.push({ x, z, rad: Math.min(w, d) * 0.55, c })
+    else boxes[c].push({ x, z, w, d })
+    count++
+  }
+  // terraces: slabs that step out of the +z face of boxes at set heights (hero billboard bands stay clear)
+  const terraces = []
+  boxes.forEach((list, ci) => list.forEach((t) => {
+    const h = TOWER_CLASSES[ci].h
+    const levels = t.hero ? (ci === 2 ? [12, 40, 72] : [14, 42, 90]) : [h * 0.3, h * 0.62]
+    levels.forEach((y) => terraces.push({ x: t.x, z: t.z + t.d / 2 + 1.6, y, w: t.w * 0.8, d: 3.2 }))
+  }))
+  return { boxes, cyls, terraces }
+})()
+
 function Towers({ cool }) {
   const refs = useRef([])
-  const { data, mats: towerMats, geos } = useMemo(() => {
-    const r = rng(11)
-    const data = TOWER_CLASSES.map(() => [])
-    HEROES.forEach((h) => data[h.c].push({ x: h.x, z: h.z, w: HERO_W, d: HERO_W }))
-    let tries = 0
-    let count = 0
-    while (count < 100 && tries++ < 3000) {
-      const edge = r() < 0.7
-      const x = edge ? (r() < 0.5 ? -1 : 1) * (40 + r() * 75) : (r() - 0.5) * 160
-      const z = edge ? 36 - r() * 185 : -72 - r() * 90
-      if (Math.abs(x) < 40 && z > -68) continue // keep the plaza clear
-      if (z > -5 && Math.abs(x) < 80) continue // and the sides of the viewing platform open
-      const w = 9 + r() * 9
-      const d = 9 + r() * 9
-      if (HEROES.some((h) => Math.abs(x - h.x) < HERO_W / 2 + w / 2 + 3 && Math.abs(z - h.z) < HERO_W / 2 + d / 2 + 3)) continue
-      const c = r() < 0.35 ? 1 : r() < 0.5 ? 0 : r() < 0.6 ? 2 : 3
-      data[c].push({ x, z, w, d })
-      count++
-    }
-    const mats = TOWER_CLASSES.map((cl, i) => {
+  const cylRefs = useRef([])
+  const { towerMats, geos, cylGeos } = useMemo(() => {
+    const towerMats = TOWER_CLASSES.map((cl, i) => {
       const tex = windowTexture(40 + i, { cool })
       tex.repeat.set(1.5, cl.rows / 24)
       return new THREE.MeshStandardMaterial({
@@ -54,13 +75,16 @@ function Towers({ cool }) {
         emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: cool ? 0.35 : 0.95,
       })
     })
-    const geos = TOWER_CLASSES.map((cl) => new THREE.BoxGeometry(1, cl.h, 1))
-    return { data, mats, geos }
+    return {
+      towerMats,
+      geos: TOWER_CLASSES.map((cl) => new THREE.BoxGeometry(1, cl.h, 1)),
+      cylGeos: TOWER_CLASSES.map((cl) => new THREE.CylinderGeometry(1, 1, cl.h, 28, 1)),
+    }
   }, [cool])
 
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
-    data.forEach((list, ci) => {
+    LAYOUT.boxes.forEach((list, ci) => {
       const m = refs.current[ci]
       list.forEach((t, i) => {
         o.position.set(t.x, TOWER_CLASSES[ci].h / 2, t.z)
@@ -70,13 +94,67 @@ function Towers({ cool }) {
       })
       m.instanceMatrix.needsUpdate = true
     })
-  }, [data])
+    const per = TOWER_CLASSES.map(() => 0)
+    LAYOUT.cyls.forEach((t) => {
+      const m = cylRefs.current[t.c]
+      o.position.set(t.x, TOWER_CLASSES[t.c].h / 2, t.z)
+      o.scale.set(t.rad, 1, t.rad)
+      o.updateMatrix()
+      m.setMatrixAt(per[t.c]++, o.matrix)
+      m.instanceMatrix.needsUpdate = true
+    })
+  }, [])
 
+  const cylCount = TOWER_CLASSES.map((_, c) => LAYOUT.cyls.filter((t) => t.c === c).length)
   return (
     <group>
-      {data.map((list, ci) => (
+      {LAYOUT.boxes.map((list, ci) => (
         <instancedMesh key={ci} ref={(el) => { refs.current[ci] = el }} args={[geos[ci], towerMats[ci], list.length]} frustumCulled={false} />
       ))}
+      {cylCount.map((n, ci) => n > 0 && (
+        <instancedMesh key={`c${ci}`} ref={(el) => { cylRefs.current[ci] = el }} args={[cylGeos[ci], towerMats[ci], n]} frustumCulled={false} />
+      ))}
+    </group>
+  )
+}
+
+// green terraces: pearl slabs with sage planting and bushes, all instanced
+function Terraces() {
+  const slab = useRef()
+  const green = useRef()
+  const bush = useRef()
+  const bushes = useMemo(() => {
+    const r = rng(5)
+    const out = []
+    LAYOUT.terraces.forEach((t) => {
+      for (let i = 0; i < 4; i++) out.push({ x: t.x + (r() - 0.5) * t.w * 0.85, y: t.y + 0.55, z: t.z + (r() - 0.5) * 1.8, s: 0.45 + r() * 0.55 })
+    })
+    return out
+  }, [])
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D()
+    LAYOUT.terraces.forEach((t, i) => {
+      o.rotation.set(0, 0, 0)
+      o.position.set(t.x, t.y, t.z); o.scale.set(t.w, 0.5, t.d); o.updateMatrix(); slab.current.setMatrixAt(i, o.matrix)
+      o.position.set(t.x, t.y + 0.3, t.z); o.scale.set(t.w * 0.94, 0.18, t.d * 0.88); o.updateMatrix(); green.current.setMatrixAt(i, o.matrix)
+    })
+    bushes.forEach((b, i) => {
+      o.position.set(b.x, b.y, b.z); o.scale.set(b.s, b.s * 0.8, b.s); o.updateMatrix(); bush.current.setMatrixAt(i, o.matrix)
+    })
+    ;[slab, green, bush].forEach((m) => { m.current.instanceMatrix.needsUpdate = true })
+  }, [bushes])
+  const n = LAYOUT.terraces.length
+  return (
+    <group>
+      <instancedMesh ref={slab} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry /><meshStandardMaterial color="#e8e2d6" roughness={0.4} metalness={0.2} />
+      </instancedMesh>
+      <instancedMesh ref={green} args={[undefined, undefined, n]} frustumCulled={false}>
+        <boxGeometry /><meshStandardMaterial color="#7f9a74" roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={bush} args={[undefined, undefined, bushes.length]} frustumCulled={false}>
+        <icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#5f7d5b" roughness={0.95} flatShading />
+      </instancedMesh>
     </group>
   )
 }
@@ -138,33 +216,79 @@ function Ground() {
   )
 }
 
+// Viewer platform (scene 01). Local origin z=32; deck top y=7. Closed on every side with glass + chrome
+// rails; the only opening is on the right end (world z 28-31) leading to stairs and the street archway.
 function Platform() {
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#dfe6ea', metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.28 }), [])
+  const beam = useRef()
+  const beamTex = useMemo(
+    () => canvasTexture(64, 256, (g, W, H) => {
+      const gr = g.createLinearGradient(0, H, 0, 0)
+      gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(1, 'rgba(255,214,150,0)')
+      g.fillStyle = gr; g.fillRect(0, 0, W, H)
+    }),
+    [],
+  )
+  useFrame(({ clock }) => {
+    if (beam.current) beam.current.opacity = 0.55 + Math.sin(clock.elapsedTime * 2.2) * 0.25 // slow pulse
+  })
+  const rail = (key, x, y, z, w, h, d) => (
+    <mesh key={key} position={[x, 7.55, z]} material={glass}><boxGeometry args={[w, h, d]} /></mesh>
+  )
   return (
     <group position={[0, 0, 32]}>
       <mesh position={[0, 6.7, 0]} material={mats.porcelain}>
         <boxGeometry args={[24, 0.6, 12]} />
       </mesh>
-      <mesh position={[0, 7.01, -1.5]} rotation={[-Math.PI / 2, 0, 0]} material={mats.charcoalSoft}>
-        <planeGeometry args={[23.6, 8.8]} />
+      <mesh position={[0, 7.01, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.charcoalSoft}>
+        <planeGeometry args={[23.6, 11.6]} />
       </mesh>
+      {/* champagne fascia and a soft glowing underside */}
       <mesh position={[0, 6.35, 0]} material={mats.champagne}>
         <boxGeometry args={[24.2, 0.06, 12.2]} />
       </mesh>
-      {[[-11, -5], [11, -5], [-11, 5], [11, 5]].map(([x, z]) => (
+      <mesh position={[0, 6.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[23.4, 11.4]} />
+        <meshBasicMaterial color="#ffc98a" transparent opacity={0.55} toneMapped={false} />
+      </mesh>
+      {[[-11, -5], [11, -5], [-11, 5], [11, 5], [0, -5], [0, 5]].map(([x, z]) => (
         <mesh key={`${x}${z}`} position={[x, 3.2, z]} material={mats.porcelain}>
           <cylinderGeometry args={[0.55, 0.7, 6.4, 20]} />
         </mesh>
       ))}
-      {/* glass railing on the front and sides, chrome rail on top */}
-      <mesh position={[0, 7.55, -5.95]} material={glass}><boxGeometry args={[24, 1.1, 0.05]} /></mesh>
-      <mesh position={[0, 8.12, -5.95]} rotation={[0, 0, Math.PI / 2]} material={mats.chrome}><cylinderGeometry args={[0.04, 0.04, 24, 12]} /></mesh>
-      {[-12, 12].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 7.55, 0]} material={glass}><boxGeometry args={[0.05, 1.1, 12]} /></mesh>
-          <mesh position={[x, 8.12, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.chrome}><cylinderGeometry args={[0.04, 0.04, 12, 12]} /></mesh>
-        </group>
+      {/* front, back and left rails */}
+      {rail('f', 0, 0, -5.95, 24, 1.1, 0.05)}
+      {rail('b', 0, 0, 5.95, 24, 1.1, 0.05)}
+      {rail('l', -12, 0, 0, 0.05, 1.1, 12)}
+      {/* right end: two rail segments with the opening between (local z -4.1 .. -0.9) */}
+      {rail('r1', 12, 0, -5.05, 0.05, 1.1, 1.9)}
+      {rail('r2', 12, 0, 2.55, 0.05, 1.1, 6.9)}
+      {[[0, -5.95, 24, 'x'], [0, 5.95, 24, 'x'], [-12, 0, 12, 'z'], [12, -5.05, 1.9, 'z'], [12, 2.55, 6.9, 'z']].map(([x, z, len, ax], i) => (
+        <mesh key={i} position={[x, 8.12, z]} rotation={ax === 'x' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]} material={mats.chrome}>
+          <cylinderGeometry args={[0.04, 0.04, len, 12]} />
+        </mesh>
       ))}
+      {/* steps down to the street */}
+      {Array.from({ length: 14 }, (_, i) => (
+        <mesh key={i} position={[12.8 + i * 0.5, 6.6 - i * 0.5, -2.5]} material={mats.porcelain}>
+          <boxGeometry args={[0.55, 0.5, 2.8]} />
+        </mesh>
+      ))}
+      {/* street entrance: chrome archway with a pulsing champagne beam */}
+      <group position={[12.2, 7, -2.5]}>
+        {[-1.6, 1.6].map((z) => (
+          <mesh key={z} position={[0, 1.7, z]} material={mats.chrome}><boxGeometry args={[0.28, 3.4, 0.28]} /></mesh>
+        ))}
+        <mesh position={[0, 3.45, 0]} material={mats.chrome}><boxGeometry args={[0.32, 0.28, 3.5]} /></mesh>
+        <mesh position={[0.5, 1.7, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[2.9, 3.2]} />
+          <meshBasicMaterial ref={beam} map={beamTex} transparent depthWrite={false} side={THREE.DoubleSide} toneMapped={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <Text position={[0.2, 4.05, 0]} rotation={[0, Math.PI / 2, 0]} font={fontUrl} fontSize={0.34} letterSpacing={0.3} anchorX="center" anchorY="middle">
+          {COPY.city.street}
+          <meshBasicMaterial color="#f6e4b8" toneMapped={false} />
+        </Text>
+      </group>
     </group>
   )
 }
@@ -300,13 +424,88 @@ function Tram() {
   )
 }
 
+// closed monorail loop with pylons and four cars that follow it
+const LOOP = new THREE.CatmullRomCurve3(
+  Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 48) * Math.PI * 2
+    const c = Math.cos(a), sn = Math.sin(a)
+    const k = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.5) // squircle: |x|^4 + |z|^4 = 1
+    return new THREE.Vector3(50 * k(c), LOOP_Y, -35 + 45 * k(sn))
+  }),
+  true,
+)
+
+function Monorail() {
+  const cars = useRef([])
+  const tube = useMemo(() => new THREE.TubeGeometry(LOOP, 240, 0.55, 10, true), [])
+  const pylons = useMemo(() => Array.from({ length: 14 }, (_, i) => LOOP.getPointAt(i / 14)), [])
+  const o = useMemo(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3() }), [])
+  const len = useMemo(() => LOOP.getLength(), [])
+  useFrame(({ clock }) => {
+    cars.current.forEach((g, i) => {
+      if (!g) return
+      const u = (((clock.elapsedTime * 10) / len + i * 0.0105) % 1 + 1) % 1
+      LOOP.getPointAt(u, o.p)
+      LOOP.getTangentAt(u, o.t)
+      g.position.set(o.p.x, o.p.y + 1.25, o.p.z)
+      g.rotation.y = Math.atan2(o.t.x, o.t.z)
+    })
+  })
+  return (
+    <group>
+      <mesh geometry={tube} material={mats.porcelain} />
+      {pylons.map((p, i) => (
+        <mesh key={i} position={[p.x, p.y / 2 - 0.3, p.z]} material={mats.porcelain}>
+          <cylinderGeometry args={[0.28, 0.42, p.y - 0.6, 12]} />
+        </mesh>
+      ))}
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} ref={(el) => { cars.current[i] = el }}>
+          <mesh material={mats.porcelain}><boxGeometry args={[2.5, 1.9, 6.4]} /></mesh>
+          <mesh position={[0, 0.15, 0]} material={mats.champagne}><boxGeometry args={[2.56, 0.5, 6]} /></mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+// suspended walkways: the two box bridges between the hero towers, plus an arched sky-bridge
+// across the plaza at y~46 (between the billboard bands)
 function Bridges() {
+  const arch = useMemo(() => {
+    const c = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-27, 44, -30), new THREE.Vector3(-14, 47.5, -30), new THREE.Vector3(0, 49, -30),
+      new THREE.Vector3(14, 47.5, -30), new THREE.Vector3(27, 44, -30),
+    ])
+    return new THREE.TubeGeometry(c, 60, 1.3, 14, false)
+  }, [])
   return (
     <group>
       {[-34, 34].map((x) => (
         <group key={x}>
           <mesh position={[x, 32, -44]} material={mats.porcelain}><boxGeometry args={[4.5, 2.4, 16]} /></mesh>
           <mesh position={[x, 30.7, -44]} material={mats.champagne}><boxGeometry args={[4.2, 0.12, 15.6]} /></mesh>
+        </group>
+      ))}
+      <mesh geometry={arch} material={mats.porcelain} />
+    </group>
+  )
+}
+
+// FORMA studio frontage: warm glass shopfront at the foot of each hero tower
+function Frontages() {
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffd9a6', emissive: '#ffb877', emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.08, transparent: true, opacity: 0.8 }), [])
+  return (
+    <group>
+      {[-34, 34].map((x) => (
+        <group key={x} position={[x, 0, -22.7]}>
+          <mesh position={[0, 3, 0.3]} material={mats.porcelain}><boxGeometry args={[13, 6.2, 0.5]} /></mesh>
+          <mesh position={[0, 2.6, 0.62]} material={glass}><boxGeometry args={[11, 4.3, 0.1]} /></mesh>
+          <mesh position={[0, 5.15, 0.62]} material={mats.champagne}><boxGeometry args={[11.4, 0.18, 0.12]} /></mesh>
+          <Text position={[0, 5.7, 0.7]} font={fontUrl} fontSize={0.7} letterSpacing={0.4} anchorX="center" anchorY="middle">
+            {COPY.city.pavilion[0]}
+            <meshBasicMaterial color="#f6e4b8" toneMapped={false} />
+          </Text>
         </group>
       ))}
     </group>
@@ -351,15 +550,27 @@ const GROUPS = [
   { at: [2.3, 11.5], face: [2.3, 8], n: 4, r: 1.2 }, // upgrade screen
   { at: [0, -8], face: [0, -15], n: 8, r: 1.6 }, // pavilion entrance
 ]
+// scene 01: a few people share the platform, the rest are on the plaza below (26 in all)
+const PLATFORM_GROUPS = [
+  { at: [-7, 30.5], face: [-7, 12], n: 3, r: 1.2, y: 7 },
+  { at: [6.5, 33.5], face: [6.5, 12], n: 2, r: 1.0, y: 7 },
+  { at: [-11, 8.5], face: [-12, 4], n: 5, r: 1.3 }, // reading the score board
+  { at: [0, -8], face: [0, -15], n: 8, r: 1.6 }, // pavilion entrance
+  { at: [-10, -8], face: [-10, -12], n: 3, r: 1.1 }, // faces on offer
+]
 
 export default function City({ variant }) {
   const drift = variant === 'drift'
+  const platform = variant === 'platform'
   return (
     <group>
       <Sky cool={drift} />
       <Ground />
       <Towers cool={drift} />
+      <Terraces />
+      <Monorail />
       <Bridges />
+      <Frontages />
       <Tram />
       <Pods />
       <Platform />
@@ -375,7 +586,13 @@ export default function City({ variant }) {
 
       <Displays variant={variant} />
 
-      <Crowd groups={GROUPS} walkers={70} area={{ x: [-20, 20], z: [-8, 22] }} similarity={drift ? 1 : variant === 'mirror' ? 0.7 : 0.55} seed={drift ? 5 : 3} />
+      <Crowd
+        groups={platform ? PLATFORM_GROUPS : GROUPS}
+        walkers={platform ? 8 : 70}
+        area={{ x: [-20, 20], z: [-8, 22] }}
+        similarity={drift ? 1 : platform ? 0.85 : variant === 'mirror' ? 0.7 : 0.55}
+        seed={drift ? 5 : 3}
+      />
       <ServiceRobot position={[3, 0, 15]} range={3} phase={0} />
       <ServiceRobot position={[-9, 0, -2]} range={2.5} phase={2} />
       <ServiceRobot position={[14, 0, -5]} range={3} phase={4} />
