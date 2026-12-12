@@ -10,7 +10,7 @@ const initialState = {
   targetScore: null, // score of the chosen profile (76 / 84 / 88), set when a face is selected
   season: 'S06', // 'S06' | 'S07'
   maintenanceProgress: 0, // 0..100, night-wand sync / maintenance routine
-  scanPhase: 'idle', // scene 03: 'idle' | 'scanning' | 'done'
+  scanPhase: 'idle', // scenes 02 (public mirror) and 03: 'idle' | 'scanning' | 'done'
   muted: false,
   subtitlesOn: false,
 }
@@ -20,7 +20,7 @@ function enter(state, n) {
   return {
     ...state,
     stage: n,
-    scanPhase: n === 3 ? 'idle' : state.scanPhase,
+    scanPhase: n === 2 || n === 3 ? 'idle' : state.scanPhase,
     faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
   }
 }
@@ -35,7 +35,7 @@ function reducer(state, action) {
     case 'goToScene':
       return action.n >= 1 && action.n <= SCENE_COUNT ? enter(state, action.n) : state
     case 'startScan':
-      return state.stage === 3 && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
+      return (state.stage === 2 || state.stage === 3) && state.scanPhase === 'idle' ? { ...state, scanPhase: 'scanning' } : state
     case 'finishScan':
       return state.scanPhase === 'scanning' ? { ...state, scanPhase: 'done' } : state
     case 'selectFace':

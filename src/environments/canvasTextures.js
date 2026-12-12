@@ -150,3 +150,59 @@ export function mirrorTexture() {
     g.beginPath(); g.moveTo(W / 2, H * 0.1); g.lineTo(W / 2, H * 0.9); g.stroke()
   })
 }
+
+// NPC mirror: natural face beside the refined one, with champagne lines marking what changed
+export function compareTexture() {
+  return canvasTexture(512, 640, (g, W, H) => {
+    g.fillStyle = 'rgba(18,16,15,0.6)'; g.fillRect(0, 0, W, H)
+    const cy = H * 0.44
+    const fh = H * 0.4
+    const fw = fh * 0.74
+    const xs = [W * 0.26, W * 0.74]
+    drawFace(g, xs[0], cy, fh, { asym: 0.9 })
+    drawFace(g, xs[1], cy, fh, { asym: 0, tone: ['#f6e9dc', '#ddc7b3'] })
+    g.lineCap = 'round'
+    xs.forEach((x, i) => {
+      g.strokeStyle = 'rgba(255,226,170,0.95)'; g.lineWidth = 3
+      // jawline
+      g.beginPath(); g.ellipse(x, cy, fw / 2, fh / 2, 0, Math.PI * 0.12, Math.PI * 0.88); g.stroke()
+      // brow line and cheek contour
+      g.beginPath(); g.moveTo(x - fw * 0.38, cy - fh * 0.14 + (i === 0 ? 3 : 0)); g.lineTo(x + fw * 0.38, cy - fh * 0.14 - (i === 0 ? 3 : 0)); g.stroke()
+      g.lineWidth = 2
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * fw * 0.46, cy - fh * 0.02); g.quadraticCurveTo(x + s * fw * (i ? 0.3 : 0.4), cy + fh * 0.2, x + s * fw * (i ? 0.1 : 0.16), cy + fh * 0.44); g.stroke() }
+    })
+    // dashed links showing the difference between the two
+    g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,226,170,0.7)'; g.lineWidth = 1.5
+    for (const y of [-0.14, 0.2, 0.44]) { g.beginPath(); g.moveTo(xs[0] + fw * 0.42, cy + fh * y); g.lineTo(xs[1] - fw * 0.42, cy + fh * y); g.stroke() }
+    g.setLineDash([])
+  })
+}
+
+// the viewer's own reflection at the free mirror (scan = holographic overlay lines)
+export function viewerTexture(scan) {
+  return canvasTexture(512, 640, (g, W, H) => {
+    g.fillStyle = 'rgba(18,16,15,0.55)'; g.fillRect(0, 0, W, H)
+    drawFace(g, W / 2, H * 0.46, H * 0.46, { asym: 0.9, scan })
+  })
+}
+
+// transparent line-art profiles for the street display boards
+export function profilesLineTexture() {
+  return canvasTexture(512, 400, (g, W, H) => {
+    g.clearRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(255,230,185,0.95)'; g.lineWidth = 3; g.lineCap = 'round'
+    ;[0, 1, 2].forEach((i) => {
+      const cx = W * (0.17 + i * 0.33)
+      const cy = H * 0.4
+      const h = H * 0.5
+      g.beginPath(); g.ellipse(cx, cy, h * 0.19 * (1 - i * 0.03), h * 0.5, 0, 0, Math.PI * 2); g.stroke()
+      g.beginPath(); g.ellipse(cx, cy - h * 0.62, h * 0.07, h * 0.05, 0, 0, Math.PI * 2); g.stroke()
+      g.lineWidth = 2
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * h * 0.05, cy - h * 0.06); g.lineTo(cx + s * h * 0.12, cy - h * 0.07); g.stroke() }
+      g.beginPath(); g.moveTo(cx - h * 0.08, cy + h * 0.25); g.quadraticCurveTo(cx, cy + h * 0.29, cx + h * 0.08, cy + h * 0.25); g.stroke()
+      g.beginPath(); g.ellipse(cx, cy + h * 0.98, h * 0.45, h * 0.3, 0, Math.PI, 0); g.stroke()
+      g.lineWidth = 3
+      g.fillStyle = 'rgba(255,230,185,0.55)'; g.fillRect(cx - 40, H * 0.9, 80 * (0.9 - i * 0.2), 6)
+    })
+  })
+}

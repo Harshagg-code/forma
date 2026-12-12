@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import * as THREE from 'three'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
@@ -7,9 +7,9 @@ import { COPY } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import Crowd from '../avatars/Crowd.jsx'
 import ServiceRobot from '../avatars/ServiceRobot.jsx'
-import { canvasTexture, facesTexture, mirrorTexture, rng, stoneTexture, verticalGradient, windowTexture } from './canvasTextures.js'
+import { canvasTexture, compareTexture, facesTexture, mirrorTexture, profilesLineTexture, rng, stoneTexture, verticalGradient, viewerTexture, windowTexture } from './canvasTextures.js'
 
-// The optimised city at dusk. variant: 'platform' (scene 01) | 'mirror' (scene 02) | 'drift' (scene 08).
+// The optimised city at night (warm lit windows, amber lamps, charcoal sky). variant: 'platform' (scene 01) | 'mirror' (scene 02) | 'drift' (scene 08).
 // Layout: viewer's platform at z=+32 looking north (-z) over a plaza; FORMA pavilion at z=-24;
 // hero towers either side carry the billboards; tram line behind the pavilion.
 
@@ -72,7 +72,7 @@ function Towers({ cool }) {
       tex.repeat.set(1.5, cl.rows / 24)
       return new THREE.MeshStandardMaterial({
         color: cool ? '#8e969e' : '#6f7c89', metalness: 0.7, roughness: 0.34,
-        emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: cool ? 0.35 : 0.95,
+        emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: cool ? 0.8 : 1.5,
       })
     })
     return {
@@ -162,14 +162,14 @@ function Terraces() {
 function Sky({ cool }) {
   const tex = useMemo(
     () => verticalGradient(cool
-      ? [[0, '#9aa1a8'], [0.4, '#c3c8cc'], [0.5, '#d9dcdd'], [0.52, '#b9bdc0'], [1, '#7c8186']]
-      : [[0, '#a7a3ae'], [0.36, '#d6bfa9'], [0.47, '#f5cf9f'], [0.5, '#f8d6a8'], [0.52, '#e3c29a'], [1, '#8a7a6b']]),
+      ? [[0, '#06080b'], [0.38, '#12161b'], [0.47, '#2a3138'], [0.5, '#323a42'], [0.52, '#1a1e23'], [1, '#08090b']]
+      : [[0, '#06080e'], [0.38, '#131722'], [0.47, '#3a2b29'], [0.5, '#4b362e'], [0.52, '#241d1d'], [1, '#0b0a0c']]),
     [cool],
   )
-  const sun = useMemo(
+  const moon = useMemo(
     () => canvasTexture(256, 256, (g, W) => {
       const gr = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2)
-      gr.addColorStop(0, 'rgba(255,226,170,0.95)'); gr.addColorStop(0.25, 'rgba(255,190,120,0.35)'); gr.addColorStop(1, 'rgba(255,170,90,0)')
+      gr.addColorStop(0, 'rgba(250,246,236,1)'); gr.addColorStop(0.08, 'rgba(246,240,226,0.95)'); gr.addColorStop(0.1, 'rgba(210,214,226,0.25)'); gr.addColorStop(1, 'rgba(190,200,225,0)')
       g.fillStyle = gr; g.fillRect(0, 0, W, W)
     }),
     [],
@@ -180,12 +180,10 @@ function Sky({ cool }) {
         <sphereGeometry args={[480, 32, 16]} />
         <meshBasicMaterial map={tex} side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
       </mesh>
-      {!cool && (
-        <mesh position={[-300, 55, -230]} rotation={[0, Math.atan2(300, 230), 0]} renderOrder={-1}>
-          <planeGeometry args={[260, 260]} />
-          <meshBasicMaterial map={sun} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
-        </mesh>
-      )}
+      <mesh position={[-300, 120, -230]} rotation={[0, Math.atan2(300, 230), 0]} renderOrder={-1}>
+        <planeGeometry args={[120, 120]} />
+        <meshBasicMaterial map={moon} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
+      </mesh>
     </group>
   )
 }
@@ -216,19 +214,18 @@ function Ground() {
   )
 }
 
+const beamTexture = () => canvasTexture(64, 256, (g, W, H) => {
+  const gr = g.createLinearGradient(0, H, 0, 0)
+  gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(1, 'rgba(255,214,150,0)')
+  g.fillStyle = gr; g.fillRect(0, 0, W, H)
+})
+
 // Viewer platform (scene 01). Local origin z=32; deck top y=7. Closed on every side with glass + chrome
 // rails; the only opening is on the right end (world z 28-31) leading to stairs and the street archway.
 function Platform() {
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#dfe6ea', metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.28 }), [])
   const beam = useRef()
-  const beamTex = useMemo(
-    () => canvasTexture(64, 256, (g, W, H) => {
-      const gr = g.createLinearGradient(0, H, 0, 0)
-      gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(1, 'rgba(255,214,150,0)')
-      g.fillStyle = gr; g.fillRect(0, 0, W, H)
-    }),
-    [],
-  )
+  const beamTex = useMemo(beamTexture, [])
   useFrame(({ clock }) => {
     if (beam.current) beam.current.opacity = 0.55 + Math.sin(clock.elapsedTime * 2.2) * 0.25 // slow pulse
   })
@@ -374,27 +371,202 @@ function Displays({ variant }) {
       <Billboard position={[-10, 3.2, -12]} rotation={[0, 0.2, 0]} w={3.6} h={4.4} identical={drift} seed={21} />
       <Billboard position={[10, 3.2, -12]} rotation={[0, -0.2, 0]} w={3.6} h={4.4} identical={drift} seed={22} />
 
-      {variant !== 'platform' && (
+      {variant === 'drift' && (
         <group>
-          {/* interactive mirror: natural face vs refined version */}
           <Screen position={[-4, 1.95, 8]} rotation={[0, 0.28, 0]} w={2.6} h={3.7} map={mirror}>
-            {drift ? (
-              <Line y={-1.35} size={0.17} maxWidth={2.3}>{COPY.drift.outdated}</Line>
-            ) : (
-              <>
-                <Line y={-1.12} size={0.15} maxWidth={2.4}>{COPY.mirror.score}</Line>
-                <Line y={-1.5} size={0.12} maxWidth={2.4} color="#d8cdb9">{COPY.mirror.verdict}</Line>
-              </>
-            )}
+            <Line y={-1.35} size={0.17} maxWidth={2.3}>{COPY.drift.outdated}</Line>
           </Screen>
           <Screen position={[2.3, 1.95, 8]} rotation={[0, 0.1, 0]} w={2.4} h={1.6}>
-            <Line size={0.17} maxWidth={2.1}>{drift ? COPY.drift.ad : COPY.mirror.upgrade}</Line>
+            <Line size={0.17} maxWidth={2.1}>{COPY.drift.ad}</Line>
           </Screen>
           <Screen position={[6.8, 2.0, 7]} rotation={[0, -0.25, 0]} w={3.2} h={2.4} map={trends}>
             <Line y={1.02} size={0.13} maxWidth={3}>{COPY.mirror.trends}</Line>
           </Screen>
         </group>
       )}
+    </group>
+  )
+}
+
+// ---------- scene 02: the commercial street ----------
+
+const glowMat = { color: '#ffe9c0', toneMapped: false }
+
+// transparent display board on two chrome posts: kind 'trends' (line-art profiles) or 'rankings'
+function HoloBoard({ position, rotY = 0, kind }) {
+  const lines = useMemo(profilesLineTexture, [])
+  const w = 3.2, h = 4.2, cy = 2.7
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      {[-1.5, 1.5].map((x) => (
+        <mesh key={x} position={[x, 1.2, -0.05]} material={mats.chrome}><cylinderGeometry args={[0.04, 0.05, 2.4, 10]} /></mesh>
+      ))}
+      <mesh position={[0, cy, 0]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial color="#ffd9a6" transparent opacity={0.13} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      {[[0, h / 2, w, 0.04], [0, -h / 2, w, 0.04], [-w / 2, 0, 0.04, h], [w / 2, 0, 0.04, h]].map(([x, y, ww, hh], i) => (
+        <mesh key={i} position={[x, cy + y, 0]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial {...glowMat} /></mesh>
+      ))}
+      {kind === 'trends' ? (
+        <>
+          <Line y={cy + 1.7} size={0.17} maxWidth={w * 0.9}>{COPY.mirror.trends}</Line>
+          <mesh position={[0, cy + 0.2, 0.01]}><planeGeometry args={[2.9, 2.9 * 400 / 512]} /><meshBasicMaterial map={lines} transparent depthWrite={false} toneMapped={false} /></mesh>
+          {COPY.mirror.rankRows.slice().reverse().map(([, name, score], i) => (
+            <Line key={name} x={-1.0 + i * 1.0} y={cy - 1.0} size={0.12}>{`${name} ${score}`}</Line>
+          ))}
+        </>
+      ) : (
+        <>
+          <Line y={cy + 1.6} size={0.19} maxWidth={w * 0.9}>{COPY.mirror.rankings}</Line>
+          {COPY.mirror.rankRows.map(([n, name, score], i) => (
+            <group key={n}>
+              <Line x={-1.15} y={cy + 0.55 - i * 0.8} size={0.17} color="#d8cdb9">{n}</Line>
+              <Line x={-0.1} y={cy + 0.55 - i * 0.8} size={0.22}>{name}</Line>
+              <Line x={1.15} y={cy + 0.55 - i * 0.8} size={0.26} color="#fff2d0">{String(score)}</Line>
+            </group>
+          ))}
+          <Line y={cy - 1.7} size={0.1} color="#d8cdb9">{COPY.city.ffsLabel}</Line>
+        </>
+      )}
+    </group>
+  )
+}
+
+// interactive mirror: glass panel in a holographic frame.
+// kind: 'compare' (NPC natural vs refined) | 'score' (NPC reading a score) | 'free' (the viewer's, press E)
+function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
+  const camera = useThree((s) => s.camera)
+  const compare = useMemo(compareTexture, [])
+  const plain = useMemo(() => viewerTexture(false), [])
+  const holo = useMemo(() => viewerTexture(true), [])
+  const dim = useMemo(() => canvasTexture(8, 8, (g, W, H) => { g.fillStyle = 'rgba(18,16,15,0.7)'; g.fillRect(0, 0, W, H) }), [])
+  const refs = { prompt: useRef(), idle: useRef(), scan: useRef(), bar: useRef(), done: useRef(), l1: useRef(), l2: useRef(), l3: useRef() }
+  const near = useRef(false)
+  const t0 = useRef(null)
+  const W = 2.2, H = 3.2, CY = 1.85
+  const free = kind === 'free'
+
+  useFrame(({ clock }) => {
+    if (!free) return
+    const idle = scanPhase === 'idle'
+    near.current = idle && Math.abs(camera.position.x - position[0]) < 2.2 && camera.position.z > position[2] + 0.8 && camera.position.z < position[2] + 5
+    refs.prompt.current.visible = near.current
+    refs.idle.current.visible = scanPhase !== 'done'
+    refs.scan.current.visible = scanPhase === 'scanning'
+    refs.done.current.visible = scanPhase === 'done'
+    if (scanPhase === 'scanning') refs.bar.current.position.y = Math.sin(clock.elapsedTime * 2.6) * (H * 0.42)
+    if (scanPhase === 'done') {
+      if (t0.current === null) t0.current = clock.elapsedTime
+      const t = clock.elapsedTime - t0.current
+      refs.l1.current.visible = t > 0.3
+      refs.l2.current.visible = t > 1.5
+      refs.l3.current.visible = t > 2.8
+    }
+  })
+
+  useEffect(() => {
+    if (!free) return
+    const onKey = (e) => { if (e.code === 'KeyE' && near.current) onScan?.() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [free, onScan])
+
+  return (
+    <group position={position} rotation={[0, rotY, 0]}>
+      <mesh position={[0, 0.1, 0]} material={mats.porcelain}><boxGeometry args={[2.7, 0.2, 0.8]} /></mesh>
+      <mesh position={[0, 0.21, 0.02]} material={mats.champagne}><boxGeometry args={[2.5, 0.03, 0.6]} /></mesh>
+      {/* glass panel + holographic frame */}
+      <mesh position={[0, CY, 0]}>
+        <boxGeometry args={[W, H, 0.04]} />
+        <meshStandardMaterial color="#9fb0b8" metalness={0.6} roughness={0.06} transparent opacity={0.35} />
+      </mesh>
+      {[[0, H / 2, W + 0.1, 0.05], [0, -H / 2, W + 0.1, 0.05], [-W / 2, 0, 0.05, H], [W / 2, 0, 0.05, H]].map(([x, y, ww, hh], i) => (
+        <mesh key={i} position={[x, CY + y, 0.03]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial {...glowMat} /></mesh>
+      ))}
+      <mesh position={[0, CY, -0.02]}>
+        <planeGeometry args={[W + 0.5, H + 0.5]} />
+        <meshBasicMaterial color="#ffd9a6" transparent opacity={0.08} depthWrite={false} toneMapped={false} />
+      </mesh>
+
+      {kind === 'compare' && (
+        <group position={[0, CY, 0.03]}>
+          <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={compare} transparent toneMapped={false} /></mesh>
+          <Line x={-0.52} y={-1.25} size={0.1}>{COPY.mirror.natural}</Line>
+          <Line x={0.52} y={-1.25} size={0.1}>{COPY.mirror.refined}</Line>
+        </group>
+      )}
+      {kind === 'score' && (
+        <group position={[0, CY, 0.03]}>
+          <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
+          <Line y={0.7} size={0.13}>{COPY.mirror.npc.label}</Line>
+          <Line y={0} size={0.8} color="#fff2d0">{COPY.mirror.npc.score}</Line>
+          <Line y={-0.8} size={0.1} color="#d8cdb9">{COPY.mirror.npc.verdict}</Line>
+        </group>
+      )}
+      {free && (
+        <group position={[0, CY, 0.03]}>
+          <group ref={refs.idle}>
+            <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={plain} transparent toneMapped={false} /></mesh>
+          </group>
+          <group ref={refs.scan} visible={false}>
+            <mesh position={[0, 0, 0.005]}><planeGeometry args={[W - 0.1, (W - 0.1) * 640 / 512]} /><meshBasicMaterial map={holo} transparent toneMapped={false} /></mesh>
+            <mesh ref={refs.bar} position={[0, 0, 0.01]}>
+              <planeGeometry args={[W - 0.1, 0.07]} />
+              <meshBasicMaterial color="#ffe3a8" transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+            </mesh>
+            <Line y={-1.35} size={0.12}>{COPY.scan.analysing}</Line>
+          </group>
+          <group ref={refs.done} visible={false}>
+            <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
+            <group ref={refs.l1} visible={false}><Line y={0.75} size={0.17} maxWidth={1.8}>{COPY.mirror.score}</Line></group>
+            <group ref={refs.l2} visible={false}><Line y={-0.05} size={0.13} maxWidth={1.8} color="#d8cdb9">{COPY.mirror.verdict}</Line></group>
+            <group ref={refs.l3} visible={false}><Line y={-0.85} size={0.13} maxWidth={1.8} color="#fff2d0">{COPY.mirror.upgrade}</Line></group>
+          </group>
+          <group ref={refs.prompt} visible={false}>
+            <Line y={-1.4} size={0.12} color="#fff2d0">{COPY.mirror.prompt}</Line>
+          </group>
+        </group>
+      )}
+    </group>
+  )
+}
+
+// FORMA clinic door on the pavilion drum (scene 02 exit): chrome frame, warm glass, pulsing beam
+const CLINIC_DOOR = { x: 5.43, z: -17.15, rotY: 0.67 }
+function ClinicDoor() {
+  const beam = useRef()
+  const tex = useMemo(beamTexture, [])
+  useFrame(({ clock }) => { if (beam.current) beam.current.opacity = 0.5 + Math.sin(clock.elapsedTime * 2.2) * 0.25 })
+  return (
+    <group position={[CLINIC_DOOR.x, 0, CLINIC_DOOR.z]} rotation={[0, CLINIC_DOOR.rotY, 0]}>
+      <mesh position={[0, 1.6, 0]}><planeGeometry args={[2.2, 3.2]} /><meshBasicMaterial color="#ffd9a6" transparent opacity={0.45} toneMapped={false} /></mesh>
+      {[[-1.15, 1.7, 0.14, 3.5], [1.15, 1.7, 0.14, 3.5], [0, 3.4, 2.44, 0.14]].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, 0.02]} material={mats.chrome}><boxGeometry args={[w, h, 0.14]} /></mesh>
+      ))}
+      <mesh position={[0, 1.6, 0.9]}>
+        <planeGeometry args={[2.2, 3.2]} />
+        <meshBasicMaterial ref={beam} map={tex} transparent depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <Text position={[0, 3.85, 0.1]} font={fontUrl} fontSize={0.3} letterSpacing={0.3} anchorX="center" anchorY="middle">
+        {COPY.mirror.clinic}
+        <meshBasicMaterial color="#f6e4b8" toneMapped={false} />
+      </Text>
+    </group>
+  )
+}
+
+// slim street lamps along the plaza edges (emissive heads only; a few real lights are in CityScene)
+function Lamps() {
+  const spots = useMemo(() => [-16.5, 16.5].flatMap((x) => [18, 8, -2, -12].map((z) => [x, z])), [])
+  return (
+    <group>
+      {spots.map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]}>
+          <mesh position={[0, 2.6, 0]} material={mats.chrome}><cylinderGeometry args={[0.05, 0.07, 5.2, 8]} /></mesh>
+          <mesh position={[0, 5.3, 0]}><sphereGeometry args={[0.3, 12, 8]} /><meshBasicMaterial color="#ffd49a" toneMapped={false} /></mesh>
+        </group>
+      ))}
     </group>
   )
 }
@@ -550,6 +722,14 @@ const GROUPS = [
   { at: [2.3, 11.5], face: [2.3, 8], n: 4, r: 1.2 }, // upgrade screen
   { at: [0, -8], face: [0, -15], n: 8, r: 1.6 }, // pavilion entrance
 ]
+// scene 02: two NPCs at each of the first two mirrors, the rest watching boards and queuing at the clinic
+const MIRROR_GROUPS = [
+  { at: [-6.6, 9.4], face: [-7, 7], n: 2, r: 0.8 }, // at the comparison mirror
+  { at: [0.2, 9.4], face: [0, 7], n: 2, r: 0.8 }, // checking their score
+  { at: [-11, 10], face: [-12, 12.5], n: 3, r: 1.1 }, // reading the trends board
+  { at: [11.5, 10], face: [12, 12.5], n: 3, r: 1.1 }, // reading the rankings
+  { at: [0, -8], face: [0, -15], n: 5, r: 1.5 },
+]
 // scene 01: a few people share the platform, the rest are on the plaza below (26 in all)
 const PLATFORM_GROUPS = [
   { at: [-7, 30.5], face: [-7, 12], n: 3, r: 1.2, y: 7 },
@@ -559,7 +739,7 @@ const PLATFORM_GROUPS = [
   { at: [-10, -8], face: [-10, -12], n: 3, r: 1.1 }, // faces on offer
 ]
 
-export default function City({ variant }) {
+export default function City({ variant, scanPhase = 'idle', onScan }) {
   const drift = variant === 'drift'
   const platform = variant === 'platform'
   return (
@@ -585,10 +765,23 @@ export default function City({ variant }) {
       <Billboard position={[-34, 58, -22.9]} w={7.5} h={11} identical={drift} seed={34} />
 
       <Displays variant={variant} />
+      {variant === 'mirror' && (
+        <group>
+          <Mirror position={[-7, 0, 7]} rotY={0.22} kind="compare" />
+          <Mirror position={[0, 0, 7]} rotY={0} kind="score" />
+          <Mirror position={[7, 0, 7]} rotY={0} kind="free" scanPhase={scanPhase} onScan={onScan} />
+          <HoloBoard position={[-12.5, 0, 14]} rotY={0.55} kind="trends" />
+          <HoloBoard position={[12.5, 0, 14]} rotY={-0.55} kind="rankings" />
+          <HoloBoard position={[-14, 0, 1]} rotY={0.9} kind="rankings" />
+          <HoloBoard position={[14, 0, 1]} rotY={-0.9} kind="trends" />
+          <ClinicDoor />
+        </group>
+      )}
+      <Lamps />
 
       <Crowd
-        groups={platform ? PLATFORM_GROUPS : GROUPS}
-        walkers={platform ? 8 : 70}
+        groups={platform ? PLATFORM_GROUPS : variant === 'mirror' ? MIRROR_GROUPS : GROUPS}
+        walkers={platform ? 8 : variant === 'mirror' ? 14 : 70}
         area={{ x: [-20, 20], z: [-8, 22] }}
         similarity={drift ? 1 : platform ? 0.85 : variant === 'mirror' ? 0.7 : 0.55}
         seed={drift ? 5 : 3}

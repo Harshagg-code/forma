@@ -175,6 +175,8 @@ body {
 .guide {
   position: absolute; left: 0; right: 0; top: 9vh; text-align: center; opacity: 0;
   font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; letter-spacing: 0.32em; text-transform: uppercase;
-  color: rgba(43, 42, 42, 0.8); text-shadow: 0 0 12px rgba(255, 244, 226, 0.7);
+  color: rgba(250, 240, 220, 0.92); text-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
   animation: guidein 1.6s ease 9.5s forwards; pointer-events: none;
 }
+/* scene 02: shown once the result has played and the walker is released */
+.guide--mirror { animation-delay: 8s; }

@@ -8,7 +8,7 @@ export const SCORES = {
 }
 
 export const COPY = {
-  guidance: { city1: 'Walk to the street entrance' }, // bottom hint once you can move in scene 01
+  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance' }, // bottom hint once you can move in scene 01
   hint: 'WASD to move · Click to look',
 
   // ---- scene 01 · city ----
@@ -34,6 +34,12 @@ export const COPY = {
     verdict: 'BELOW CURRENT COHORT AVERAGE.',
     upgrade: 'PROFILE UPGRADE AVAILABLE — SEASON 07.',
     trends: 'POPULAR PROFILES — THIS SEASON', // [board]
+    prompt: 'PRESS E TO SCAN', // [mirror]
+    rankings: 'SEASON 07 RANKINGS', // [board]
+    rankRows: [['01', 'SIGNATURE', SCORES.profiles.signature], ['02', 'ELEVATED', SCORES.profiles.elevated], ['03', 'REFINED', SCORES.profiles.refined]], // [board]
+    natural: 'NATURAL', refined: 'REFINED', // [mirror, NPC comparison]
+    npc: { label: 'FACE FIT SCORE', score: '84', verdict: 'ABOVE COHORT AVERAGE' }, // [mirror, NPC]
+    clinic: 'FORMA CLINIC', // [door]
   },
 
   // ---- scene 03 · clinic scan ----

@@ -24,8 +24,8 @@ Beauty is no longer just a personal preference. It has become a measurable stand
     id: 2,
     title: "The Social Mirror",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 22], look: [-4, 2, 4] },
-    bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
+    spawn: { pos: [0, 1.65, 22], look: [3, 2, 4] },
+    bounds: { minX: -15, maxX: 15, minZ: -14.5, maxZ: 25 }, // far end reaches the FORMA clinic door on the pavilion
     narration: `"Facial optimisation has become part of everyday life.
 
 Your appearance influences how you are perceived, how you present yourself and how society responds to you.
