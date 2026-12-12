@@ -15,6 +15,8 @@ import SeasonUI from './ui/SeasonUI.jsx'
 import ArchiveUI from './ui/ArchiveUI.jsx'
 import EndUI from './ui/EndUI.jsx'
 import UndergroundUI from './ui/UndergroundUI.jsx'
+import { AudioLayer, Hud, Subtitles } from './ui/AudioUI.jsx'
+import { whenNarrationDone } from './state/audio.js'
 import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
 import ClinicScene from './scenes/ClinicScene.jsx'
@@ -26,7 +28,9 @@ import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
   const { state, actions } = useExperience()
-  const fadeThrough = useFade()
+  const fade = useFade()
+  // a scene change waits for the narration to finish (or happens at once if it already has)
+  const fadeThrough = (fn) => whenNarrationDone(() => fade(fn))
   const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
   const env = scene?.environment // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'
   // the clinic environment (current showroom) covers scenes 03-05
@@ -35,7 +39,7 @@ function Shell() {
   const clinicStep = state.stage === 3 ? 'scan' : state.stage === 4 ? 'design' : 'permanence'
 
   return (
-    <div className={`app ${grade}`}>
+    <div className={`app ${grade} ${state.subtitlesOn ? 'app--subs' : ''}`}>
       <div className="backdrop" />
       <Canvas
         dpr={[1, 1.5]}
@@ -103,6 +107,9 @@ function Shell() {
         {state.stage === 10 && <ArchiveUI />}
         {state.stage === 'end' && <EndUI />}
       </div>
+      <AudioLayer />
+      <Hud />
+      <Subtitles />
     </div>
   )
 }
