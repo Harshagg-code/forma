@@ -11,10 +11,13 @@ import PlaceholderScene from './ui/PlaceholderScene.jsx'
 import ScanUI from './ui/ScanUI.jsx'
 import DesignUI from './ui/DesignUI.jsx'
 import PermanenceUI from './ui/PermanenceUI.jsx'
+import ApartmentUI from './ui/ApartmentUI.jsx'
+import SeasonUI from './ui/SeasonUI.jsx'
 import { getScene } from './content/scenes.js'
 import LandingScene from './scenes/LandingScene.jsx'
 import ClinicScene from './scenes/ClinicScene.jsx'
 import CityScene from './scenes/CityScene.jsx'
+import ApartmentScene from './scenes/ApartmentScene.jsx'
 import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
@@ -57,6 +60,20 @@ function Shell() {
             onExit={() => fadeThrough(actions.nextScene)}
           />
         )}
+        {env === 'apartment' && (
+          <ApartmentScene
+            key={state.stage}
+            scene={state.stage}
+            spawn={scene.spawn}
+            bounds={scene.bounds}
+            homePhase={state.homePhase}
+            seasonPhase={state.seasonPhase}
+            season={state.season}
+            selectedFace={state.selectedFace}
+            actions={actions}
+            onExit={() => fadeThrough(actions.nextScene)}
+          />
+        )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
       </Canvas>
       <div className="overlay">
@@ -64,9 +81,11 @@ function Shell() {
         {env === 'clinic' && clinicStep === 'scan' && <ScanUI />}
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
         {env === 'clinic' && clinicStep === 'permanence' && <PermanenceUI />}
+        {state.stage === 6 && <ApartmentUI />}
+        {state.stage === 7 && <SeasonUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
-        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && env !== 'clinic' && (
+        {state.stage !== 'landing' && state.stage !== 1 && state.stage !== 2 && env !== 'clinic' && env !== 'apartment' && (
           <PlaceholderScene over={env === 'clinic' || env === 'city'} />
         )}
       </div>

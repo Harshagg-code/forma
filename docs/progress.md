@@ -103,3 +103,23 @@ City scenes 01, 02, 08 render (checked at 700x425 in headless software rendering
 - **State.** `permanencePhase` ('walk' | 'authorising' | 'applying' | 'done'), reset on entering scene 05. Timings are in `PERM` (`Clinic.jsx`): authorise 7.6 s, zone 1.5 s, settle 3.2 s.
 - **Checked** in headless Chrome. Not checked: the real walk from the door to the case, since I jumped to scene 05 and triggered E with a synthetic key event.
 - **Known issues.** The walker has no collision with the chair or arm, so the player can walk through them. The face map sits about a centimetre off her face and is only roughly aligned. The zone label text is small.
+
+## Stage G — Apartment, scenes 06 and 07
+
+- **Apartment** (`src/environments/Apartment.jsx`, scene `src/scenes/ApartmentScene.jsx`). A closed 10 × 8 m open-plan room at night. The north wall is glass onto the same night skyline as the city (`Skyline` is now exported from `City.jsx`: sky, ground, towers, terraces, monorail, bridges), lifted 55 m and moved to the south edge of the layout. The west wall is charcoal with the smart mirror, and the south and east walls are warm plaster. It also has a plank floor, a ceiling with cove light and downlights, and skirting. Furniture: sofa, rug, coffee table, armchair, arc floor lamp, walnut sideboard with art, kitchen island with stools, two plants, framed art and a door.
+- **Collisions.** `Walker` takes an `obstacles` prop (circles and boxes, pushed out by the player radius). The furniture list is `APT_OBSTACLES` in `layout.js`, along with the room bounds, mirror, dock and heads-row positions.
+- **Smart mirror.** A real planar mirror (three's `Reflector`) with a brass frame. Holographic widgets sit in front of the glass:
+  - `SEASON 06 — ACTIVE.` and `MAINTENANCE STATUS — UP TO DATE.`
+  - a clock and a key-status panel
+  - the six-zone maintenance checklist, which ticks off during the routine, with a progress bar
+- **Scene 06 flow** (`homePhase`: walk, routine, key, done).
+  - hero_female stands at the mirror in her chosen profile (elevated if the Atelier was skipped) with optimised skin.
+  - The viewer walks to the Maintenance Dock and presses E.
+  - The camera takes over. The Night Wand (`GuidedApplicator`, scaled) lifts from the dock, flies to her face and touches Brow, Cheeks, Jawline, Chin, Temples, Neck in order. A glow marks each touch and the checklist ticks, and the wand returns to the dock.
+  - The Season Key lifts off the tray and slides into the dock slot. The dock ring, strip and halo light up amber.
+  - After a short hold, fade to scene 07.
+  - The wand tip follows the head bone, so it stays on her face as she breathes.
+- **Scene 07 flow** (`seasonPhase`: ready, syncing, heads). `SeasonUI.jsx` is the 2D FORMA app overlay: `YOUR NEXT VERSION IS READY.`, with Season 06 (current) beside Season 07 (update). Both are rendered hero portraits. `FaceStudio` now also exposes portraits as images (`useFaceImage`) and takes a `set` prop; the apartment renders only the `s06` and `s07` portraits. The Season 07 portrait has pulsing pins on brow, cheeks and jawline, and the changes read BROW +1.5 MM, CHEEKS +3%, JAWLINE +2%. Accept starts the Season 07 key sync: a 5 s progress bar, the dock pulsing, the key label going from S06 to S07 and her face moving from the `s06` to the `s07` preset. When it finishes the overlay fades and the camera glides to three avatar heads side by side, ORIGINAL (natural skin), SEASON 06 and SEASON 07 (optimised), labelled in 3D. After 7.5 s, fade to scene 08.
+- **Also changed.** `StationPrompt` moved to `src/scenes/StationPrompt.jsx` and is shared by the clinic and the apartment. Copy gained apartment and season strings, with scene 06's line now `SEASON 06 — ACTIVE.` State gained `homePhase` and `seasonPhase`. The apartment no longer uses the placeholder screen.
+- **Checked** in headless Chrome by jumping to scenes 06 and 07 and forcing phases with temporary hooks, now removed. I saw the room and skyline, the mirror reflection, the wand on her face with the checklist ticking, the 07 overlay with pins, and the heads row. Not checked: walking up to the dock to press E, collisions against furniture, the in-scene sync pulse during Accept, and the key visibly seated in the slot (only the lit dock).
+- **Known issues.** The Season Key is small and only partly visible from the key shot. The mirror widgets use small text. The apartment adds one more full-scene render for the mirror reflection. The three heads are full avatars framed head-and-shoulders, not isolated busts.

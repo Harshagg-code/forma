@@ -10,6 +10,8 @@ const initialState = {
   targetScore: null, // score of the chosen profile (76 / 84 / 88), set when a face is selected
   atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done'
   permanencePhase: 'walk', // scene 05: 'walk' | 'authorising' | 'applying' | 'done'
+  homePhase: 'walk', // scene 06: 'walk' | 'routine' | 'key' | 'done'
+  seasonPhase: 'ready', // scene 07: 'ready' | 'syncing' | 'heads'
   season: 'S06', // 'S06' | 'S07'
   maintenanceProgress: 0, // 0..100, night-wand sync / maintenance routine
   scanPhase: 'idle', // scenes 02 (public mirror) and 03: 'idle' | 'scanning' | 'done'
@@ -25,6 +27,8 @@ function enter(state, n) {
     scanPhase: n === 2 || n === 3 ? 'idle' : state.scanPhase,
     atelierPhase: n === 4 ? 'walk' : state.atelierPhase,
     permanencePhase: n === 5 ? 'walk' : state.permanencePhase,
+    homePhase: n === 6 ? 'walk' : state.homePhase,
+    seasonPhase: n === 7 ? 'ready' : state.seasonPhase,
     faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
   }
 }
@@ -46,6 +50,10 @@ function reducer(state, action) {
       return state.stage === 4 ? { ...state, atelierPhase: action.phase } : state
     case 'setPermanencePhase':
       return state.stage === 5 ? { ...state, permanencePhase: action.phase } : state
+    case 'setHomePhase':
+      return state.stage === 6 ? { ...state, homePhase: action.phase } : state
+    case 'setSeasonPhase':
+      return state.stage === 7 ? { ...state, seasonPhase: action.phase, season: action.phase === 'heads' ? 'S07' : state.season } : state
     case 'selectFace':
       return { ...state, selectedFace: action.face, targetScore: SCORES.profiles[action.face] ?? null }
     case 'setSeason':
@@ -83,6 +91,8 @@ export function ExperienceProvider({ children }) {
       finishScan: () => dispatch({ type: 'finishScan' }),
       setAtelierPhase: (phase) => dispatch({ type: 'setAtelierPhase', phase }),
       setPermanencePhase: (phase) => dispatch({ type: 'setPermanencePhase', phase }),
+      setHomePhase: (phase) => dispatch({ type: 'setHomePhase', phase }),
+      setSeasonPhase: (phase) => dispatch({ type: 'setSeasonPhase', phase }),
       selectFace: (face) => dispatch({ type: 'selectFace', face }),
       setSeason: (season) => dispatch({ type: 'setSeason', season }),
       setMaintenance: (progress) => dispatch({ type: 'setMaintenance', progress }),

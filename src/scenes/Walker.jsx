@@ -16,7 +16,21 @@ const inZone = (z, x, y) => (z.r ? Math.hypot(x - z.cx, y - z.cz) <= z.r : x >= 
 // `spawn` = { pos, look } (pos[1] is eye height, so raised decks work); `bounds` is either
 // { cx, cz, r } (circle), { minX, maxX, minZ, maxZ } (rectangle) or { zones: [...] } (union of both), from scenes.js.
 // `pose` is kept up to date so a guided shot can start from where the player stands.
-export default function Walker({ pose, spawn, bounds }) {
+// `obstacles` = furniture: { cx, cz, r } circles or { minX, maxX, minZ, maxZ } boxes; the player (radius PLAYER_R) is pushed out of them.
+const PLAYER_R = 0.3
+function pushOut(p, o) {
+  if (o.r) {
+    const dx = p.x - o.cx, dz = p.z - o.cz, d = Math.hypot(dx, dz), m = o.r + PLAYER_R
+    if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = o.cx + (d > 1e-4 ? dx * k : m); p.z = o.cz + dz * k }
+    return
+  }
+  const x0 = o.minX - PLAYER_R, x1 = o.maxX + PLAYER_R, z0 = o.minZ - PLAYER_R, z1 = o.maxZ + PLAYER_R
+  if (p.x <= x0 || p.x >= x1 || p.z <= z0 || p.z >= z1) return
+  const l = p.x - x0, r = x1 - p.x, t = p.z - z0, b = z1 - p.z, m = Math.min(l, r, t, b)
+  if (m === l) p.x = x0; else if (m === r) p.x = x1; else if (m === t) p.z = z0; else p.z = z1
+}
+
+export default function Walker({ pose, spawn, bounds, obstacles }) {
   const camera = useThree((s) => s.camera)
   const down = useRef(new Set())
   const vel = useRef(new THREE.Vector3())
@@ -87,6 +101,7 @@ export default function Walker({ pose, spawn, bounds }) {
       camera.position.z = Math.min(b.maxZ, Math.max(b.minZ, camera.position.z))
     }
 
+    if (obstacles) for (let i = 0; i < 2; i++) obstacles.forEach((o) => pushOut(camera.position, o))
     const dir = new THREE.Vector3()
     camera.getWorldDirection(dir)
     if (pose) pose.current = { pos: camera.position.toArray(), target: camera.position.clone().add(dir.multiplyScalar(5)).toArray() }

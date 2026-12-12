@@ -18,13 +18,31 @@ const FACE_SET = [
   ['m', 'refined', 'optimised'], ['m', 'elevated', 'optimised'], ['m', 'signature', 'optimised'],
   ['f', 's07', 'porcelain'],
 ]
+// the apartment (scenes 06-07) only needs the season portraits
+export const SEASON_FACES = [['f', 's06', 'optimised'], ['f', 's07', 'optimised']]
 
 const W = 384
 const H = 480
-const store = { tex: {}, subs: new Set() }
+const store = { tex: {}, img: {}, subs: new Set() }
 const subscribe = (fn) => { store.subs.add(fn); return () => store.subs.delete(fn) }
 const publish = (key, tex) => { store.tex = { ...store.tex, [key]: tex }; store.subs.forEach((f) => f()) }
 export const useFace = (key) => useSyncExternalStore(subscribe, () => store.tex[key] ?? null)
+// the same portrait as an image URL, for 2D overlays (scene 07)
+export const useFaceImage = (key) => useSyncExternalStore(subscribe, () => store.img[key] ?? null)
+
+function toImage(gl, rt) {
+  const px = new Uint8Array(W * H * 4)
+  gl.readRenderTargetPixels(rt, 0, 0, W, H, px)
+  const c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const g = c.getContext('2d')
+  g.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), W, H), 0, 0)
+  const o = document.createElement('canvas') // render targets are bottom-up
+  o.width = W; o.height = H
+  const og = o.getContext('2d')
+  og.translate(0, H); og.scale(1, -1); og.drawImage(c, 0, 0)
+  return o.toDataURL('image/jpeg', 0.92)
+}
 
 const HEAD_Y = { f: 1.6, m: 1.68 }
 
@@ -54,14 +72,14 @@ function Lights() {
 
 const newTarget = (samples = 4) => new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace, samples })
 
-function Studio() {
+function Studio({ set }) {
   const gl = useThree((s) => s.gl)
   const scene = useMemo(makeScene, [])
   const cams = useMemo(() => ({ f: makeCamera('f'), m: makeCamera('m') }), [])
-  const [i, setI] = useState(() => FACE_SET.findIndex(([g, p, k]) => !store.tex[faceKey(g, p, k)])) // skip what is already rendered
+  const [i, setI] = useState(() => set.findIndex(([g, p, k]) => !store.tex[faceKey(g, p, k)])) // skip what is already rendered
   const wait = useRef(0)
-  const done = i < 0 || i >= FACE_SET.length
-  const [gender, preset, skin] = FACE_SET[Math.min(Math.max(i, 0), FACE_SET.length - 1)]
+  const done = i < 0 || i >= set.length
+  const [gender, preset, skin] = set[Math.min(Math.max(i, 0), set.length - 1)]
 
   useFrame(() => {
     if (done) return
@@ -74,6 +92,7 @@ function Studio() {
     gl.clear()
     gl.render(scene, cams[gender])
     gl.setRenderTarget(prev)
+    store.img = { ...store.img, [faceKey(gender, preset, skin)]: toImage(gl, rt) }
     publish(faceKey(gender, preset, skin), rt.texture)
     setI(i + 1)
   })
@@ -92,8 +111,9 @@ function Studio() {
   )
 }
 
-export function FaceStudio() {
-  return <Suspense fallback={null}><Studio /></Suspense>
+// `set` limits what is rendered (default: every portrait used in the city and clinic)
+export function FaceStudio({ set = FACE_SET }) {
+  return <Suspense fallback={null}><Studio set={set} /></Suspense>
 }
 
 // The free mirror's live view: the hero avatar breathing and blinking, rendered every frame while the player is near.

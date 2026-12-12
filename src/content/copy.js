@@ -8,7 +8,7 @@ export const SCORES = {
 }
 
 export const COPY = {
-  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance', clinic1: 'Walk to the Atelier', clinic2: 'Walk to the design screen', clinic3: 'Walk to the Permanence Suite', suite: 'Walk to the ampoule' }, // bottom hint once you can move in scene 01
+  guidance: { city1: 'Walk to the street entrance', city2: 'Walk to the FORMA clinic entrance', clinic1: 'Walk to the Atelier', clinic2: 'Walk to the design screen', clinic3: 'Walk to the Permanence Suite', suite: 'Walk to the ampoule', home: 'Walk to the Maintenance Dock' }, // bottom hint once you can move in scene 01
   hint: 'WASD to move · Click to look',
 
   // ---- scene 01 · city ----
@@ -86,9 +86,15 @@ export const COPY = {
 
   // ---- scene 06 · apartment ----
   apartment: {
-    season: 'SEASON 07 — ACTIVE.', // note: script scene 07 starts from Season 06; resolve in a later stage
+    season: 'SEASON 06 — ACTIVE.',
     status: 'MAINTENANCE STATUS — UP TO DATE.',
     zones: ['BROW', 'CHEEKS', 'JAWLINE', 'CHIN', 'TEMPLES', 'NECK'],
+    prompt: 'PRESS E TO BEGIN MAINTENANCE',
+    routine: 'MAINTENANCE ROUTINE',
+    running: 'Night Wand — maintenance in progress…',
+    key: 'SEASON KEY',
+    keyStatus: 'SEASON KEY — AUTHENTICATED.',
+    dock: 'MAINTENANCE DOCK',
   },
 
   // ---- scene 07 · season update ----
@@ -96,6 +102,13 @@ export const COPY = {
     ready: 'YOUR NEXT VERSION IS READY.',
     available: 'SEASON 07 — PROFILE UPDATE AVAILABLE.',
     stages: ['ORIGINAL PROFILE', 'SEASON 06', 'SEASON 07'],
+    app: 'FORMA',
+    current: 'SEASON 06 — CURRENT',
+    update: 'SEASON 07 — UPDATE',
+    changes: [['BROW', '+1.5 MM'], ['CHEEKS', '+3%'], ['JAWLINE', '+2%']],
+    accept: 'Accept',
+    syncing: 'SEASON 07 KEY — SYNCING',
+    synced: 'SEASON 07 — ACTIVE.',
   },
 
   // ---- scene 08 · the drift ----

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, Text } from '@react-three/drei'
+import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
-import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
 import Clinic from '../environments/Clinic.jsx'
 import { PERM } from '../environments/Clinic.jsx'
 import { AMPOULE, CASE, CHAMBER, DESIGN_SCREEN, PROCEDURE, ROOMS } from '../environments/layout.js'
 import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
+import { StationPrompt } from './StationPrompt.jsx'
 
 // The 'clinic' environment (scenes 03-05): three connected rooms, walked on foot, with guided camera moments.
 //   step 'scan'   (scene 03): walk to the chair, E, takeover + scan, then walk on to the Atelier
@@ -35,33 +35,6 @@ const DESIGN_STAND = front(DESIGN_SCREEN, 3.2, 1.9, 1.9) // where the viewer sta
 const CHAMBER_FRONT = front(CHAMBER, 4.1, 1.6, 1.45)
 const CASE_FRONT = front(CASE, 3.2, 1.55, 1.5)
 const SHOTS = { design: DESIGN_FRONT.shot, print: CHAMBER_FRONT.shot, done: CASE_FRONT.shot }
-
-// floating "press E" label that turns to face the player; shows only while `near` holds
-function StationPrompt({ position, label, near, enabled, onTrigger }) {
-  const camera = useThree((s) => s.camera)
-  const ref = useRef()
-  const on = useRef(false)
-  useFrame(() => {
-    const g = ref.current
-    on.current = enabled && near(camera.position)
-    g.visible = on.current
-    if (on.current) g.lookAt(camera.position.x, g.position.y, camera.position.z)
-  })
-  useEffect(() => {
-    const onKey = (e) => { if (e.code === 'KeyE' && on.current) onTrigger() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onTrigger])
-  return (
-    <group ref={ref} position={position} visible={false}>
-      <mesh position={[0, 0, -0.01]}><planeGeometry args={[label.length * 0.05 + 0.3, 0.18]} /><meshBasicMaterial color="#1b1714" transparent opacity={0.7} /></mesh>
-      <Text font={fontUrl} fontSize={0.075} letterSpacing={0.12} anchorX="center" anchorY="middle">
-        {label}
-        <meshBasicMaterial color="#fff2d0" toneMapped={false} />
-      </Text>
-    </group>
-  )
-}
 
 function ExitZone({ test, onExit }) {
   const camera = useThree((s) => s.camera)

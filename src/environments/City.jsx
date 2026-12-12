@@ -745,6 +745,20 @@ const PLATFORM_GROUPS = [
   { at: [-10, -8], face: [-10, -12], n: 3, r: 1.1 }, // faces on offer
 ]
 
+// the night skyline on its own (sky, ground, towers, terraces, monorail, bridges): the view from the apartment windows
+export function Skyline() {
+  return (
+    <group>
+      <Sky />
+      <Ground />
+      <Towers />
+      <Terraces />
+      <Monorail />
+      <Bridges />
+    </group>
+  )
+}
+
 export default function City({ variant, scanPhase = 'idle', onScan }) {
   const drift = variant === 'drift'
   const platform = variant === 'platform'

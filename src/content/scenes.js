@@ -3,7 +3,7 @@
 // the player in the walkable area: { cx, cz, r } circle or { minX, maxX, minZ, maxZ } rectangle.
 // Clinic and city are real; the other environments' spawns are provisional until they are built.
 // On-screen lines (billboards, scores, UI labels) live in copy.js, not here.
-import { CLINIC_ZONES } from '../environments/layout.js'
+import { APT_BOUNDS, CLINIC_ZONES } from '../environments/layout.js'
 
 const CLINIC_BOUNDS = { zones: CLINIC_ZONES } // three connected rooms, walkable between them
 
@@ -92,7 +92,8 @@ The transformation is permanent, but maintaining the selected profile comes with
     id: 6,
     title: "Life After Transformation",
     environment: 'apartment',
-    spawn: { pos: [0, 1.65, 5], look: [0, 1.6, -4] },
+    spawn: { pos: [3.2, 1.65, 3.1], look: [-4, 1.5, 0.3] },
+    bounds: APT_BOUNDS,
     narration: `"Transformation is not the end of the process.
 
 FORMA operates through a continuous maintenance system.
@@ -107,7 +108,8 @@ Maintaining your face has become as routine as charging your phone."`,
     id: 7,
     title: "Season 07: The Continuous Upgrade",
     environment: 'apartment',
-    spawn: { pos: [0, 1.65, 5], look: [0, 1.6, -4] },
+    spawn: { pos: [3.2, 1.65, 3.1], look: [-4, 1.5, 0.3] },
+    bounds: APT_BOUNDS,
     narration: `"Beauty standards continue to evolve.
 
 Every season introduces new profiles, new preferences and new expectations.

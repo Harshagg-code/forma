@@ -1,0 +1,57 @@
+import { COPY } from '../content/copy.js'
+import { SEASON_TIMES } from '../environments/layout.js'
+import { useFaceImage } from '../avatars/FaceStudio.jsx'
+import { useExperience } from '../state/ExperienceContext.jsx'
+
+// Scene 07: the FORMA app (2D) over the apartment. 'ready': Season 06 against Season 07 with the changes highlighted,
+// Accept; 'syncing': the Season 07 key syncs (progress bar); 'heads': the overlay fades and the scene shows three heads.
+// The portraits are shown zoomed on the face (ZOOM about ZO); pins are placed on the face in portrait percent and mapped through the zoom.
+const ZOOM = 1.7, ZO = [51, 36]
+const onFace = (x, y) => ({ x: ZO[0] + (x - ZO[0]) * ZOOM, y: ZO[1] + (y - ZO[1]) * ZOOM })
+const PINS = [ // which change each pin marks: 0 brow, 1 cheeks, 2 jawline
+  { ...onFace(51, 30), i: 0 }, { ...onFace(42, 39), i: 1 }, { ...onFace(61, 39), i: 1 }, { ...onFace(44, 47), i: 2 }, { ...onFace(59, 47), i: 2 },
+]
+
+function Card({ label, src, pins }) {
+  return (
+    <figure className="fcard">
+      <div className="fcard__img">
+        {src ? <img src={src} alt={label} draggable={false} style={{ transform: `scale(${ZOOM})`, transformOrigin: `${ZO[0]}% ${ZO[1]}%` }} /> : <div className="fcard__wait" />}
+        {pins && src && PINS.map((p, k) => <span key={k} className="pin" style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${p.i * 0.35}s` }} />)}
+      </div>
+      <figcaption>{label}</figcaption>
+    </figure>
+  )
+}
+
+export default function SeasonUI() {
+  const { state, actions } = useExperience()
+  const phase = state.seasonPhase
+  const s06 = useFaceImage('f:s06:optimised')
+  const s07 = useFaceImage('f:s07:optimised')
+  const C = COPY.season
+  return (
+    <div className={`fapp ${phase === 'heads' ? 'fapp--out' : ''}`}>
+      <div className="fapp__panel">
+        <div className="fapp__bar"><span className="fapp__logo">{C.app}</span><span>{C.available}</span></div>
+        <h2 className="fapp__title">{C.ready}</h2>
+        <div className="fapp__cards">
+          <Card label={C.current} src={s06} />
+          <div className="fapp__arrow" aria-hidden="true" />
+          <Card label={C.update} src={s07} pins />
+        </div>
+        <ul className="fapp__changes">
+          {C.changes.map(([z, v]) => <li key={z}><span>{z}</span><b>{v}</b></li>)}
+        </ul>
+        {phase === 'ready' && <button className="glass-btn fapp__accept" onClick={() => actions.setSeasonPhase('syncing')}>{C.accept}</button>}
+        {phase !== 'ready' && (
+          <div className="fapp__sync">
+            <p>{C.syncing}</p>
+            <div className="fapp__track"><div className="fapp__fill" style={{ animationDuration: `${SEASON_TIMES.sync}s` }} /></div>
+            <p className="fapp__done" style={{ animationDelay: `${SEASON_TIMES.sync}s` }}>{C.synced}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
