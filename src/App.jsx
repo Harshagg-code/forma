@@ -14,6 +14,7 @@ import PermanenceUI from './ui/PermanenceUI.jsx'
 import ApartmentUI from './ui/ApartmentUI.jsx'
 import SeasonUI from './ui/SeasonUI.jsx'
 import PhoneUI from './ui/PhoneUI.jsx'
+import LapseUI from './ui/LapseUI.jsx'
 import ArchiveUI from './ui/ArchiveUI.jsx'
 import EndUI from './ui/EndUI.jsx'
 import UndergroundUI from './ui/UndergroundUI.jsx'
@@ -81,6 +82,8 @@ function Shell() {
             scene={state.stage}
             maskBeat={maskHome}
             onBeat={beat}
+            onLapse={(phase) => fadeThrough(() => actions.setLapsePhase(phase))}
+            lapsePhase={state.lapsePhase}
             spawn={maskHome ? getScene(6).spawn : scene.spawn}
             bounds={maskHome ? getScene(6).bounds : scene.bounds}
             homePhase={state.homePhase}
@@ -108,12 +111,7 @@ function Shell() {
         {state.stage === 7 && <SeasonUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
-        {state.stage === 8 && (
-          <>
-            <div className="titlecard"><p>{COPY.drift.title}</p></div>
-            <div className="guide guide--bottom guide--dark" style={{ animationDelay: '19s' }}>{COPY.drift.hatch}</div>
-          </>
-        )}
+        {state.stage === 8 && <LapseUI />} {/* the old Drift overlay (COPY.drift) is kept in copy.js but no longer shown */}
         {state.stage === 9 && <UndergroundUI />}
         {state.stage === 10 && <ArchiveUI />}
         {state.stage === 'end' && <EndUI />}

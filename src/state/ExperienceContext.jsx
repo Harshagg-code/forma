@@ -11,6 +11,7 @@ const initialState = {
   atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done' | 'pickup' | 'tryon' | 'timecard' | 'home' | 'return'
   permanencePhase: 'walk', // scene 05: 'walk' | 'authorising' | 'applying' | 'done'
   homePhase: 'walk', // scene 06: 'walk' | 'pickup' | 'wand' | 'return' | 'docking' | 'key' | 'done' | 'phone'
+  lapsePhase: 'start', // scene 08 (the lapse): 'start' | 'step1' | 'step2' | 'step3' | 'end'
   wandDone: 0, // scene 06: zones the wand has finished (the on-screen checklist)
   upgradeChoice: null, // scene 06's phone: 'upgrade' | 'later' (scene 07 opens differently after 'later')
   archivePhase: 'walk', // scene 10: 'walk' | 'silence' | 'statement'
@@ -33,6 +34,7 @@ function enter(state, n) {
     homePhase: n === 6 ? 'walk' : state.homePhase,
     upgradeChoice: n <= 6 ? null : state.upgradeChoice,
     wandDone: n === 6 ? 0 : state.wandDone,
+    lapsePhase: n === 8 ? 'start' : state.lapsePhase,
     seasonPhase: n === 7 ? 'ready' : state.seasonPhase,
     archivePhase: n === 10 ? 'walk' : state.archivePhase,
     faceFitScore: n <= 2 ? SCORES.mirror : SCORES.baseline,
@@ -45,9 +47,12 @@ function reducer(state, action) {
       return state.stage === 'landing' ? enter(state, 1) : state
     case 'nextScene':
       if (typeof state.stage !== 'number') return state
-      return state.stage >= SCENE_COUNT ? { ...state, stage: 'end' } : enter(state, state.stage + 1)
+      // the Resistance scene (09) is out of the main flow: 08 goes straight to the Archive (?scene=9 still works)
+      return state.stage >= SCENE_COUNT ? { ...state, stage: 'end' } : enter(state, state.stage === 8 ? 10 : state.stage + 1)
     case 'goToScene':
       return action.n >= 1 && action.n <= SCENE_COUNT ? enter(state, action.n) : state
+    case 'setLapsePhase':
+      return state.stage === 8 ? { ...state, lapsePhase: action.phase } : state
     case 'setWandDone':
       return state.stage === 6 ? { ...state, wandDone: action.n } : state
     case 'setUpgradeChoice':
@@ -93,6 +98,7 @@ function init() {
   // ?scene=4&phase=home etc. jumps into a beat of scene 04 (debug)
   const phase = q.get('phase')
   if (n === 6 && phase) return { ...s, homePhase: phase, wandDone: ['return', 'docking', 'key', 'done', 'phone'].includes(phase) ? 4 : 0 } // ?scene=6&phase=wand etc.
+  if (n === 8 && ['step1', 'step2', 'step3', 'end'].includes(phase)) return { ...s, lapsePhase: phase }
   if (n === 7 && q.get('choice') === 'later') return { ...s, upgradeChoice: 'later' }
   return n === 4 && phase ? { ...s, atelierPhase: phase, selectedFace: 'elevated' } : s
 }
@@ -111,6 +117,7 @@ export function ExperienceProvider({ children }) {
       setAtelierPhase: (phase) => dispatch({ type: 'setAtelierPhase', phase }),
       setPermanencePhase: (phase) => dispatch({ type: 'setPermanencePhase', phase }),
       setHomePhase: (phase) => dispatch({ type: 'setHomePhase', phase }),
+      setLapsePhase: (phase) => dispatch({ type: 'setLapsePhase', phase }),
       setWandDone: (n) => dispatch({ type: 'setWandDone', n }),
       setUpgradeChoice: (choice) => dispatch({ type: 'setUpgradeChoice', choice }),
       setSeasonPhase: (phase) => dispatch({ type: 'setSeasonPhase', phase }),

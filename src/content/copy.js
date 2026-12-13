@@ -108,7 +108,7 @@ export const COPY = {
     wandZones: ['FOREHEAD', 'CHEEKS', 'JAWLINE', 'CHIN'], // the handheld routine's checklist
     wandHint: 'HOLD AND DRAG THE WAND OVER THE GLOWING ZONE',
     returnPrompt: 'PRESS E TO PUT THE WAND BACK',
-    dockStatus: { charged: 'CHARGED · SYNCED', use: 'IN USE', syncing: 'SYNCING…', complete: 'MAINTENANCE COMPLETE' },
+    dockStatus: { overdue: 'SYNC OVERDUE', charged: 'CHARGED · SYNCED', use: 'IN USE', syncing: 'SYNCING…', complete: 'MAINTENANCE COMPLETE' },
     routine: 'MAINTENANCE ROUTINE',
     running: 'Night Wand — maintenance in progress…',
     key: 'SEASON KEY',
@@ -149,7 +149,22 @@ export const COPY = {
     synced: 'SEASON 07 — ACTIVE.',
   },
 
-  // ---- scene 08 · the drift ----
+  // ---- scene 08 · the lapse (her phone and the time cards) ----
+  lapse: {
+    cards: ['ONE MONTH LATER', 'THREE MONTHS LATER', 'SIX MONTHS LATER'],
+    notices: [
+      ['MAINTENANCE MISSED', 'Night Wand sync is 30 days overdue.'],
+      ['RENEWAL OVERDUE', 'Season 07 access lapsed 3 months ago.'],
+      ['PROFILE SUPPORT PAUSED', 'Season 07 contours are no longer maintained.'],
+    ],
+    compare: ['SEASON 07', 'NOW'],
+    restore: 'RESTORE ORIGINAL PROFILE',
+    unavailable: 'UNAVAILABLE',
+    archived: 'Original geometry archived.',
+    renewal: 'Renewal restores Season 07 only.',
+  },
+
+  // ---- (old) scene 08 · the drift: kept, not in the flow ----
   drift: {
     ad: 'STAY UPDATED. STAY RELEVANT.',
     outdated: 'YOUR PROFILE IS OUTDATED.',

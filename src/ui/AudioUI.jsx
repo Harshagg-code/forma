@@ -40,6 +40,11 @@ export function AudioLayer() {
     if (state.stage === 6 && state.homePhase === 'phone') audio.playBeat(6, 'phone')
   }, [state.stage, state.homePhase])
 
+  // scene 08's steps: the lapse narrates as it goes
+  useEffect(() => {
+    if (state.stage === 8 && state.lapsePhase !== 'start') audio.playBeat(8, state.lapsePhase)
+  }, [state.stage, state.lapsePhase])
+
   // the archive's silence
   useEffect(() => {
     audio.duckAmbient(state.stage === 10 && state.archivePhase !== 'walk')
@@ -56,9 +61,10 @@ export function AudioLayer() {
     note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm', pickup: 'activate', tryon: 'confirm', timecard: 'whoosh', return: 'confirm' })
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
     note('home', state.homePhase, { pickup: 'activate', docking: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
+    note('lapse', state.lapsePhase, { step1: 'whoosh', step2: 'whoosh', step3: 'whoosh', end: 'tick' })
     note('season', state.seasonPhase, { syncing: 'activate', heads: 'confirm' })
     note('archive', state.archivePhase, { silence: 'activate' })
-  }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase])
+  }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase, state.lapsePhase])
 
   // every button gets a soft click; M mutes, C toggles subtitles
   useEffect(() => {

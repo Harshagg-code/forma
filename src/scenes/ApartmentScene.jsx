@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Environment, Lightformer } from '@react-three/drei'
 import Apartment, { APT_TIMES } from '../environments/Apartment.jsx'
 import { APT_OBSTACLES, DOCK, HEADS_ROW, SEASON_TIMES } from '../environments/layout.js'
@@ -20,10 +20,40 @@ const SHOT_MASK = { pos: [-2.0, 1.62, 0.4], target: [-4.9, 1.5, -0.3], duration:
 const MASK_HOME = 14.5 // s at the mirror before heading back to the clinic (the beat's narration is waited for as well)
 // over her shoulder at the mirror: her reflected face fills the frame and the wand is dragged over it
 const SHOT_WAND = { pos: [-3.25, 1.66, -0.95], target: [-5.0, 1.57, -0.75], duration: 2.2 }
+// scene 08: the opening is the dock (SHOT_KEY: wand untouched, "SYNC OVERDUE"), then the over-the-shoulder mirror view
+const SHOT_LAPSE = { pos: [-3.4, 1.62, -1.3], target: [-5.0, 1.56, -1.08], duration: 0 } // from beside her, so the mirror's near edge is in frame and the face fills about a third of the height
+const LAPSE_FACE = { start: 's07', step1: 'lapse1', step2: 'lapse2', step3: 'lapse3', end: 'lapse3' }
+// her skin loses a little of its optimised sheen as the profile lapses (mix / roughness feed Avatar's `look`)
+const LAPSE_LOOK = { s07: { mix: 0.45, rough: 0.8 }, lapse1: { mix: 0.42, rough: 0.74 }, lapse2: { mix: 0.38, rough: 0.66 }, lapse3: { mix: 0.32, rough: 0.58 } }
 const SHOT_HEADS = { pos: [0, 1.6, 0.1], target: [0, 1.58, HEADS_ROW.z], duration: 3 }
 
-export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds, homePhase, seasonPhase, season, selectedFace, actions, onExit }) {
+export default function ApartmentScene({ scene, maskBeat, onBeat, onLapse, spawn, bounds, homePhase, lapsePhase, seasonPhase, season, selectedFace, actions, onExit }) {
   const s6 = scene === 6
+  const s7 = scene === 7
+  const s8 = scene === 8
+  const exitRef = useRef(onExit)
+  exitRef.current = onExit
+  const lapseRef = useRef(onLapse)
+  lapseRef.current = onLapse
+  // scene 08: the phase steps (through a fade that waits for the narration), and her face follows each step after its time card
+  const [lapseFace, setLapseFace] = useState(LAPSE_FACE[lapsePhase] ?? 's07')
+  const faceAtMount = useRef(lapseFace)
+  useEffect(() => {
+    if (!s8) return undefined
+    const t = setTimeout(() => setLapseFace(LAPSE_FACE[lapsePhase]), lapsePhase === 'start' || lapsePhase === 'end' ? 0 : 2000)
+    return () => clearTimeout(t)
+  }, [s8, lapsePhase])
+  useEffect(() => {
+    if (!s8) return undefined
+    const go = (phase, s) => { const t = setTimeout(() => lapseRef.current?.(phase), s * 1000); return () => clearTimeout(t) }
+    if (lapsePhase === 'start') return go('step1', 6.5)
+    if (lapsePhase === 'step1') return go('step2', 11)
+    if (lapsePhase === 'step2') return go('step3', 11)
+    if (lapsePhase === 'step3') return go('end', 11)
+    if (lapsePhase === 'end') { const t = setTimeout(() => exitRef.current?.(), 9000); return () => clearTimeout(t) }
+    return undefined
+  }, [s8, lapsePhase])
+  const lapse = useMemo(() => (s8 ? { preset: lapseFace, look: LAPSE_LOOK[lapseFace], rate: lapseFace === faceAtMount.current ? 4 : 0.15 } : undefined), [s8, lapseFace])
   const beat = useRef(onBeat)
   beat.current = onBeat
   useEffect(() => { // scene 04's home beat: messages arrive, then back to the clinic
@@ -51,14 +81,14 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
 
   // scene 07 timeline (the overlay starts the sync on Accept)
   useEffect(() => {
-    if (s6 || maskBeat) return undefined
+    if (s6 || s8 || maskBeat) return undefined
     if (seasonPhase === 'syncing') {
       const a = setTimeout(() => setLate(true), SEASON_TIMES.sync * 400)
       const b = setTimeout(() => actions.setSeasonPhase('heads'), (SEASON_TIMES.sync + 1.6) * 1000)
       return () => { clearTimeout(a); clearTimeout(b) }
     }
     if (seasonPhase === 'heads') { const t = setTimeout(() => onExit?.(), SEASON_TIMES.heads * 1000); return () => clearTimeout(t) }
-  }, [s6, maskBeat, seasonPhase, actions, onExit])
+  }, [s6, s8, maskBeat, seasonPhase, actions, onExit])
 
   const takeover = s6 && !maskBeat ? homePhase !== 'walk' : true
   useEffect(() => {
@@ -70,9 +100,9 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
   }, [takeover])
 
   const chosen = selectedFace in FACE_PRESETS && selectedFace !== 'original' ? selectedFace : 'elevated'
-  const preset = s6 ? chosen : late || seasonPhase === 'heads' ? 's07' : 's06'
+  const preset = s6 ? chosen : s8 ? lapseFace : late || seasonPhase === 'heads' ? 's07' : 's06'
   const wandCam = s6 && !maskBeat && (homePhase === 'wand' || homePhase === 'return')
-  const shot = maskBeat ? SHOT_MASK : s6 ? (wandCam ? SHOT_WAND : SHOT_KEY) : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
+  const shot = maskBeat ? SHOT_MASK : s8 ? (lapsePhase === 'start' ? SHOT_KEY : SHOT_LAPSE) : s6 ? (wandCam ? SHOT_WAND : SHOT_KEY) : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
   const near = (p) => Math.hypot(p.x - (DOCK.pos[0] + 1.3), p.z - DOCK.pos[2]) < 1.5
 
   return (
@@ -94,12 +124,12 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
       </Environment>
 
       <Apartment
-        phase={maskBeat ? 'walk' : s6 ? (homePhase === 'phone' ? 'done' : homePhase) : 'done'} s6={s6 && !maskBeat} onWand={() => actions.setHomePhase('return')} onZone={actions.setWandDone} season={season} preset={preset} maskMode={maskBeat} selectedFace={selectedFace}
-        syncing={!s6 && seasonPhase !== 'ready' ? 'on' : 'off'} headsOn={!s6 && seasonPhase === 'heads'}
+        phase={maskBeat ? 'walk' : s8 ? 'lapse' : s6 ? (homePhase === 'phone' ? 'done' : homePhase) : 'done'} s6={s6 && !maskBeat} onWand={() => actions.setHomePhase('return')} onZone={actions.setWandDone} season={season} preset={preset} maskMode={maskBeat} selectedFace={selectedFace}
+        syncing={s7 && seasonPhase !== 'ready' ? 'on' : 'off'} headsOn={s7 && seasonPhase === 'heads'} lapse={lapse}
       />
 
       {takeover ? (
-        <CameraRig shot={shot} initial={pose.current ?? { pos: spawn.pos, target: spawn.look }} fov={maskBeat ? 42 : wandCam ? 22 : s6 ? 42 : seasonPhase === 'heads' ? 30 : 45} parallax={wandCam ? 0 : 0.3} />
+        <CameraRig shot={shot} initial={pose.current ?? { pos: spawn.pos, target: spawn.look }} fov={maskBeat ? 42 : wandCam ? 22 : s8 ? (lapsePhase === 'start' ? 42 : 20) : s6 ? 42 : seasonPhase === 'heads' ? 30 : 45} parallax={wandCam ? 0 : 0.3} />
       ) : (
         <>
           <Walker pose={pose} spawn={spawn} bounds={bounds} obstacles={APT_OBSTACLES} />

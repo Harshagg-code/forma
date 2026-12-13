@@ -10,7 +10,7 @@ import GuidedApplicator from '../products/GuidedApplicator.jsx'
 import Avatar from '../avatars/Avatar.jsx'
 import { MASK_SCALE, WornMask } from '../products/PreviewMask.jsx'
 import { sfx } from '../state/audio.js'
-import { FaceStudio, SEASON_FACES } from '../avatars/FaceStudio.jsx'
+import { FaceStudio, LAPSE_FACES, SEASON_FACES } from '../avatars/FaceStudio.jsx'
 import { Skyline } from './City.jsx'
 import { canvasTexture, glowTexture, rng } from './canvasTextures.js'
 import { APT, APT_MIRROR, DOCK, HEADS_ROW, MIRROR_SPOT } from './layout.js'
@@ -360,6 +360,7 @@ function DockUnit({ lit, status }) {
   const led = useRef()
   const glow = useMemo(() => glowTexture(), [])
   const busy = status === 'use' || status === 'syncing'
+  const ledCol = status === 'overdue' ? '#6f6254' : busy ? '#ffa626' : '#f4dca4'
   useFrame(({ clock }) => {
     const l = lit.current
     const pulse = 0.88 + 0.12 * Math.sin(clock.elapsedTime * 2.6)
@@ -381,7 +382,7 @@ function DockUnit({ lit, status }) {
       <mesh position={[0.0, 0.56, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[0.5, 0.07]} /><meshBasicMaterial color="#14110f" transparent opacity={0.82} /></mesh>
       <mesh position={[0.002, 0.56, 0.21]} rotation={[0, Math.PI / 2, 0]}>
         <circleGeometry args={[0.013, 20]} />
-        <meshBasicMaterial ref={led} color={busy ? '#ffa626' : '#f4dca4'} transparent toneMapped={false} />
+        <meshBasicMaterial ref={led} color={ledCol} transparent toneMapped={false} />
       </mesh>
       <T position={[0.003, 0.56, -0.02]} rotation={[0, Math.PI / 2, 0]} size={0.023} letterSpacing={0.1} maxWidth={0.44}>{COPY.apartment.dockStatus[status] ?? ''}</T>
       <sprite position={[0.03, 0.25, 0]} scale={[1.1, 1.1, 1]} renderOrder={3}>
@@ -660,11 +661,13 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
         inten = flash ? 7 : 2.4
       }
       if (phase === 'walk' || phase === 'pickup') inten = 0.3
+      if (phase === 'lapse') inten = 0.06
       m.emissive.copy(col); m.emissiveIntensity = Math.max(0.2, inten)
     }
 
     // ---- dock status ----
     let status = 'charged'
+    if (phase === 'lapse') status = 'overdue' // scene 08: the wand untouched, the sync overdue
     if (s6) {
       if (phase === 'pickup' || phase === 'wand' || phase === 'return') status = 'use'
       else if (phase === 'docking') status = t < APT_TIMES.dock ? 'use' : t < APT_TIMES.dock + APT_TIMES.sync ? 'syncing' : 'complete'
@@ -690,7 +693,7 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
     if (key.current) { key.current.position.copy(kpos); key.current.quaternion.copy(kquat) }
 
     // ---- dock light ----
-    const litWant = phase === 'done' || syncing === 'on' || phase === 'key' || (phase === 'docking' && t > APT_TIMES.dock) ? 1 : phase === 'walk' ? 0.4 : 0.15
+    const litWant = phase === 'lapse' ? 0.03 : phase === 'done' || syncing === 'on' || phase === 'key' || (phase === 'docking' && t > APT_TIMES.dock) ? 1 : phase === 'walk' ? 0.4 : 0.15
     lit.current += (litWant - lit.current) * (1 - Math.exp(-dt * 2))
     void seat
   })
@@ -745,7 +748,7 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
 // ---------- the apartment ----------
 
 // customer: her face preset and skin are props so scene 07 can move her from Season 06 to Season 07
-export default function Apartment({ phase = 'walk', s6 = false, onWand, onZone, season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false, maskMode = false, selectedFace = 'elevated' }) {
+export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, onZone, season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false, maskMode = false, selectedFace = 'elevated' }) {
   const sync = useRef({ ticks: WAND_ZONES.map(() => false), active: -1, lit: { current: 0.12 } })
   const [dockStatus, setDockStatus] = useState('charged')
   const customer = useRef()
@@ -773,7 +776,7 @@ export default function Apartment({ phase = 'walk', s6 = false, onWand, onZone, 
       <Plant position={[4.3, 0, -3.3]} />
       <Plant position={[-4.4, 0, -3.3]} s={0.9} />
       <Art position={[4.97, 1.7, -1.4]} rotation={[0, -Math.PI / 2, 0]} w={1.4} h={1.9} seed={9} />
-      <SmartMirror sync={sync} season={season} maskMode={maskMode} hide={phase === 'wand' || phase === 'return'} />
+      <SmartMirror sync={sync} season={season} maskMode={maskMode} hide={phase === 'wand' || phase === 'return' || phase === 'lapse'} />
       {/* dock console beside the mirror */}
       <group>
         <RoundedBox args={[0.55, 0.78, 1.4]} radius={0.02} smoothness={3} position={[-4.7, 0.39, 2.0]} material={WALNUT} />
@@ -782,7 +785,7 @@ export default function Apartment({ phase = 'walk', s6 = false, onWand, onZone, 
       {!maskMode && <DockUnit lit={sync.current.lit} status={dockStatus} />}
       <Suspense fallback={null}>
         {/* maskMode (scene 04's home beat): her own face, always under the mask. Avatar and mask mount together. */}
-        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : preset} skin={maskMode ? 'natural' : 'optimised'} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={0.4} />
+        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : lapse ? lapse.preset : preset} skin={maskMode ? 'natural' : 'optimised'} look={lapse?.look} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={lapse?.rate ?? 0.4} />
         {maskMode && <WornMask target={customer} fit={MASK_SCALE[selectedFace] ?? MASK_SCALE.refined} contours={0.7} instant />}
         {!maskMode && <MaintenanceRig phase={phase} s6={s6} onWand={onWand} onZone={onZone} onStatus={setDockStatus} customer={customer} sync={sync} season={season} syncing={syncing} />}
         {headsOn && heads.map((h, i) => (
@@ -792,7 +795,7 @@ export default function Apartment({ phase = 'walk', s6 = false, onWand, onZone, 
           </group>
         ))}
       </Suspense>
-      {!maskMode && <FaceStudio set={SEASON_FACES} />}
+      {!maskMode && <FaceStudio set={lapse ? LAPSE_FACES : SEASON_FACES} />}
     </group>
   )
 }

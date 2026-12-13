@@ -134,19 +134,18 @@ What begins as a choice slowly becomes an expectation."`,
   },
   {
     id: 8,
-    title: "The Drift",
-    environment: 'city',
-    spawn: { pos: [8, 1.65, 4.8], look: [13.5, 1.6, 18] }, // where the opening pan hands over to the walker
-    bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
-    narration: `"Over time, millions of people begin choosing from the same recommended facial profiles.
-
-Different individuals start converging towards similar appearances.
-
-The system was designed to help people express their ideal selves.
-
-But when everyone follows the same definition of perfection, individuality begins to disappear.
-
-This phenomenon becomes known as THE DRIFT."`,
+    title: "The Lapse",
+    environment: 'apartment',
+    spawn: { pos: [3.2, 1.65, 3.1], look: [-4, 1.5, 0.3] },
+    bounds: APT_BOUNDS,
+    narration: `"Life gets busy. One missed session becomes two."`,
+    // short narrations for the steps inside this scene (see audio.playBeat); step 1 follows the opening line
+    beats: {
+      step1: `"At first, nobody notices. Not even her."`,
+      step2: `"Nothing breaks. The contours just soften, a little more each week."`,
+      step3: `"She no longer looks like Season 07. She no longer looks like herself either."`,
+      end: `"The original was archived on the day she committed. There is no version of her to go back to."`,
+    },
   },
   {
     id: 9,
@@ -181,6 +180,24 @@ By 2037, your face is no longer something you are born with.
 It is something you subscribe to."`,
   },
 ]
+
+// The old scene 08 (The Drift), kept for reference and not in the flow.
+export const DRIFT_SCENE = {
+  id: 8,
+    title: "The Drift",
+    environment: 'city',
+    spawn: { pos: [8, 1.65, 4.8], look: [13.5, 1.6, 18] }, // where the opening pan hands over to the walker
+    bounds: { minX: -15, maxX: 15, minZ: -2, maxZ: 25 },
+    narration: `"Over time, millions of people begin choosing from the same recommended facial profiles.
+
+Different individuals start converging towards similar appearances.
+
+The system was designed to help people express their ideal selves.
+
+But when everyone follows the same definition of perfection, individuality begins to disappear.
+
+This phenomenon becomes known as THE DRIFT."`,
+  }
 
 export const getScene = (id) => SCENES.find((s) => s.id === id)
 
