@@ -10,7 +10,7 @@ import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
 
 // Scene 10: walk up to the case and press E. The room goes quiet (silence), the statement and the FORMA mark play
 // over a darkened room, then the end screen.
-export const ARCHIVE_TIMES = { silence: 4.2, statement: 13 }
+export const ARCHIVE_TIMES = { silence: 4.2, statement: 16 }
 const SHOT = { pos: [0, 1.5, 1.0], target: [0, 1.25, AR_CASE.pos[2]], duration: 3.5 }
 
 function Lights({ phase }) {

@@ -12,7 +12,7 @@ export default function ArchiveUI() {
       {phase === 'statement' && (
         <div className="statement">
           {COPY.archive.statement.map((l, i) => <p key={l} className="statement__line" style={{ animationDelay: `${0.6 + i * 3}s` }}>{l}</p>)}
-          <p className="statement__logo" style={{ animationDelay: '8s' }}>FORMA</p>
+          <p className="statement__logo" style={{ animationDelay: '11s' }}>FORMA</p>
         </div>
       )}
     </>

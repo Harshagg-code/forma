@@ -4,6 +4,7 @@ import Apartment, { APT_TIMES } from '../environments/Apartment.jsx'
 import { APT_OBSTACLES, DOCK, HEADS_ROW, SEASON_TIMES } from '../environments/layout.js'
 import { FACE_PRESETS } from '../avatars/facePresets.js'
 import { COPY } from '../content/copy.js'
+import { whenNarrationDone } from '../state/audio.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
 import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
@@ -25,6 +26,8 @@ const SHOT_LAPSE = { pos: [-3.4, 1.62, -1.3], target: [-5.0, 1.56, -1.08], durat
 const LAPSE_FACE = { start: 's07', step1: 'lapse1', step2: 'lapse2', step3: 'lapse3', end: 'lapse3' }
 // her skin loses a little of its optimised sheen as the profile lapses (mix / roughness feed Avatar's `look`)
 const LAPSE_LOOK = { s07: { mix: 0.45, rough: 0.8 }, lapse1: { mix: 0.42, rough: 0.74 }, lapse2: { mix: 0.38, rough: 0.66 }, lapse3: { mix: 0.32, rough: 0.58 } }
+const SHOT_MORPH = SHOT_LAPSE // scene 07's morph: the same mirror framing as the lapse
+const MORPH_RATE = 0.12 // face blend rate: about 5 s to settle
 const SHOT_HEADS = { pos: [0, 1.6, 0.1], target: [0, 1.58, HEADS_ROW.z], duration: 3 }
 
 export default function ApartmentScene({ scene, maskBeat, onBeat, onLapse, spawn, bounds, homePhase, lapsePhase, seasonPhase, season, selectedFace, actions, onExit }) {
@@ -82,9 +85,14 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, onLapse, spawn
   // scene 07 timeline (the overlay starts the sync on Accept)
   useEffect(() => {
     if (s6 || s8 || maskBeat) return undefined
-    if (seasonPhase === 'syncing') {
-      const a = setTimeout(() => setLate(true), SEASON_TIMES.sync * 400)
-      const b = setTimeout(() => actions.setSeasonPhase('heads'), (SEASON_TIMES.sync + 1.6) * 1000)
+    if (seasonPhase === 'syncing') { // the key syncs, then (once the narration is done) the cut to her mirror
+      let off = false
+      const a = setTimeout(() => whenNarrationDone(() => { if (!off) actions.setSeasonPhase('morph') }), (SEASON_TIMES.sync + 0.6) * 1000)
+      return () => { off = true; clearTimeout(a) }
+    }
+    if (seasonPhase === 'morph') { // her face blends from Season 06 to 07 after a short beat, then the three heads
+      const a = setTimeout(() => setLate(true), 600)
+      const b = setTimeout(() => actions.setSeasonPhase('heads'), SEASON_TIMES.morph * 1000)
       return () => { clearTimeout(a); clearTimeout(b) }
     }
     if (seasonPhase === 'heads') { const t = setTimeout(() => onExit?.(), SEASON_TIMES.heads * 1000); return () => clearTimeout(t) }
@@ -102,7 +110,7 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, onLapse, spawn
   const chosen = selectedFace in FACE_PRESETS && selectedFace !== 'original' ? selectedFace : 'elevated'
   const preset = s6 ? chosen : s8 ? lapseFace : late || seasonPhase === 'heads' ? 's07' : 's06'
   const wandCam = s6 && !maskBeat && (homePhase === 'wand' || homePhase === 'return')
-  const shot = maskBeat ? SHOT_MASK : s8 ? (lapsePhase === 'start' ? SHOT_KEY : SHOT_LAPSE) : s6 ? (wandCam ? SHOT_WAND : SHOT_KEY) : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
+  const shot = maskBeat ? SHOT_MASK : s8 ? (lapsePhase === 'start' ? SHOT_KEY : SHOT_LAPSE) : s6 ? (wandCam ? SHOT_WAND : SHOT_KEY) : seasonPhase === 'morph' ? SHOT_MORPH : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
   const near = (p) => Math.hypot(p.x - (DOCK.pos[0] + 1.3), p.z - DOCK.pos[2]) < 1.5
 
   return (
@@ -125,11 +133,11 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, onLapse, spawn
 
       <Apartment
         phase={maskBeat ? 'walk' : s8 ? 'lapse' : s6 ? (homePhase === 'phone' ? 'done' : homePhase) : 'done'} s6={s6 && !maskBeat} onWand={() => actions.setHomePhase('return')} onZone={actions.setWandDone} season={season} preset={preset} maskMode={maskBeat} selectedFace={selectedFace}
-        syncing={s7 && seasonPhase !== 'ready' ? 'on' : 'off'} headsOn={s7 && seasonPhase === 'heads'} lapse={lapse}
+        syncing={s7 && seasonPhase !== 'ready' ? 'on' : 'off'} headsOn={s7 && seasonPhase === 'heads'} lapse={lapse} morph={s7 && (seasonPhase === 'morph' || seasonPhase === 'heads')} faceRate={s7 && seasonPhase === 'morph' ? (late ? MORPH_RATE : 4) : undefined}
       />
 
       {takeover ? (
-        <CameraRig shot={shot} initial={pose.current ?? { pos: spawn.pos, target: spawn.look }} fov={maskBeat ? 42 : wandCam ? 22 : s8 ? (lapsePhase === 'start' ? 42 : 20) : s6 ? 42 : seasonPhase === 'heads' ? 30 : 45} parallax={wandCam ? 0 : 0.3} />
+        <CameraRig shot={shot} initial={pose.current ?? { pos: spawn.pos, target: spawn.look }} fov={maskBeat ? 42 : wandCam ? 22 : s8 ? (lapsePhase === 'start' ? 42 : 20) : s6 ? 42 : seasonPhase === 'morph' ? 20 : seasonPhase === 'heads' ? 30 : 45} parallax={wandCam ? 0 : 0.3} />
       ) : (
         <>
           <Walker pose={pose} spawn={spawn} bounds={bounds} obstacles={APT_OBSTACLES} />

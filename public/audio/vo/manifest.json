@@ -1,0 +1,527 @@
+{
+ "scene-01": {
+  "text": "Welcome to 2037. Technology has transformed almost every aspect of human life. But one of the biggest changes has been something far more personal. The human face. What was once natural and unique has become something that can be designed, modified, upgraded and maintained. Beauty is no longer just a personal preference. It has become a measurable standard.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 26.323,
+  "cues": [
+   {
+    "text": "Welcome to 2037.",
+    "start": 0,
+    "end": 2.08
+   },
+   {
+    "text": "Technology has transformed almost every aspect of human life.",
+    "start": 2.88,
+    "end": 6.862
+   },
+   {
+    "text": "But one of the biggest changes has been something far more personal.",
+    "start": 7.212,
+    "end": 10.769
+   },
+   {
+    "text": "The human face.",
+    "start": 11.569,
+    "end": 12.754
+   },
+   {
+    "text": "What was once natural and unique has become something that can be designed, modified, upgraded and maintained.",
+    "start": 13.554,
+    "end": 20.058
+   },
+   {
+    "text": "Beauty is no longer just a personal preference.",
+    "start": 20.858,
+    "end": 23.637
+   },
+   {
+    "text": "It has become a measurable standard.",
+    "start": 23.987,
+    "end": 26.073
+   }
+  ]
+ },
+ "scene-02": {
+  "text": "Facial optimisation is part of everyday life. Faces are compared, ranked and quietly approved. A face that was admired last season may already feel out of date. People no longer ask, 'Do I like how I look?' They ask, 'Am I still relevant?'",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 16.8,
+  "cues": [
+   {
+    "text": "Facial optimisation is part of everyday life.",
+    "start": 0,
+    "end": 2.869
+   },
+   {
+    "text": "Faces are compared, ranked and quietly approved.",
+    "start": 3.219,
+    "end": 6.437
+   },
+   {
+    "text": "A face that was admired last season may already feel out of date.",
+    "start": 6.787,
+    "end": 10.615
+   },
+   {
+    "text": "People no longer ask, 'Do I like how I look?'",
+    "start": 10.965,
+    "end": 14.062
+   },
+   {
+    "text": "They ask, 'Am I still relevant?'",
+    "start": 14.412,
+    "end": 16.55
+   }
+  ]
+ },
+ "scene-03": {
+  "text": "FORMA was created to make facial transformation personal, precise and accessible. Every transformation begins with a baseline. The customer's face is scanned and converted into a detailed digital profile. This profile becomes the reference point for every future modification.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 18.819,
+  "cues": [
+   {
+    "text": "FORMA was created to make facial transformation personal, precise and accessible.",
+    "start": 0,
+    "end": 5.075
+   },
+   {
+    "text": "Every transformation begins with a baseline.",
+    "start": 5.875,
+    "end": 8.612
+   },
+   {
+    "text": "The customer's face is scanned and converted into a detailed digital profile.",
+    "start": 9.412,
+    "end": 13.719
+   },
+   {
+    "text": "This profile becomes the reference point for every future modification.",
+    "start": 14.519,
+    "end": 18.569
+   }
+  ]
+ },
+ "scene-04": {
+  "text": "With the baseline registered, the customer can begin designing their next appearance. FORMA's AI generates personalised facial profiles based on selected preferences and current design trends. Before committing, the customer can experience their proposed appearance through a custom Preview Mask. The future face is no longer just an image on a screen. It becomes something they can physically experience.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 26.257,
+  "cues": [
+   {
+    "text": "With the baseline registered, the customer can begin designing their next appearance.",
+    "start": 0,
+    "end": 4.774
+   },
+   {
+    "text": "FORMA's AI generates personalised facial profiles based on selected preferences and current design trends.",
+    "start": 5.574,
+    "end": 11.984
+   },
+   {
+    "text": "Before committing, the customer can experience their proposed appearance through a custom Preview Mask.",
+    "start": 12.784,
+    "end": 18.315
+   },
+   {
+    "text": "The future face is no longer just an image on a screen.",
+    "start": 19.115,
+    "end": 22.354
+   },
+   {
+    "text": "It becomes something they can physically experience.",
+    "start": 23.154,
+    "end": 26.007
+   }
+  ]
+ },
+ "scene-04-tryon": {
+  "text": "She sees the face FORMA has designed for her, but only through the mask. The contours are a proposal. Her own face is unchanged underneath, and nothing has been committed.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 10.961,
+  "cues": [
+   {
+    "text": "She sees the face FORMA has designed for her, but only through the mask.",
+    "start": 0,
+    "end": 4.05
+   },
+   {
+    "text": "The contours are a proposal.",
+    "start": 4.85,
+    "end": 6.592
+   },
+   {
+    "text": "Her own face is unchanged underneath, and nothing has been committed.",
+    "start": 6.942,
+    "end": 10.711
+   }
+  ]
+ },
+ "scene-04-home": {
+  "text": "Two months pass. The mask has become part of her evening routine, and other people have noticed. The compliments arrive without her asking. She has grown used to this face, and the mask no longer feels like enough.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 14.09,
+  "cues": [
+   {
+    "text": "Two months pass.",
+    "start": 0,
+    "end": 1.184
+   },
+   {
+    "text": "The mask has become part of her evening routine, and other people have noticed.",
+    "start": 1.534,
+    "end": 5.993
+   },
+   {
+    "text": "The compliments arrive without her asking.",
+    "start": 6.793,
+    "end": 9.15
+   },
+   {
+    "text": "She has grown used to this face, and the mask no longer feels like enough.",
+    "start": 9.5,
+    "end": 13.84
+   }
+  ]
+ },
+ "scene-05": {
+  "text": "Once the customer approves the target profile, the transformation is authorised. The Permanence Ampoule represents the point of commitment. The customer is no longer simply trying a new appearance. They are entering a long-term relationship with the FORMA system. The transformation is permanent, but maintaining the selected profile comes with an ongoing subscription.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 23.839,
+  "cues": [
+   {
+    "text": "Once the customer approves the target profile, the transformation is authorised.",
+    "start": 0,
+    "end": 4.913
+   },
+   {
+    "text": "The Permanence Ampoule represents the point of commitment.",
+    "start": 5.713,
+    "end": 8.697
+   },
+   {
+    "text": "The customer is no longer simply trying a new appearance.",
+    "start": 9.497,
+    "end": 12.749
+   },
+   {
+    "text": "They are entering a long-term relationship with the FORMA system.",
+    "start": 13.549,
+    "end": 16.961
+   },
+   {
+    "text": "The transformation is permanent, but maintaining the selected profile comes with an ongoing subscription.",
+    "start": 17.761,
+    "end": 23.589
+   }
+  ]
+ },
+ "scene-06": {
+  "text": "Transformation is not the end of the process. She lifts the Night Wand from its dock and passes it over her own face. The dock only charges and syncs. Her Season Key authenticates the active profile and provides access to the latest licensed updates. Maintaining your face has become as routine as charging your phone.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 20.832,
+  "cues": [
+   {
+    "text": "Transformation is not the end of the process.",
+    "start": 0,
+    "end": 2.636
+   },
+   {
+    "text": "She lifts the Night Wand from its dock and passes it over her own face.",
+    "start": 3.436,
+    "end": 7.219
+   },
+   {
+    "text": "The dock only charges and syncs.",
+    "start": 7.569,
+    "end": 9.636
+   },
+   {
+    "text": "Her Season Key authenticates the active profile and provides access to the latest licensed updates.",
+    "start": 10.436,
+    "end": 16.178
+   },
+   {
+    "text": "Maintaining your face has become as routine as charging your phone.",
+    "start": 16.978,
+    "end": 20.582
+   }
+  ]
+ },
+ "scene-06-phone": {
+  "text": "Her phone buzzes. FORMA does not wait to be asked. Upgrades, new profiles, reminders and renewals all arrive in the same place.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 9.185,
+  "cues": [
+   {
+    "text": "Her phone buzzes.",
+    "start": 0,
+    "end": 1.169
+   },
+   {
+    "text": "FORMA does not wait to be asked.",
+    "start": 1.519,
+    "end": 3.552
+   },
+   {
+    "text": "Upgrades, new profiles, reminders and renewals all arrive in the same place.",
+    "start": 3.902,
+    "end": 8.935
+   }
+  ]
+ },
+ "scene-06-upgrade": {
+  "text": "She chooses to upgrade. This time the change is to the face itself, not a filter or a mask.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 6.32,
+  "cues": [
+   {
+    "text": "She chooses to upgrade.",
+    "start": 0,
+    "end": 1.612
+   },
+   {
+    "text": "This time the change is to the face itself, not a filter or a mask.",
+    "start": 1.962,
+    "end": 6.07
+   }
+  ]
+ },
+ "scene-06-later": {
+  "text": "She chooses not now. The upgrade is applied at renewal.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 3.952,
+  "cues": [
+   {
+    "text": "She chooses not now.",
+    "start": 0,
+    "end": 1.508
+   },
+   {
+    "text": "The upgrade is applied at renewal.",
+    "start": 1.858,
+    "end": 3.702
+   }
+  ]
+ },
+ "scene-07": {
+  "text": "Beauty standards continue to evolve. Every season introduces new profiles, new preferences and new expectations. FORMA releases updated facial profiles periodically. Customers are encouraged to keep upgrading to remain aligned with the latest standard. What begins as a choice slowly becomes an expectation.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 21.787,
+  "cues": [
+   {
+    "text": "Beauty standards continue to evolve.",
+    "start": 0,
+    "end": 2.14
+   },
+   {
+    "text": "Every season introduces new profiles, new preferences and new expectations.",
+    "start": 2.94,
+    "end": 7.906
+   },
+   {
+    "text": "FORMA releases updated facial profiles periodically.",
+    "start": 8.706,
+    "end": 12.214
+   },
+   {
+    "text": "Customers are encouraged to keep upgrading to remain aligned with the latest standard.",
+    "start": 13.014,
+    "end": 17.483
+   },
+   {
+    "text": "What begins as a choice slowly becomes an expectation.",
+    "start": 18.283,
+    "end": 21.537
+   }
+  ]
+ },
+ "scene-07-morph": {
+  "text": "No mask this time. No preview. The update is written into her face.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 5.339,
+  "cues": [
+   {
+    "text": "No mask this time.",
+    "start": 0,
+    "end": 1.423
+   },
+   {
+    "text": "No preview.",
+    "start": 1.773,
+    "end": 2.708
+   },
+   {
+    "text": "The update is written into her face.",
+    "start": 3.058,
+    "end": 5.089
+   }
+  ]
+ },
+ "scene-08": {
+  "text": "Life gets busy. One missed session becomes two.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 3.648,
+  "cues": [
+   {
+    "text": "Life gets busy.",
+    "start": 0,
+    "end": 1.223
+   },
+   {
+    "text": "One missed session becomes two.",
+    "start": 1.573,
+    "end": 3.398
+   }
+  ]
+ },
+ "scene-08-step1": {
+  "text": "At first, nobody notices. Not even her.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 3.842,
+  "cues": [
+   {
+    "text": "At first, nobody notices.",
+    "start": 0,
+    "end": 2.144
+   },
+   {
+    "text": "Not even her.",
+    "start": 2.494,
+    "end": 3.592
+   }
+  ]
+ },
+ "scene-08-step2": {
+  "text": "Nothing breaks. The contours just soften, a little more each week.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 4.856,
+  "cues": [
+   {
+    "text": "Nothing breaks.",
+    "start": 0,
+    "end": 1.098
+   },
+   {
+    "text": "The contours just soften, a little more each week.",
+    "start": 1.448,
+    "end": 4.606
+   }
+  ]
+ },
+ "scene-08-step3": {
+  "text": "She no longer looks like Season 07. She no longer looks like herself either.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 5.554,
+  "cues": [
+   {
+    "text": "She no longer looks like Season 07.",
+    "start": 0,
+    "end": 2.68
+   },
+   {
+    "text": "She no longer looks like herself either.",
+    "start": 3.03,
+    "end": 5.304
+   }
+  ]
+ },
+ "scene-08-end": {
+  "text": "The original was archived on the day she committed. There is no version of her to go back to.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 5.531,
+  "cues": [
+   {
+    "text": "The original was archived on the day she committed.",
+    "start": 0,
+    "end": 2.622
+   },
+   {
+    "text": "There is no version of her to go back to.",
+    "start": 2.972,
+    "end": 5.281
+   }
+  ]
+ },
+ "scene-09": {
+  "text": "Not everyone accepted the new standard. Some began rejecting facial optimisation. They questioned the idea that identity should be measured, upgraded or maintained through a subscription. Underground communities emerged to preserve original appearances and challenge the system. They called themselves the Natural Registry.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 21.191,
+  "cues": [
+   {
+    "text": "Not everyone accepted the new standard.",
+    "start": 0,
+    "end": 2.224
+   },
+   {
+    "text": "Some began rejecting facial optimisation.",
+    "start": 3.024,
+    "end": 5.802
+   },
+   {
+    "text": "They questioned the idea that identity should be measured, upgraded or maintained through a subscription.",
+    "start": 6.602,
+    "end": 12.103
+   },
+   {
+    "text": "Underground communities emerged to preserve original appearances and challenge the system.",
+    "start": 12.903,
+    "end": 17.612
+   },
+   {
+    "text": "They called themselves the Natural Registry.",
+    "start": 18.412,
+    "end": 20.941
+   }
+  ]
+ },
+ "scene-10": {
+  "text": "FORMA promised people the freedom to become whoever they wanted. But somewhere along the way, the freedom to change became the pressure to change. And the face that once made every person unique became something they had to continuously maintain. By 2037, your face is no longer something you are born with. It is something you subscribe to.",
+  "voice": "Samantha",
+  "rate": 165,
+  "duration": 22.877,
+  "cues": [
+   {
+    "text": "FORMA promised people the freedom to become whoever they wanted.",
+    "start": 0,
+    "end": 3.473
+   },
+   {
+    "text": "But somewhere along the way, the freedom to change became the pressure to change.",
+    "start": 4.273,
+    "end": 8.631
+   },
+   {
+    "text": "And the face that once made every person unique became something they had to continuously maintain.",
+    "start": 9.431,
+    "end": 14.71
+   },
+   {
+    "text": "By 2037, your face is no longer something you are born with.",
+    "start": 15.51,
+    "end": 19.937
+   },
+   {
+    "text": "It is something you subscribe to.",
+    "start": 20.737,
+    "end": 22.627
+   }
+  ]
+ }
+}

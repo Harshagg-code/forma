@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { COPY } from '../content/copy.js'
 import { SEASON_TIMES } from '../environments/layout.js'
 import { useFaceImage } from '../avatars/FaceStudio.jsx'
@@ -25,20 +25,40 @@ function Card({ label, src, pins }) {
   )
 }
 
+// the morph at her mirror: a thin amber scan line sweeps the reflection while the face changes, with small callouts beside it
+function Morph() {
+  const C = COPY.season
+  const [applied, setApplied] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setApplied(true), 6000)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div className="morph">
+      <div className="morph__scan" />
+      {C.callouts.map((c, i) => <div key={c} className="morph__tag" style={{ top: `${27 + i * 11}%`, animationDelay: `${1.2 + i * 1.3}s` }}><i />{c}</div>)}
+      {applied && <p className="morph__done">{C.applied[0]}<br />{C.applied[1]}</p>}
+    </div>
+  )
+}
+
 export default function SeasonUI() {
   const { state, actions } = useExperience()
   const phase = state.seasonPhase
   const s06 = useFaceImage('f:s06:optimised')
   const s07 = useFaceImage('f:s07:optimised')
+  const ready = !!(s06 && s07) // both portraits rendered: the panel waits for them
   const C = COPY.season
   const auto = state.upgradeChoice === 'later' // 'Not now' in scene 06: the upgrade lands at renewal, nothing to accept
   useEffect(() => {
-    if (!auto || phase !== 'ready') return undefined
+    if (!auto || phase !== 'ready' || !ready) return undefined
     const t = setTimeout(() => actions.setSeasonPhase('syncing'), 4500)
     return () => clearTimeout(t)
-  }, [auto, phase, actions])
+  }, [auto, phase, ready, actions])
+  if (phase === 'morph') return <Morph />
+  if (phase === 'heads') return null
   return (
-    <div className={`fapp ${phase === 'heads' ? 'fapp--out' : ''}`}>
+    <div className="fapp" style={ready ? undefined : { opacity: 0 }}>
       <div className="fapp__panel">
         <div className="fapp__bar"><span className="fapp__logo">{C.app}</span><span>{C.available}</span></div>
         <h2 className="fapp__title">{auto ? C.renewed : C.ready}</h2>

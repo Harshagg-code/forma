@@ -99,6 +99,7 @@ function init() {
   const phase = q.get('phase')
   if (n === 6 && phase) return { ...s, homePhase: phase, wandDone: ['return', 'docking', 'key', 'done', 'phone'].includes(phase) ? 4 : 0 } // ?scene=6&phase=wand etc.
   if (n === 8 && ['step1', 'step2', 'step3', 'end'].includes(phase)) return { ...s, lapsePhase: phase }
+  if (n === 7 && phase === 'morph') return { ...s, seasonPhase: 'morph', upgradeChoice: q.get('choice') === 'later' ? 'later' : s.upgradeChoice }
   if (n === 7 && q.get('choice') === 'later') return { ...s, upgradeChoice: 'later' }
   return n === 4 && phase ? { ...s, atelierPhase: phase, selectedFace: 'elevated' } : s
 }

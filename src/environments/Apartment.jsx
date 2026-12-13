@@ -748,7 +748,7 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
 // ---------- the apartment ----------
 
 // customer: her face preset and skin are props so scene 07 can move her from Season 06 to Season 07
-export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, onZone, season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false, maskMode = false, selectedFace = 'elevated' }) {
+export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, onZone, season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false, maskMode = false, selectedFace = 'elevated', faceRate, morph = false }) {
   const sync = useRef({ ticks: WAND_ZONES.map(() => false), active: -1, lit: { current: 0.12 } })
   const [dockStatus, setDockStatus] = useState('charged')
   const customer = useRef()
@@ -776,7 +776,7 @@ export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, o
       <Plant position={[4.3, 0, -3.3]} />
       <Plant position={[-4.4, 0, -3.3]} s={0.9} />
       <Art position={[4.97, 1.7, -1.4]} rotation={[0, -Math.PI / 2, 0]} w={1.4} h={1.9} seed={9} />
-      <SmartMirror sync={sync} season={season} maskMode={maskMode} hide={phase === 'wand' || phase === 'return' || phase === 'lapse'} />
+      <SmartMirror sync={sync} season={season} maskMode={maskMode} hide={phase === 'wand' || phase === 'return' || phase === 'lapse' || morph} />
       {/* dock console beside the mirror */}
       <group>
         <RoundedBox args={[0.55, 0.78, 1.4]} radius={0.02} smoothness={3} position={[-4.7, 0.39, 2.0]} material={WALNUT} />
@@ -785,7 +785,7 @@ export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, o
       {!maskMode && <DockUnit lit={sync.current.lit} status={dockStatus} />}
       <Suspense fallback={null}>
         {/* maskMode (scene 04's home beat): her own face, always under the mask. Avatar and mask mount together. */}
-        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : lapse ? lapse.preset : preset} skin={maskMode ? 'natural' : 'optimised'} look={lapse?.look} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={lapse?.rate ?? 0.4} />
+        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : lapse ? lapse.preset : preset} skin={maskMode ? 'natural' : 'optimised'} look={lapse?.look} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={lapse?.rate ?? faceRate ?? 0.4} />
         {maskMode && <WornMask target={customer} fit={MASK_SCALE[selectedFace] ?? MASK_SCALE.refined} contours={0.7} instant />}
         {!maskMode && <MaintenanceRig phase={phase} s6={s6} onWand={onWand} onZone={onZone} onStatus={setDockStatus} customer={customer} sync={sync} season={season} syncing={syncing} />}
         {headsOn && heads.map((h, i) => (

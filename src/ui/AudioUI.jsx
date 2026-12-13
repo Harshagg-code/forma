@@ -27,7 +27,7 @@ export function AudioLayer() {
   // the ambient bed follows what is on screen (scene 04's home beat is the apartment)
   const env = envFor(state)
   useEffect(() => {
-    audio.setEnvironment(env ?? (state.stage === 'landing' ? 'clinic' : null))
+    audio.setEnvironment(env ?? (state.stage === 'landing' ? 'clinic' : state.stage === 'end' ? 'archive' : null))
   }, [env, state.stage])
 
   // scene 04's short narrations: the mirror try-on, and two months later at home
@@ -39,6 +39,11 @@ export function AudioLayer() {
   useEffect(() => {
     if (state.stage === 6 && state.homePhase === 'phone') audio.playBeat(6, 'phone')
   }, [state.stage, state.homePhase])
+
+  // scene 07: the face changes at her mirror
+  useEffect(() => {
+    if (state.stage === 7 && state.seasonPhase === 'morph') audio.playBeat(7, 'morph')
+  }, [state.stage, state.seasonPhase])
 
   // scene 08's steps: the lapse narrates as it goes
   useEffect(() => {
@@ -62,7 +67,7 @@ export function AudioLayer() {
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
     note('home', state.homePhase, { pickup: 'activate', docking: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
     note('lapse', state.lapsePhase, { step1: 'whoosh', step2: 'whoosh', step3: 'whoosh', end: 'tick' })
-    note('season', state.seasonPhase, { syncing: 'activate', heads: 'confirm' })
+    note('season', state.seasonPhase, { syncing: 'activate', morph: 'scan', heads: 'confirm' })
     note('archive', state.archivePhase, { silence: 'activate' })
   }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase, state.lapsePhase])
 

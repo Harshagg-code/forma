@@ -60,7 +60,7 @@ export const APT_OBSTACLES = [
 ]
 
 // scene 07 timings (seconds): the Season 07 key syncs, then the three heads are held before the fade to scene 08
-export const SEASON_TIMES = { sync: 5, heads: 7.5 }
+export const SEASON_TIMES = { sync: 5, morph: 9.5, heads: 7.5 }
 
 // Underground (scene 09): a concrete room under the city, origin at the middle of the floor. Entry stair in the south-west
 // corner, exit door in the north wall.

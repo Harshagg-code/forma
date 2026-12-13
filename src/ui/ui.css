@@ -390,3 +390,11 @@ body {
 .cmp__img svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cmp__img polyline { fill: none; stroke: #ffa626; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; opacity: 0.95; }
 .cmp__fig figcaption { margin-top: 0.35rem; text-align: center; font-size: 0.68rem; letter-spacing: 0.24em; opacity: 0.85; }
+
+/* scene 07: the morph at her mirror */
+.morph { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.morph__scan { position: absolute; left: 0; right: 3%; top: 8%; height: 2px; background: #e0a24a; box-shadow: 0 0 14px 3px rgba(224, 162, 74, 0.55), 0 -26px 40px 6px rgba(224, 162, 74, 0.12); opacity: 0; animation: morphscan 5s linear 0.5s both; }
+@keyframes morphscan { 0% { top: 8%; opacity: 0; } 6% { opacity: 1; } 94% { opacity: 1; } 100% { top: 92%; opacity: 0; } }
+.morph__tag { position: absolute; left: 33%; display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; letter-spacing: 0.24em; text-transform: uppercase; color: #f0c98a; opacity: 0; animation: calloutin 0.7s ease both; }
+.morph__tag i { display: block; width: 3.2rem; height: 1px; background: #e0a24a; }
+.morph__done { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; margin: 0; font-size: clamp(0.9rem, 1.8vw, 1.25rem); letter-spacing: 0.3em; line-height: 1.9; text-transform: uppercase; color: #f4e3c4; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); animation: calloutin 0.9s ease both; }

@@ -17,28 +17,28 @@ export const COPY = {
       'SEASON 07 IS HERE. YOUR NEXT VERSION AWAITS.',
       'THE NEW STANDARD OF BEAUTY — UPDATED EVERY SEASON.',
     ],
-    ffsLabel: 'FACE FIT SCORE',
+    ffsLabel: 'PREVIEW APPROVAL',
     street: 'COMMERCIAL STREET', // archway at the end of the platform
     pavilion: ['FORMA', 'FACIAL TRANSFORMATION SYSTEM'], // [board]
     ffsTiers: [ // [board]
-      { name: 'ELITE', range: '90 – 100' },
-      { name: 'PRIME', range: '75 – 89' },
+      { name: 'TRENDING', range: '90 – 100' },
+      { name: 'APPROVED', range: '75 – 89' },
       { name: 'STANDARD', range: '60 – 74' },
-      { name: 'UNOPTIMISED', range: '< 60' },
+      { name: 'IN REVIEW', range: '< 60' },
     ],
   },
 
   // ---- scene 02 · social mirror ----
   mirror: {
-    score: `YOUR FACE FIT SCORE: ${SCORES.mirror}/100.`,
-    verdict: 'BELOW CURRENT COHORT AVERAGE.',
-    upgrade: 'PROFILE UPGRADE AVAILABLE — SEASON 07.',
+    score: `PREVIEW APPROVAL: ${SCORES.mirror}%.`,
+    verdict: 'NOT YET A TRENDING PROFILE.',
+    upgrade: 'TRENDING PROFILE AVAILABLE — SEASON 07.',
     trends: 'POPULAR PROFILES — THIS SEASON', // [board]
     prompt: 'PRESS E TO SCAN', // [mirror]
     rankings: 'SEASON 07 RANKINGS', // [board]
     rankRows: [['01', 'SIGNATURE', SCORES.profiles.signature], ['02', 'ELEVATED', SCORES.profiles.elevated], ['03', 'REFINED', SCORES.profiles.refined]], // [board]
     natural: 'NATURAL', refined: 'REFINED', // [mirror, NPC comparison]
-    npc: { label: 'FACE FIT SCORE', score: '84', verdict: 'ABOVE COHORT AVERAGE' }, // [mirror, NPC]
+    npc: { label: 'PREVIEW APPROVAL', score: '84%', verdict: 'TRENDING PROFILE' }, // [mirror, NPC]
     clinic: 'FORMA CLINIC', // [door]
   },
 
@@ -147,6 +147,8 @@ export const COPY = {
     accept: 'Accept',
     syncing: 'SEASON 07 KEY — SYNCING',
     synced: 'SEASON 07 — ACTIVE.',
+    callouts: ['BROW +1.5 mm', 'CHEEK +3%', 'JAW +2%'], // beside her reflection while the face changes
+    applied: ['SEASON 07 APPLIED.', 'PERMANENT PROFILE UPDATED.'],
   },
 
   // ---- scene 08 · the lapse (her phone and the time cards) ----
@@ -183,7 +185,7 @@ export const COPY = {
   // ---- scene 10 · original face archive ----
   archive: {
     label: 'ORIGINAL PROFILE — BEFORE FORMA.',
-    statement: ['YOU WERE NEVER INCOMPLETE.', 'YOU WERE MADE TO FEEL THAT WAY.'],
+    statement: ['ORIGINAL PROFILE: ARCHIVED. NOT RESTORABLE.', 'YOU WERE NEVER INCOMPLETE.', 'YOU WERE MADE TO FEEL THAT WAY.'],
     prompt: 'PRESS E TO VIEW THE ORIGINAL PROFILE',
   },
 
