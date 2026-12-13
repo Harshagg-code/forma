@@ -112,6 +112,11 @@ The Night Wand and Maintenance Dock are part of the customer's daily routine.
 Their Season Key authenticates the active profile and provides access to the latest licensed updates.
 
 Maintaining your face has become as routine as charging your phone."`,
+    beats: {
+      phone: `"Her phone buzzes. FORMA does not wait to be asked. Upgrades, new profiles, reminders and renewals all arrive in the same place."`,
+      upgrade: `"She chooses to upgrade. This time the change is to the face itself, not a filter or a mask."`,
+      later: `"She chooses not now. The upgrade is applied at renewal."`,
+    },
   },
   {
     id: 7,

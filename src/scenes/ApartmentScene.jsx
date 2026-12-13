@@ -38,7 +38,7 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
     const set = actions.setHomePhase
     if (homePhase === 'routine') { const t = setTimeout(() => set('key'), APT_TIMES.routine * 1000); return () => clearTimeout(t) }
     if (homePhase === 'key') { const t = setTimeout(() => set('done'), APT_TIMES.key * 1000); return () => clearTimeout(t) }
-    if (homePhase === 'done') { const t = setTimeout(() => onExit?.(), APT_TIMES.hold * 1000); return () => clearTimeout(t) }
+    if (homePhase === 'done') { const t = setTimeout(() => set('phone'), APT_TIMES.hold * 1000); return () => clearTimeout(t) } // then her phone (PhoneUI); its buttons leave
   }, [s6, homePhase, actions, onExit])
 
   // scene 07 timeline (the overlay starts the sync on Accept)
@@ -63,7 +63,7 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
 
   const chosen = selectedFace in FACE_PRESETS && selectedFace !== 'original' ? selectedFace : 'elevated'
   const preset = s6 ? chosen : late || seasonPhase === 'heads' ? 's07' : 's06'
-  const shot = maskBeat ? SHOT_MASK : s6 ? (homePhase === 'key' || homePhase === 'done' ? SHOT_KEY : SHOT_ROUTINE) : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
+  const shot = maskBeat ? SHOT_MASK : s6 ? (homePhase === 'key' || homePhase === 'done' || homePhase === 'phone' ? SHOT_KEY : SHOT_ROUTINE) : seasonPhase === 'heads' ? SHOT_HEADS : SHOT_APP
   const near = (p) => Math.hypot(p.x - (DOCK.pos[0] + 1.3), p.z - DOCK.pos[2]) < 1.5
 
   return (
@@ -85,7 +85,7 @@ export default function ApartmentScene({ scene, maskBeat, onBeat, spawn, bounds,
       </Environment>
 
       <Apartment
-        phase={maskBeat ? 'walk' : s6 ? homePhase : 'done'} season={season} preset={preset} maskMode={maskBeat} selectedFace={selectedFace}
+        phase={maskBeat ? 'walk' : s6 ? (homePhase === 'phone' ? 'done' : homePhase) : 'done'} season={season} preset={preset} maskMode={maskBeat} selectedFace={selectedFace}
         syncing={!s6 && seasonPhase !== 'ready' ? 'on' : 'off'} headsOn={!s6 && seasonPhase === 'heads'}
       />
 

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { COPY } from '../content/copy.js'
 import { SEASON_TIMES } from '../environments/layout.js'
 import { useFaceImage } from '../avatars/FaceStudio.jsx'
@@ -30,11 +31,17 @@ export default function SeasonUI() {
   const s06 = useFaceImage('f:s06:optimised')
   const s07 = useFaceImage('f:s07:optimised')
   const C = COPY.season
+  const auto = state.upgradeChoice === 'later' // 'Not now' in scene 06: the upgrade lands at renewal, nothing to accept
+  useEffect(() => {
+    if (!auto || phase !== 'ready') return undefined
+    const t = setTimeout(() => actions.setSeasonPhase('syncing'), 4500)
+    return () => clearTimeout(t)
+  }, [auto, phase, actions])
   return (
     <div className={`fapp ${phase === 'heads' ? 'fapp--out' : ''}`}>
       <div className="fapp__panel">
         <div className="fapp__bar"><span className="fapp__logo">{C.app}</span><span>{C.available}</span></div>
-        <h2 className="fapp__title">{C.ready}</h2>
+        <h2 className="fapp__title">{auto ? C.renewed : C.ready}</h2>
         <div className="fapp__cards">
           <Card label={C.current} src={s06} />
           <div className="fapp__arrow" aria-hidden="true" />
@@ -43,7 +50,7 @@ export default function SeasonUI() {
         <ul className="fapp__changes">
           {C.changes.map(([z, v]) => <li key={z}><span>{z}</span><b>{v}</b></li>)}
         </ul>
-        {phase === 'ready' && <button className="glass-btn fapp__accept" onClick={() => actions.setSeasonPhase('syncing')}>{C.accept}</button>}
+        {phase === 'ready' && !auto && <button className="glass-btn fapp__accept" onClick={() => actions.setSeasonPhase('syncing')}>{C.accept}</button>}
         {phase !== 'ready' && (
           <div className="fapp__sync">
             <p>{C.syncing}</p>

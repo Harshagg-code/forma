@@ -112,8 +112,27 @@ export const COPY = {
     dock: 'MAINTENANCE DOCK',
   },
 
+  // ---- scene 06 · app notifications (her phone, after the routine) ----
+  phone: {
+    app: 'FORMA',
+    time: '9:41 PM',
+    alerts: [
+      ['SEASON 07 IS HERE', 'A new seasonal upgrade is available.'],
+      ['NEW FACIAL PROFILES', '3 profiles added to your library.'],
+      ['MAINTENANCE REMINDER', 'Night Wand service due this week.'],
+      ['RENEWAL DUE', 'Your subscription renews in 14 days.'],
+    ],
+    profiles: 'NEW PROFILES',
+    cards: { current: 'SEASON 06 — CURRENT', season7: 'SEASON 07', signature: 'SIGNATURE' },
+    notes: { current: 'Your active face.', season7: 'Brow +1.5 mm · Cheeks +3% · Jawline +2%', signature: 'Fuller cheeks, sharper taper.' },
+    permanent: 'An upgrade changes your permanent face — not a filter, not a mask.',
+    upgrade: 'Upgrade',
+    later: 'Not now',
+  },
+
   // ---- scene 07 · season update ----
   season: {
+    renewed: 'RENEWAL DATE REACHED. SEASON 07 APPLIED AUTOMATICALLY.',
     ready: 'YOUR NEXT VERSION IS READY.',
     available: 'SEASON 07 — PROFILE UPDATE AVAILABLE.',
     stages: ['ORIGINAL PROFILE', 'SEASON 06', 'SEASON 07'],

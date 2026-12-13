@@ -22,7 +22,7 @@ const FACE_SET = [
 export const NATURAL_FACES = [['f', 'original', 'natural'], ['m', 'original', 'natural']]
 export const ARCHIVE_FACES = [['f', 'original', 'natural'], ['f', 's07', 'optimised']]
 // the apartment (scenes 06-07) only needs the season portraits
-export const SEASON_FACES = [['f', 's06', 'optimised'], ['f', 's07', 'optimised']]
+export const SEASON_FACES = [['f', 's06', 'optimised'], ['f', 's07', 'optimised'], ['f', 'signature', 'optimised']]
 
 const W = 384
 const H = 480

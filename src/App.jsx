@@ -13,6 +13,7 @@ import DesignUI from './ui/DesignUI.jsx'
 import PermanenceUI from './ui/PermanenceUI.jsx'
 import ApartmentUI from './ui/ApartmentUI.jsx'
 import SeasonUI from './ui/SeasonUI.jsx'
+import PhoneUI from './ui/PhoneUI.jsx'
 import ArchiveUI from './ui/ArchiveUI.jsx'
 import EndUI from './ui/EndUI.jsx'
 import UndergroundUI from './ui/UndergroundUI.jsx'
@@ -103,6 +104,7 @@ function Shell() {
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
         {env === 'clinic' && clinicStep === 'permanence' && <PermanenceUI />}
         {state.stage === 6 && <ApartmentUI />}
+        {state.stage === 6 && state.homePhase === 'phone' && <PhoneUI onDone={() => fadeThrough(actions.nextScene)} />}
         {state.stage === 7 && <SeasonUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}

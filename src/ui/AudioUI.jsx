@@ -35,6 +35,11 @@ export function AudioLayer() {
     if (state.stage === 4 && (state.atelierPhase === 'tryon' || state.atelierPhase === 'home')) audio.playBeat(4, state.atelierPhase)
   }, [state.stage, state.atelierPhase])
 
+  // scene 06's phone beat
+  useEffect(() => {
+    if (state.stage === 6 && state.homePhase === 'phone') audio.playBeat(6, 'phone')
+  }, [state.stage, state.homePhase])
+
   // the archive's silence
   useEffect(() => {
     audio.duckAmbient(state.stage === 10 && state.archivePhase !== 'walk')
@@ -50,7 +55,7 @@ export function AudioLayer() {
     note('scan', state.scanPhase, { scanning: 'scan', done: 'confirm' })
     note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm', pickup: 'activate', tryon: 'confirm', timecard: 'whoosh', return: 'confirm' })
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
-    note('home', state.homePhase, { routine: 'activate', key: 'confirm', done: 'confirm' })
+    note('home', state.homePhase, { routine: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
     note('season', state.seasonPhase, { syncing: 'activate', heads: 'confirm' })
     note('archive', state.archivePhase, { silence: 'activate' })
   }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase])
