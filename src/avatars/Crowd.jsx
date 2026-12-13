@@ -3,6 +3,34 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { rng } from '../environments/canvasTextures.js'
 import Avatar, { walkSpeed } from './Avatar.jsx'
 
+// Everyday 2037 looks: realistic, slightly optimised skin across a range of tones (never porcelain), refined faces with
+// small jitter, clothing in the palette, a few hair colours, and now and then a thin AR glasses frame or an earpiece.
+const TONES = ['#f3dccb', '#ecd0b6', '#e0b996', '#cc9a73', '#b17d57', '#8f5d3f', '#6e4430']
+const CLOTHES = ['#e9e1d0', '#e9e1d0', '#3a3837', '#3a3837', '#cdb487', '#8a8f86', '#7a6a5d', '#5d6670', '#a58f7e', '#6b5650']
+const HAIR = [undefined, undefined, '#cfa97a', '#7a5a3a', '#4a3326', '#2a2220', '#8d8f93', '#b99a6c']
+const ACC_METAL = ['#cdb487', '#9a9a9c', '#3a3837']
+const pickFrom = (r, arr) => arr[Math.floor(r() * arr.length)]
+// one person's look; `converged` (scene 08): one profile, one tone and calm clothes, so the sameness reads without any porcelain
+export function personLook(r, { converged = false, natural = false } = {}) {
+  const ti = converged ? 1 : Math.floor(r() * TONES.length)
+  const deep = ti >= 4
+  const look = {
+    tone: natural ? undefined : TONES[ti],
+    mix: natural ? 0 : (deep ? 0.55 : 0.32) + r() * 0.18,
+    rough: natural ? 0 : 0.55 + r() * 0.2,
+    cloth: converged ? pickFrom(r, ['#e9e1d0', '#3a3837', '#8a8f86']) : pickFrom(r, CLOTHES),
+    clothMix: 0.75 + r() * 0.2,
+    hair: converged ? '#4a3326' : pickFrom(r, HAIR),
+    jit: [Math.floor(r() * 1e6), converged ? 0.5 : 1],
+  }
+  if (!converged && r() < 0.3) {
+    const k = r()
+    look.acc = k < 0.55 ? 'glasses' : k < 0.85 ? 'earpiece' : 'both'
+    look.accCol = pickFrom(r, ACC_METAL)
+  }
+  return look
+}
+
 // A crowd of Rocketbox avatars (six crowd models, idle / look / talk / walk clips, face presets).
 // Each person is a real skinned avatar, so counts are kept low (about 20-30 in a scene).
 // similarity 0..1: how alike the faces are. Scene 01 uses the refined/elevated presets; scene 08 uses one preset for everyone.
@@ -22,13 +50,13 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
     const mk = (extra) => {
       let facePreset
       if (similarity >= 0.99) facePreset = 's07' // everyone converged on one profile
-      else if (r() < 0.12 * (1 - similarity) * 3) facePreset = 'original'
-      else facePreset = pick(['refined', 'elevated'])
+      else if (r() < 0.04 * (1 - similarity) * 3) facePreset = 'original'
+      else { const q = r(); facePreset = q < 0.45 ? 'refined' : q < 0.87 ? 'elevated' : 'signature' }
       return {
         model: similarity >= 0.99 ? ONE_MODEL : pick(MODELS),
         facePreset,
-        skin: similarity >= 0.99 ? 'porcelain' : similarity > 0.5 && r() < similarity ? 'optimised' : 'natural',
-        sc: 0.96 + r() * 0.08,
+        look: personLook(r, { converged: similarity >= 0.99, natural: facePreset === 'original' }),
+        sc: 0.94 + r() * 0.12,
         ph: r() * 10,
         sp: 0,
         ...extra,
@@ -46,7 +74,7 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
         const back = r() * gp.r * 0.8
         const x = gp.at[0] + px * side - fx * back
         const z = gp.at[1] + pz * side - fz * back
-        out.push(mk({ x, z, y: gp.y ?? 0, h: Math.atan2(gp.face[0] - x, gp.face[1] - z) + (r() - 0.5) * 0.25, clip: pick(['idle', 'idle', 'idle', 'look', 'talk']) }))
+        out.push(mk({ x, z, y: gp.y ?? 0, ts: 0.92 + r() * 0.16, h: Math.atan2(gp.face[0] - x, gp.face[1] - z) + (r() - 0.5) * 0.25, clip: pick(['idle', 'idle', 'idle', 'look', 'talk']) }))
       }
     })
     for (let i = 0; i < walkers; i++) {
@@ -115,7 +143,7 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
             offset={p.ph}
             timeScale={p.ts ?? 1}
             facePreset={p.facePreset}
-            skin={p.skin}
+            look={p.look}
             blink={false}
             position={[p.x, p.y ?? 0, p.z]}
             rotation={[0, p.h, 0]}

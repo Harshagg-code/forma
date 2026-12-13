@@ -16,7 +16,14 @@ export default function Loader() {
     return () => clearTimeout(t)
   }, [active])
   useEffect(() => { if (!active && progress === 100) setSeen(100) }, [active, progress])
-  const pct = Math.round(active ? seen : 100)
+  // everything that started has finished but `active` never dropped (a late item can leave it stuck): let go after a moment
+  useEffect(() => {
+    if (!shown || !total || loaded < total) return undefined
+    const t = setTimeout(() => setShown(false), 2500)
+    return () => clearTimeout(t)
+  }, [shown, loaded, total, active])
+  const raw = Math.round(active ? seen : 100)
+  const pct = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 100
   return (
     <div className={`loader ${shown ? '' : 'loader--off'}`} aria-hidden={!shown}>
       <div className="loader__mark">FORMA</div>
