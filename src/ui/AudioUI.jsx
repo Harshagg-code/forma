@@ -55,7 +55,7 @@ export function AudioLayer() {
     note('scan', state.scanPhase, { scanning: 'scan', done: 'confirm' })
     note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm', pickup: 'activate', tryon: 'confirm', timecard: 'whoosh', return: 'confirm' })
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
-    note('home', state.homePhase, { routine: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
+    note('home', state.homePhase, { pickup: 'activate', docking: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
     note('season', state.seasonPhase, { syncing: 'activate', heads: 'confirm' })
     note('archive', state.archivePhase, { silence: 'activate' })
   }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase])

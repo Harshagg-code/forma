@@ -104,7 +104,11 @@ export const COPY = {
     season: 'SEASON 06 — ACTIVE.',
     status: 'MAINTENANCE STATUS — UP TO DATE.',
     zones: ['BROW', 'CHEEKS', 'JAWLINE', 'CHIN', 'TEMPLES', 'NECK'],
-    prompt: 'PRESS E TO BEGIN MAINTENANCE',
+    prompt: 'PRESS E TO TAKE THE NIGHT WAND',
+    wandZones: ['FOREHEAD', 'CHEEKS', 'JAWLINE', 'CHIN'], // the handheld routine's checklist
+    wandHint: 'HOLD AND DRAG THE WAND OVER THE GLOWING ZONE',
+    returnPrompt: 'PRESS E TO PUT THE WAND BACK',
+    dockStatus: { charged: 'CHARGED · SYNCED', use: 'IN USE', syncing: 'SYNCING…', complete: 'MAINTENANCE COMPLETE' },
     routine: 'MAINTENANCE ROUTINE',
     running: 'Night Wand — maintenance in progress…',
     key: 'SEASON KEY',

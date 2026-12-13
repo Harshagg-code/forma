@@ -105,11 +105,9 @@ The transformation is permanent, but maintaining the selected profile comes with
     bounds: APT_BOUNDS,
     narration: `"Transformation is not the end of the process.
 
-FORMA operates through a continuous maintenance system.
+She lifts the Night Wand from its dock and passes it over her own face. The dock only charges and syncs.
 
-The Night Wand and Maintenance Dock are part of the customer's daily routine.
-
-Their Season Key authenticates the active profile and provides access to the latest licensed updates.
+Her Season Key authenticates the active profile and provides access to the latest licensed updates.
 
 Maintaining your face has become as routine as charging your phone."`,
     beats: {

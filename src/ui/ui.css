@@ -356,3 +356,17 @@ body {
 @keyframes phonein { from { transform: translateY(60%) rotate(-6deg); opacity: 0; } to { transform: rotate(-2.5deg); opacity: 1; } }
 @keyframes buzz { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -4px 0; } 80% { translate: 4px 0; } }
 .phone__actions .glass-btn:not(.phone__later) { background: var(--champagne); color: #2b2a2a; border-color: var(--champagne); }
+
+.status--light { color: rgba(250, 244, 232, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.apt-return { background: rgba(27, 23, 20, 0.6); color: var(--ivory); border-color: rgba(217, 191, 140, 0.5); }
+
+/* scene 06: the maintenance checklist while the wand is in use */
+.wandlist { position: fixed; left: 4vw; top: 50%; transform: translateY(-50%); min-width: 190px; padding: 1rem 1.3rem; border-radius: 8px; color: var(--ivory);
+  background: rgba(27, 23, 20, 0.62); border: 1px solid rgba(217, 191, 140, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: rise 0.8s ease both; }
+.wandlist h3 { margin: 0 0 0.7rem; font-weight: 500; font-size: 0.72rem; letter-spacing: 0.3em; color: var(--champagne); }
+.wandlist p { display: flex; align-items: center; gap: 0.8rem; margin: 0.45rem 0; font-size: 1.05rem; letter-spacing: 0.16em; opacity: 0.55; transition: opacity 0.4s; }
+.wandlist p.is-now { opacity: 1; }
+.wandlist p.is-done { opacity: 0.95; }
+.wandlist__tick { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid var(--champagne); flex: none; transition: background 0.4s; }
+.wandlist p.is-done .wandlist__tick { background: var(--champagne); box-shadow: 0 0 10px rgba(255, 190, 100, 0.7); }
+.wandlist p.is-now .wandlist__tick { border-color: #ffa626; animation: pulse 1.8s ease-out infinite; }
