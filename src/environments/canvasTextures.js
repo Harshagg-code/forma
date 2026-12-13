@@ -244,3 +244,19 @@ export function scanSheetTexture(seed = 1) {
     for (let i = 0; i < 6; i++) g.fillRect(24, H * 0.8 + i * 6, 30 + r() * 150, 3)
   })
 }
+
+// amber contour lines for the worn Preview Mask: wavy isolines across the shell and a few meridians, on transparent
+export function maskContourTexture() {
+  return canvasTexture(512, 512, (g, W, H) => {
+    g.clearRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(255,160,40,1)'; g.lineWidth = 5; g.lineCap = 'round'
+    for (let i = 1; i < 11; i++) { // across the face
+      const y = (i / 11) * H
+      g.beginPath()
+      for (let x = 0; x <= W; x += 8) { const yy = y + Math.sin(x / W * Math.PI * 2 + i) * 7 * Math.sin((i / 11) * Math.PI); x === 0 ? g.moveTo(x, yy) : g.lineTo(x, yy) }
+      g.stroke()
+    }
+    g.lineWidth = 3; g.strokeStyle = 'rgba(255,180,80,0.85)'
+    for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo((i / 8) * W, 0); g.lineTo((i / 8) * W, H); g.stroke() }
+  }, { srgb: true })
+}

@@ -8,7 +8,7 @@ const initialState = {
   selectedFace: 'original', // 'original' | 'refined' | 'elevated' | 'signature'
   faceFitScore: SCORES.mirror, // current score: mirror 58, baseline 62 from scene 03
   targetScore: null, // score of the chosen profile (76 / 84 / 88), set when a face is selected
-  atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done'
+  atelierPhase: 'walk', // scene 04: 'walk' | 'design' | 'compare' | 'print' | 'done' | 'pickup' | 'tryon' | 'timecard' | 'home' | 'return'
   permanencePhase: 'walk', // scene 05: 'walk' | 'authorising' | 'applying' | 'done'
   homePhase: 'walk', // scene 06: 'walk' | 'routine' | 'key' | 'done'
   archivePhase: 'walk', // scene 10: 'walk' | 'silence' | 'statement'
@@ -78,8 +78,13 @@ function reducer(state, action) {
 
 // Debug: ?scene=N jumps straight to scene N.
 function init() {
-  const n = Number(new URLSearchParams(window.location.search).get('scene'))
-  return Number.isInteger(n) && n >= 1 && n <= SCENE_COUNT ? enter(initialState, n) : initialState
+  const q = new URLSearchParams(window.location.search)
+  const n = Number(q.get('scene'))
+  if (!(Number.isInteger(n) && n >= 1 && n <= SCENE_COUNT)) return initialState
+  const s = enter(initialState, n)
+  // ?scene=4&phase=home etc. jumps into a beat of scene 04 (debug)
+  const phase = q.get('phase')
+  return n === 4 && phase ? { ...s, atelierPhase: phase, selectedFace: 'elevated' } : s
 }
 
 const ExperienceContext = createContext(null)

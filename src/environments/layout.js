@@ -28,6 +28,9 @@ export const HEAD_POS = [0, 1.28, -0.7]
 export const DESIGN_SCREEN = { pos: [17.6, 0, -3.9], rotY: -0.7 }
 export const CHAMBER = { pos: [18.0, 0, 3.6], rotY: -2.3 }
 export const CASE = { pos: [14.2, 0, 4.6], rotY: 2.97 }
+// the try-on mirror on the Atelier's north wall, and where she stands in front of it (facing north, towards the glass)
+export const ATELIER_MIRROR = { pos: [14.4, 1.45, -6.0], w: 1.5, h: 2.3 }
+export const TRYON = { pos: [14.4, 0, -4.9], rotY: Math.PI }
 
 // Permanence Suite (scene 05) stations: the procedure chair (legs towards the door, head to the east, robotic arm behind
 // the head) and the glass case with the Permanence Ampoule. Both face into the room.
@@ -85,3 +88,50 @@ export const AR_OBSTACLES = [
   { minX: -0.55, maxX: 0.55, minZ: -1.45, maxZ: -0.35 }, // the case
   { minX: -2.9, maxX: -1.5, minZ: 0.55, maxZ: 1.05 }, { minX: 1.5, maxX: 2.9, minZ: 0.55, maxZ: 1.05 }, // benches
 ]
+
+// Clinic obstacles (scenes 03-05): station props, the procedure chair and arm, the glass dividers.
+// arcObstacles walks a chain of small circles along a cylinder arc (same angle convention as GlassArc).
+function arcObstacles(cx, cz, radius, start, length) {
+  const n = Math.max(2, Math.ceil((radius * length) / 0.4))
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = start + (length * i) / n
+    return { cx: cx + Math.sin(a) * radius, cz: cz + Math.cos(a) * radius, r: 0.2 }
+  })
+}
+const _pa = [Math.sin(PROCEDURE.rotY), Math.cos(PROCEDURE.rotY)] // chair axis in the world: +this is towards the feet
+const along = (t) => [PROCEDURE.pos[0] + _pa[0] * t, PROCEDURE.pos[2] + _pa[1] * t]
+export const CLINIC_OBSTACLES = [
+  { cx: CHAIR_POS[0], cz: CHAIR_POS[2], r: 0.7 }, // scan chair and customer
+  { cx: -2.3, cz: 1.2, r: 0.4 }, // the technician
+  { cx: DESIGN_SCREEN.pos[0], cz: DESIGN_SCREEN.pos[2], r: 0.9 },
+  { cx: CHAMBER.pos[0], cz: CHAMBER.pos[2], r: 1.0 },
+  { cx: CASE.pos[0], cz: CASE.pos[2], r: 0.75 },
+  { cx: ROOMS.atelier.x - 3.6, cz: -4.2, r: 0.75 }, { cx: ROOMS.atelier.x - 4.9, cz: 3.2, r: 0.75 }, // machines
+  // procedure chair, her, and the robotic arm behind her head
+  ...[-1.5, -0.8, 0, 0.8, 1.4].map((t) => ({ cx: along(t)[0], cz: along(t)[1], r: 0.5 })),
+  { cx: along(-1.6)[0], cz: along(-1.6)[1], r: 0.55 }, // arm base
+  { cx: AMPOULE.pos[0], cz: AMPOULE.pos[2], r: 0.75 },
+  { cx: ROOMS.permanence.x + 3.4, cz: 3.0, r: 0.55 }, // pedestal
+  ...arcObstacles(0, 0, 3.9, Math.PI * 0.62, 0.9), ...arcObstacles(0, 0, 3.9, Math.PI * 1.48, 0.9),
+  ...arcObstacles(ROOMS.atelier.x, 0, 4.9, Math.PI * 0.05, 0.7),
+  ...arcObstacles(ROOMS.permanence.x, 0, 4.6, Math.PI * 0.55, 0.8),
+]
+
+// City obstacles by variant (scenes 01, 02, 08): the pavilion drum, the platform columns, mirrors, boards, the hatch.
+const box = (cx, cz, w, d) => ({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 })
+export const CITY_OBSTACLES = {
+  platform: [{ cx: -11, cz: 27, r: 0.7 }, { cx: 0, cz: 27, r: 0.7 }, { cx: 11, cz: 27, r: 0.7 }],
+  mirror: [
+    { cx: 0, cz: -24, r: 8.4 }, // the pavilion
+    box(-7, 7, 2.8, 0.7), box(0, 7, 2.8, 0.7), box(7, 7, 2.8, 0.7), // the mirrors
+    { cx: -12.5, cz: 14, r: 0.7 }, { cx: 12.5, cz: 14, r: 0.7 }, { cx: -14, cz: 1, r: 0.7 }, { cx: 14, cz: 1, r: 0.7 }, // holo boards
+    box(-12, 4, 3.6, 1.0), // the score board
+    box(-10, -12, 3.6, 0.6), box(10, -12, 3.6, 0.6), // billboards beside the pavilion
+  ],
+  drift: [
+    box(0, 7, 2.8, 0.7), { cx: 0, cz: 9.3, r: 0.4 }, // the outdated mirror and the person at it
+    box(-4, 8, 2.6, 0.5), box(2.3, 8, 2.4, 0.5), box(6.8, 7, 3.2, 0.5), // the ad screens
+    box(-12, 4, 3.6, 1.0),
+    box(14.1, 18, 2.6, 3.4), // the stairwell head
+  ],
+}

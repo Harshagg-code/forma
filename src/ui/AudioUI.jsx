@@ -1,7 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useExperience } from '../state/ExperienceContext.jsx'
 import { useFade } from './Fade.jsx'
-import { getScene } from '../content/scenes.js'
+import { envFor, getScene } from '../content/scenes.js'
+import { COPY } from '../content/copy.js'
 import * as audio from '../state/audio.js'
 
 // Drives the audio engine from app state. Renders nothing.
@@ -17,12 +18,22 @@ export function AudioLayer() {
   // narration + ambience follow the scene
   useEffect(() => {
     const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
-    audio.setEnvironment(scene ? scene.environment : state.stage === 'landing' ? 'clinic' : null)
     if (scene) audio.playNarration(scene.id)
     else audio.stopNarration()
     if (prev.current.stage !== undefined && prev.current.stage !== state.stage) audio.sfx('whoosh')
     prev.current.stage = state.stage
   }, [state.stage])
+
+  // the ambient bed follows what is on screen (scene 04's home beat is the apartment)
+  const env = envFor(state)
+  useEffect(() => {
+    audio.setEnvironment(env ?? (state.stage === 'landing' ? 'clinic' : null))
+  }, [env, state.stage])
+
+  // scene 04's short narrations: the mirror try-on, and two months later at home
+  useEffect(() => {
+    if (state.stage === 4 && (state.atelierPhase === 'tryon' || state.atelierPhase === 'home')) audio.playBeat(4, state.atelierPhase)
+  }, [state.stage, state.atelierPhase])
 
   // the archive's silence
   useEffect(() => {
@@ -37,7 +48,7 @@ export function AudioLayer() {
       p[key] = val
     }
     note('scan', state.scanPhase, { scanning: 'scan', done: 'confirm' })
-    note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm' })
+    note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm', pickup: 'activate', tryon: 'confirm', timecard: 'whoosh', return: 'confirm' })
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
     note('home', state.homePhase, { routine: 'activate', key: 'confirm', done: 'confirm' })
     note('season', state.seasonPhase, { syncing: 'activate', heads: 'confirm' })
@@ -65,6 +76,7 @@ export function Hud() {
   const { state, actions } = useExperience()
   const fadeThrough = useFade()
   const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
+  const home = state.stage === 4 && state.atelierPhase === 'home' // scene 04's beat at the apartment: no scene number, just where she is
 
   useEffect(() => {
     const onKey = (e) => {
@@ -80,7 +92,8 @@ export function Hud() {
   const restart = () => fadeThrough(actions.restart)
   return (
     <>
-      {scene && (
+      {home && <div className="hud-scene"><span className="hud-scene__title">{COPY.mask.home}</span></div>}
+      {scene && !home && (
         <div className="hud-scene" aria-label={`Scene ${scene.id} of 10`}>
           <span className="hud-scene__no">{String(scene.id).padStart(2, '0')}</span>
           <span className="hud-scene__dots">
@@ -100,7 +113,11 @@ export function Hud() {
 
 export function Subtitles() {
   const { state } = useExperience()
-  const { cue } = useSyncExternalStore(audio.subscribe, audio.getSnapshot)
-  if (!state.subtitlesOn || !cue) return null
-  return <div className="subs" key={cue} role="status"><p>{cue}</p></div>
+  const { cue, waiting } = useSyncExternalStore(audio.subscribe, audio.getSnapshot)
+  return (
+    <>
+      {waiting && <div className={`listen ${state.subtitlesOn ? 'listen--up' : ''}`} role="status">listening…</div>}
+      {state.subtitlesOn && cue && <div className="subs" key={cue} role="status"><p>{cue}</p></div>}
+    </>
+  )
 }

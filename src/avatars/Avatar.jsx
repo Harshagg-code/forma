@@ -88,7 +88,7 @@ export default function Avatar({
   const { animations: rawClips } = useGLTF(CLIPS_URL(model))
   const animations = useMemo(() => cleanClips(rawClips), [rawClips])
   const group = useRef()
-  const { actions } = useAnimations(animations, group)
+  const { actions, mixer } = useAnimations(animations, group)
 
   // own copy of the skeleton, meshes and (skin) materials for this instance
   const rig = useMemo(() => {
@@ -165,6 +165,10 @@ export default function Avatar({
   }, [actions, clip, offset, timeScale, snap])
 
   useFrame(({ clock }, dt) => {
+    // distant crowd members are frozen by Crowd (userData.frozen): no mixer update, no face / pose work
+    const frozen = !!group.current?.userData.frozen
+    mixer.timeScale = frozen ? 0 : 1
+    if (frozen) return
     const st = state.current
     const k = snap ? 1 : 1 - Math.exp(-dt * 5 * rate)
     const kSkin = snap ? 1 : 1 - Math.exp(-dt * 2.5 * rate)

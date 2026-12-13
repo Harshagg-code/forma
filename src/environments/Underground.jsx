@@ -121,6 +121,9 @@ function Shelving() {
   return (
     <group position={[W2 - 0.45, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
       <mesh position={[0, 1.0, -0.22]} material={WOOD_DARK}><boxGeometry args={[4.6, 2.1, 0.03]} /></mesh>
+      {/* a warm work lamp over the shelf and a lit strip under each board, so the casts read from across the room */}
+      <pointLight position={[0, 1.5, 1.0]} intensity={11} distance={6} decay={1.4} color="#ffc98f" />
+      {[0.28, 0.78, 1.28].map((y) => <mesh key={y} position={[0, y + 0.47, 0.18]}><boxGeometry args={[4.4, 0.012, 0.03]} /><meshBasicMaterial color="#ffd9a0" toneMapped={false} /></mesh>)}
       {[-2.28, 2.28].map((x) => <mesh key={x} position={[x, 1.0, 0]} material={METAL}><boxGeometry args={[0.05, 2.1, 0.45]} /></mesh>)}
       {levels.map((y) => <mesh key={y} position={[0, y - 0.015, 0]} material={WOOD}><boxGeometry args={[4.6, 0.04, 0.45]} /></mesh>)}
       {/* face casts on the two lower shelves */}

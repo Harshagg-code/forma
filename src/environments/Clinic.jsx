@@ -1,19 +1,21 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { RoundedBox, Text } from '@react-three/drei'
+import { Html, RoundedBox, Text } from '@react-three/drei'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import * as THREE from 'three'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
 import { COPY, SCORES } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import PermanenceCartridge from '../products/PermanenceCartridge.jsx'
-import PreviewMask from '../products/PreviewMask.jsx'
+import PreviewMask, { MASK_SCALE, WornMask } from '../products/PreviewMask.jsx'
+import { sfx } from '../state/audio.js'
 import { ScanRing } from '../products/ScanningCradle.jsx'
 import ScanFX from '../face/ScanFX.jsx'
 import Avatar, { RECLINE } from '../avatars/Avatar.jsx'
 import { FACE_PRESETS } from '../avatars/facePresets.js'
 import { FaceStudio, PortraitRow } from '../avatars/FaceStudio.jsx'
 import { faceMapBaseTexture, faceMapZoneTexture, FACE_MAP, glowTexture } from './canvasTextures.js'
-import { AMPOULE, CASE, CHAMBER, CHAIR_POS, PROCEDURE, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
+import { AMPOULE, ATELIER_MIRROR, CASE, CHAMBER, TRYON, CHAIR_POS, PROCEDURE, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
 
 // The FORMA clinic (scenes 03-05): three circular pearl-white rooms joined by corridors, soft amber light.
 //   Scan Suite (x=0): the customer in a scanning chair, sensor ring, hologram panel
@@ -357,7 +359,6 @@ const PRINT_DELAY = 2.6 // s of camera travel before printing begins
 const PRINT_SECONDS = 14
 const LAYERS = 812
 const MASK_S = 0.55
-const MASK_SCALE = { refined: [0.98, 1.0, 0.97], elevated: [0.95, 1.05, 0.94], signature: [0.92, 1.09, 0.92] } // narrower, longer mask per profile
 const MASK_PLATFORM_Y = 0.92 + 0.34
 const MASK_CASE_Y = 1.0 + 0.1 + 0.36
 
@@ -369,6 +370,7 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
   const lastN = useRef(-1)
   const t0 = useRef(null)
   const doneAt = useRef(null)
+  const pickAt = useRef(null)
   const reported = useRef(false)
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), [])
   const preset = { scale: MASK_SCALE[selectedFace] ?? MASK_SCALE.refined }
@@ -390,7 +392,7 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
 
   useFrame(({ clock }) => {
     const m = mask.current
-    const printing = phase === 'print' || phase === 'done'
+    const printing = phase === 'print' || phase === 'done' || phase === 'pickup'
     m.visible = printing
     if (!printing) { t0.current = null; return }
     if (t0.current === null) t0.current = clock.elapsedTime
@@ -422,6 +424,15 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
       m.position.lerpVectors(from, to, e).y += arc
       m.rotation.y = CHAMBER.rotY + (CASE.rotY - CHAMBER.rotY) * e
     }
+    // pickup: the mask lifts out of the case towards the viewer and is taken (it reappears on her face at the mirror)
+    if (phase === 'pickup') {
+      if (pickAt.current === null) pickAt.current = clock.elapsedTime
+      const g = clamp01((clock.elapsedTime - pickAt.current) / 2.0)
+      const e = 1 - Math.pow(1 - g, 3)
+      m.position.copy(casePos).add(new THREE.Vector3(0, MASK_CASE_Y + 0.1 * e, 0)).addScaledVector(new THREE.Vector3(Math.sin(CASE.rotY), 0, Math.cos(CASE.rotY)), 1.3 * e)
+      m.rotation.y = CASE.rotY
+      m.scale.setScalar(1 - clamp01((g - 0.7) / 0.3))
+    } else if (m.scale.x !== 1) m.scale.setScalar(1)
   })
 
   // the mask is a child of a world-origin group so it can travel between chamber and case freely
@@ -486,12 +497,68 @@ function DisplayCase({ phase }) {
   )
 }
 
+// ---------- Preview Mask try-on ----------
+// A wall mirror on the Atelier's north wall (a real planar mirror, only rendered while the try-on is on) with a dark glass
+// backing the rest of the time, and her avatar standing before it wearing the translucent mask. Her face is untouched
+// (original preset, natural skin): only the mask carries the proposed contours.
+function AtelierMirror({ active }) {
+  const m = ATELIER_MIRROR
+  const mirror = useMemo(() => new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: 768, textureHeight: 1152, color: 0xb4b4b4, clipBias: 0.003 }), [m.w, m.h])
+  useEffect(() => () => mirror.dispose?.(), [mirror])
+  useEffect(() => { mirror.visible = active }, [mirror, active])
+  const [x, y, z] = m.pos
+  return (
+    <group>
+      <mesh position={[x, y, z - 0.03]} material={mats.charcoal}><planeGeometry args={[m.w + 0.14, m.h + 0.14]} /></mesh>
+      <primitive object={mirror} position={m.pos} />
+      {[[0, m.h / 2 + 0.04, m.w + 0.14, 0.05], [0, -m.h / 2 - 0.04, m.w + 0.14, 0.05], [-m.w / 2 - 0.04, 0, 0.05, m.h + 0.14], [m.w / 2 + 0.04, 0, 0.05, m.h + 0.14]].map(([dx, dy, w, h], i) => (
+        <mesh key={i} position={[x + dx, y + dy, z + 0.01]} material={mats.champagne}><boxGeometry args={[w, h, 0.04]} /></mesh>
+      ))}
+    </group>
+  )
+}
+
+// the three callouts sit over the reflected face (so they read the right way round, and are not mirrored); they are
+// drei Html labels at the mirror image of her face, revealed one at a time
+const FACE_IMAGE = [TRYON.pos[0], 1.6, 2 * ATELIER_MIRROR.pos[2] - (TRYON.pos[2] - 0.06)]
+const CALL_POS = [[0.3, -0.12, 1], [-0.3, -0.24, -1], [0.3, 0.2, 1]] // dx, dy from the face image, side (1: label on the right)
+function Callouts() {
+  useEffect(() => {
+    const ts = [2.8, 4.8, 6.8].map((s) => setTimeout(() => sfx('tick'), s * 1000))
+    return () => ts.forEach(clearTimeout)
+  }, [])
+  return (
+    <>
+      {COPY.mask.callouts.map((label, i) => (
+        <Html key={label} position={[FACE_IMAGE[0] + CALL_POS[i][0], FACE_IMAGE[1] + CALL_POS[i][1], FACE_IMAGE[2]]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <div className={`callout callout--${CALL_POS[i][2] > 0 ? 'r' : 'l'}`} style={{ animationDelay: `${2.8 + i * 2}s` }}>{label}</div>
+        </Html>
+      ))}
+    </>
+  )
+}
+
+function TryOn({ phase, selectedFace }) {
+  const customer = useRef()
+  if (!(phase === 'pickup' || phase === 'tryon' || phase === 'timecard')) return null
+  return (
+    <Suspense fallback={null}>
+      {/* avatar and mask mount together, so her face is never seen bare */}
+      <Avatar ref={customer} model="hero_female" clip="idle" facePreset="original" skin="natural" position={TRYON.pos} rotation={[0, TRYON.rotY, 0]} />
+      <WornMask target={customer} fit={MASK_SCALE[selectedFace] ?? MASK_SCALE.refined} contours={phase === 'tryon' ? 1 : 0.5} />
+      {phase === 'tryon' && <Callouts />}
+    </Suspense>
+  )
+}
+
 function Atelier({ phase, selectedFace, onPrinted }) {
   return (
     <group>
       <DesignScreen phase={phase} selectedFace={selectedFace} />
       <FabricationChamber phase={phase} selectedFace={selectedFace} onPrinted={onPrinted} />
       <DisplayCase phase={phase} />
+      <AtelierMirror active={phase === 'pickup' || phase === 'tryon' || phase === 'timecard'} />
+      <TryOn phase={phase} selectedFace={selectedFace} />
       <Machine position={[ROOMS.atelier.x - 3.6, 0, -4.2]} rotY={0.6} />
       <Machine position={[ROOMS.atelier.x - 4.9, 0, 3.2]} rotY={2.4} />
       {/* ambient transparent screens with trend profiles */}
@@ -515,6 +582,9 @@ export const PERM = { authorise: 7.6, zone: 1.5, settle: 3.2 } // seconds: lines
 const ZONE_V = [[0, 0.067], [0.053, -0.02], [0, -0.09], [0, -0.122], [0.088, 0.045], [0, -0.19]] // arm target per zone (u, v)
 const NY = Math.sin(RECLINE), NZ = Math.cos(RECLINE) // face normal, chair-local
 const UY = Math.cos(RECLINE), UZ = -Math.sin(RECLINE) // towards the top of the head
+// The projected map is drawn at a face 0.19 tall; her face (brow to chin) is about 0.125 and a little wider than the map's
+// proportions, so the map is scaled and shifted to sit on it (measured from the head bones: brow +0.022, chin about -0.10).
+const MAP_SX = 0.8, MAP_SY = 0.66, MAP_DV = -0.022
 const FACE_OFF = { up: 0.08, fwd: 0.07 } // face centre from the head bone
 const SHOULDER = [0, 1.75, -1.6] // arm base (chair-local)
 const L1 = 0.82, L2 = 0.82, TOOL = 0.28, GAP = 0.24
@@ -619,7 +689,7 @@ function ProcedureStation({ phase, face }) {
     if (phase === 'walk' || phase === 'done') {
       target.copy(PARK).add({ x: Math.sin(e * 0.4) * 0.04, y: Math.sin(e * 0.7) * 0.03, z: 0 })
     } else {
-      target.set(fc.x + u, fc.y + UY * v, fc.z + UZ * v).addScaledVector({ x: 0, y: NY, z: NZ }, GAP + TOOL)
+      target.set(fc.x + u * MAP_SX, fc.y + UY * (v * MAP_SY + MAP_DV), fc.z + UZ * (v * MAP_SY + MAP_DV)).addScaledVector({ x: 0, y: NY, z: NZ }, GAP + TOOL)
     }
     wrist.lerp(target, 1 - Math.exp(-dt * k))
     const d = target.copy(wrist).sub(sh)
@@ -652,6 +722,7 @@ function ProcedureStation({ phase, face }) {
 
       {/* projected facial map, hovering just above her face: six zones, lit in sequence */}
       <group ref={map} rotation={[-RECLINE, 0, 0]} visible={false}>
+        <group scale={[MAP_SX, MAP_SY, 1]} position={[0, MAP_DV, 0]}>
         <mesh position={[0, FACE_MAP.cy, 0]} renderOrder={5}>
           <planeGeometry args={[FACE_MAP.w, FACE_MAP.h]} />
           <meshBasicMaterial ref={baseMat} map={baseTex} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
@@ -662,10 +733,12 @@ function ProcedureStation({ phase, face }) {
             <meshBasicMaterial ref={(m) => { zoneMats.current[i] = m }} map={tex} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
           </mesh>
         ))}
+        </group>
         {zones.map((z, i) => (
-          <group key={z} ref={(g) => { labels.current[i] = g }} position={[0.14, ZONE_V[i][1], 0.004]} visible={false}>
-            <mesh position={[-0.03, 0, 0]}><planeGeometry args={[0.06, 0.0015]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
-            <T size={0.016} anchorX="left" position={[0.005, 0, 0]}>{z}</T>
+          <group key={z} ref={(g) => { labels.current[i] = g }} position={[0.15, ZONE_V[i][1] * MAP_SY + MAP_DV, 0.004]} visible={false}>
+            <mesh position={[-0.04, 0, 0]}><planeGeometry args={[0.08, 0.0015]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
+            <mesh position={[0.08, 0, -0.001]}><planeGeometry args={[0.18, 0.04]} /><meshBasicMaterial color="#1b1714" transparent opacity={0.6} depthWrite={false} toneMapped={false} /></mesh>
+            <T size={0.027} anchorX="left" position={[0.0, 0, 0]}>{z}</T>
           </group>
         ))}
       </group>

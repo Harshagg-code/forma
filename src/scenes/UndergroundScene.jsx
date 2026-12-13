@@ -2,7 +2,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import Underground from '../environments/Underground.jsx'
 import { UG_DOOR, UG_OBSTACLES } from '../environments/layout.js'
 import Walker from './Walker.jsx'
-import { ExitZone } from './StationPrompt.jsx'
+import { ExitZone, GuideMarker } from './StationPrompt.jsx'
 
 // Scene 09: walk the room, read the walls, see the shelf of casts; the door in the north wall leads to scene 10.
 const DOOR = (p) => p.z < -3.9 && Math.abs(p.x - UG_DOOR.x) < 0.9
@@ -24,6 +24,7 @@ export default function UndergroundScene({ spawn, bounds, onExit }) {
       </Environment>
       <Underground />
       <Walker spawn={spawn} bounds={bounds} obstacles={UG_OBSTACLES} />
+      <GuideMarker position={[UG_DOOR.x, 0, -3.3]} hide={1.6} />
       <ExitZone test={DOOR} onExit={onExit} />
     </>
   )

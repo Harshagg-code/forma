@@ -12,7 +12,7 @@ const MIN_GAP = 0.9 // seconds a subtitle cue stays at least
 
 // ---------- tiny store for React (useSyncExternalStore) ----------
 const listeners = new Set()
-const store = { cue: '', narrating: false, sceneId: null }
+const store = { cue: '', narrating: false, sceneId: null, waiting: false }
 let snapshot = { ...store }
 function emit() {
   snapshot = { ...store }
@@ -269,12 +269,12 @@ const nar = {
 const probeCache = new Map()
 const sceneNo = (n) => String(n).padStart(2, '0')
 
-async function findFile(id) {
-  if (probeCache.has(id)) return probeCache.get(id)
+async function findFile(name) {
+  if (probeCache.has(name)) return probeCache.get(name)
   const base = import.meta.env.BASE_URL || './'
   let found = null
   for (const ext of ['mp3', 'ogg', 'wav', 'm4a']) {
-    const url = `${base}audio/scene-${sceneNo(id)}.${ext}`
+    const url = `${base}audio/${name}.${ext}`
     try {
       const r = await fetch(url, { method: 'HEAD' })
       const type = r.headers.get('content-type') || ''
@@ -282,7 +282,7 @@ async function findFile(id) {
       if (r.ok && /audio|ogg|octet-stream/.test(type)) { found = url; break }
     } catch { /* offline or blocked: try the next one */ }
   }
-  probeCache.set(id, found)
+  probeCache.set(name, found)
   return found
 }
 
@@ -309,6 +309,7 @@ function finish() {
   nar.done = true
   store.narrating = false
   store.cue = ''
+  store.waiting = false
   emit()
   nar.waiters.splice(0).forEach((f) => f())
 }
@@ -323,12 +324,10 @@ function tick() {
   if (ended || elapsed >= nar.duration + 0.4) finish()
 }
 
-async function begin(id) {
-  const scene = SCENES.find((s) => s.id === id)
-  if (!scene) return finish()
-  const file = await findFile(id)
-  if (nar.id !== id) return // the scene moved on while probing
-  let duration = clean(scene.narration).split(/\s+/).length / WPS
+async function begin(key, text, name) {
+  const file = await findFile(name)
+  if (nar.id !== key) return // the scene moved on while probing
+  let duration = clean(text).split(/\s+/).length / WPS
   if (file) {
     const el = new Audio(file)
     el.muted = muted
@@ -336,7 +335,7 @@ async function begin(id) {
       el.addEventListener('loadedmetadata', res, { once: true })
       el.addEventListener('error', () => { nar.el = null; res() }, { once: true })
     })
-    if (nar.id !== id) return
+    if (nar.id !== key) return
     if (el.error) { /* fall back to estimated timing */ } else {
       if (Number.isFinite(el.duration) && el.duration > 0) duration = el.duration
       nar.el = el
@@ -344,7 +343,7 @@ async function begin(id) {
     }
   }
   nar.duration = duration
-  nar.cues = buildCues(scene.narration, duration)
+  nar.cues = buildCues(text, duration)
   nar.t0 = performance.now()
   clearInterval(nar.timer)
   nar.timer = setInterval(tick, 120)
@@ -352,16 +351,28 @@ async function begin(id) {
   emit()
 }
 
-// Ask for scene `id`'s narration. Safe to call repeatedly (StrictMode): it is ignored if `id` is
-// already the active narration.
-export function playNarration(id) {
-  if (nar.id === id) return
+// Start narrating `text` under `key`. Safe to call repeatedly (StrictMode): ignored if `key` is already active.
+function run(key, sceneId, text, name) {
+  if (nar.id === key) return
   stopNarration()
-  nar.id = id
+  nar.id = key
   nar.done = false
-  store.sceneId = id
-  const start = () => { nar.delay = setTimeout(() => begin(id), START_DELAY) }
+  store.sceneId = sceneId
+  const start = () => { nar.delay = setTimeout(() => begin(key, text, name), START_DELAY) }
   if (unlocked) start(); else unlockWaiters.push(start)
+}
+
+// Ask for scene `id`'s narration (scenes.js `narration`; file public/audio/scene-NN.*).
+export function playNarration(id) {
+  const scene = SCENES.find((s) => s.id === id)
+  if (!scene) return
+  run(String(id), id, scene.narration, `scene-${sceneNo(id)}`)
+}
+
+// A short extra narration inside a scene (scenes.js `beats.<key>`; file public/audio/scene-NN-<key>.*).
+export function playBeat(id, key) {
+  const text = SCENES.find((s) => s.id === id)?.beats?.[key]
+  if (text) run(`${id}:${key}`, id, text, `scene-${sceneNo(id)}-${key}`)
 }
 
 export function stopNarration() {
@@ -374,6 +385,7 @@ export function stopNarration() {
   store.sceneId = null
   store.narrating = false
   store.cue = ''
+  store.waiting = false
   emit()
   // a scene change that was waiting on this narration is released; the caller owns the move
   nar.waiters.splice(0).forEach((f) => f())
@@ -383,5 +395,9 @@ export function stopNarration() {
 // it runs straight away. Combined with the scene's own trigger this gives "whichever is later".
 export function whenNarrationDone(fn) {
   if (nar.done) fn()
-  else nar.waiters.push(fn)
+  else {
+    nar.waiters.push(fn)
+    store.waiting = true // the viewer is ready but the narration is still going: the UI shows a soft hint
+    emit()
+  }
 }

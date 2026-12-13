@@ -6,7 +6,7 @@ import { AR_CASE, AR_OBSTACLES } from '../environments/layout.js'
 import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
-import { StationPrompt } from './StationPrompt.jsx'
+import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
 
 // Scene 10: walk up to the case and press E. The room goes quiet (silence), the statement and the FORMA mark play
 // over a darkened room, then the end screen.
@@ -61,6 +61,7 @@ export default function ArchiveScene({ spawn, bounds, archivePhase, actions, onE
       ) : (
         <>
           <Walker pose={pose} spawn={spawn} bounds={bounds} obstacles={AR_OBSTACLES} />
+          <GuideMarker position={[0, 0, AR_CASE.pos[2] + 1.5]} />
           <StationPrompt position={[0, 1.95, AR_CASE.pos[2] + 0.55]} label={COPY.archive.prompt} near={near} enabled onTrigger={() => actions.setArchivePhase('silence')} />
         </>
       )}

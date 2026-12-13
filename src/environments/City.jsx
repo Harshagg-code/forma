@@ -586,12 +586,17 @@ function Hatch() {
       <mesh position={[-1.31, 1.05, 0]}><boxGeometry args={[0.06, 2.1, 1.2]} /><meshStandardMaterial color="#2f3436" roughness={0.5} metalness={0.7} /></mesh>
       <mesh position={[-1.35, 2.2, 0]}><boxGeometry args={[0.02, 0.22, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
       <mesh position={[-1.35, 0.05, 0]}><boxGeometry args={[0.02, 0.14, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
-      <Text position={[-1.36, 2.55, 0]} rotation={[0, -Math.PI / 2, 0]} font={fontUrl} fontSize={0.14} letterSpacing={0.3} anchorX="center" anchorY="middle">
+      <Text position={[-1.36, 2.55, 0]} rotation={[0, -Math.PI / 2, 0]} font={fontUrl} fontSize={0.2} letterSpacing={0.25} anchorX="center" anchorY="middle">
         MAINTENANCE ACCESS
         <meshBasicMaterial color="#d8cdb9" toneMapped={false} />
       </Text>
-      <mesh position={[-1.5, 2.75, 0.9]}><sphereGeometry args={[0.11, 12, 8]} /><meshBasicMaterial color="#ffb766" toneMapped={false} /></mesh>
-      <mesh position={[-1.6, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.3, 24]} /><meshBasicMaterial color="#ffb766" transparent opacity={0.16} depthWrite={false} toneMapped={false} /></mesh>
+      {/* the doorway itself glows amber, so the hatch reads from across the plaza */}
+      <mesh position={[-1.37, 1.05, 0]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[1.2, 2.1]} /><meshBasicMaterial color="#ffa850" transparent opacity={0.85} toneMapped={false} /></mesh>
+      {/* amber work lights: two caged lamps, a lit sign panel, a wide floor pool and a light that spills across the plaza */}
+      {[-0.9, 0.9].map((z) => <mesh key={z} position={[-1.5, 2.75, z]}><sphereGeometry args={[0.2, 12, 8]} /><meshBasicMaterial color="#ffc27a" toneMapped={false} /></mesh>)}
+      <mesh position={[-1.34, 2.55, 0]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[2.4, 0.5]} /><meshBasicMaterial color="#ff9f3f" transparent opacity={0.35} depthWrite={false} toneMapped={false} /></mesh>
+      <mesh position={[-2.4, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[3.2, 32]} /><meshBasicMaterial color="#ffb766" transparent opacity={0.3} depthWrite={false} toneMapped={false} /></mesh>
+      <pointLight position={[-2.2, 2.6, 0]} intensity={55} distance={16} decay={1.5} color="#ffb766" />
     </group>
   )
 }

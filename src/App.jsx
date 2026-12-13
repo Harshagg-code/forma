@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import '@fontsource/cormorant-garamond/latin-300.css'
@@ -16,14 +17,15 @@ import ArchiveUI from './ui/ArchiveUI.jsx'
 import EndUI from './ui/EndUI.jsx'
 import UndergroundUI from './ui/UndergroundUI.jsx'
 import { AudioLayer, Hud, Subtitles } from './ui/AudioUI.jsx'
+import Loader from './ui/Loader.jsx'
 import { whenNarrationDone } from './state/audio.js'
-import { getScene } from './content/scenes.js'
-import LandingScene from './scenes/LandingScene.jsx'
-import ClinicScene from './scenes/ClinicScene.jsx'
-import CityScene from './scenes/CityScene.jsx'
-import ApartmentScene from './scenes/ApartmentScene.jsx'
-import UndergroundScene from './scenes/UndergroundScene.jsx'
-import ArchiveScene from './scenes/ArchiveScene.jsx'
+import { envFor, getScene } from './content/scenes.js'
+const LandingScene = lazy(() => import('./scenes/LandingScene.jsx')) // one chunk per environment
+const ClinicScene = lazy(() => import('./scenes/ClinicScene.jsx')) // one chunk per environment
+const CityScene = lazy(() => import('./scenes/CityScene.jsx')) // one chunk per environment
+const ApartmentScene = lazy(() => import('./scenes/ApartmentScene.jsx')) // one chunk per environment
+const UndergroundScene = lazy(() => import('./scenes/UndergroundScene.jsx')) // one chunk per environment
+const ArchiveScene = lazy(() => import('./scenes/ArchiveScene.jsx')) // one chunk per environment
 import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
@@ -32,7 +34,10 @@ function Shell() {
   // a scene change waits for the narration to finish (or happens at once if it already has)
   const fadeThrough = (fn) => whenNarrationDone(() => fade(fn))
   const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
-  const env = scene?.environment // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'
+  const env = envFor(state) // 'city' | 'clinic' | 'apartment' | 'underground' | 'archive'; scene 04's home beat is the apartment
+  const maskHome = state.stage === 4 && env === 'apartment'
+  // scene 04's Preview Mask beats change phase through a fade (which also waits for the beat's narration)
+  const beat = (phase) => fadeThrough(() => actions.setAtelierPhase(phase))
   // the clinic environment (current showroom) covers scenes 03-05
   const cityVariant = state.stage === 1 ? 'platform' : state.stage === 2 ? 'mirror' : 'drift'
   const grade = state.stage === 8 ? 'app--cool' : state.stage === 9 ? 'app--damp' : '' // colder, flatter grade for scene 08; damp and muted for 09
@@ -52,7 +57,7 @@ function Shell() {
         camera={{ position: [0, 0, 6], fov: 35 }}
         gl={{ alpha: true, antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
       >
-        {/* the canvas renders by environment; apartment, underground and archive are 2D placeholders for now */}
+        <Suspense fallback={null}>
         {state.stage === 'landing' && <LandingScene />}
         {env === 'clinic' && (
           <ClinicScene
@@ -66,14 +71,17 @@ function Shell() {
             selectedFace={state.selectedFace}
             actions={actions}
             onExit={() => fadeThrough(actions.nextScene)}
+            onBeat={beat}
           />
         )}
         {env === 'apartment' && (
           <ApartmentScene
             key={state.stage}
             scene={state.stage}
-            spawn={scene.spawn}
-            bounds={scene.bounds}
+            maskBeat={maskHome}
+            onBeat={beat}
+            spawn={maskHome ? getScene(6).spawn : scene.spawn}
+            bounds={maskHome ? getScene(6).bounds : scene.bounds}
             homePhase={state.homePhase}
             seasonPhase={state.seasonPhase}
             season={state.season}
@@ -87,6 +95,7 @@ function Shell() {
           <ArchiveScene key={state.stage} spawn={scene.spawn} bounds={scene.bounds} archivePhase={state.archivePhase} actions={actions} onExit={() => fadeThrough(actions.nextScene)} />
         )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
+        </Suspense>
       </Canvas>
       <div className="overlay">
         {state.stage === 'landing' && <Landing />}
@@ -107,6 +116,7 @@ function Shell() {
         {state.stage === 10 && <ArchiveUI />}
         {state.stage === 'end' && <EndUI />}
       </div>
+      <Loader />
       <AudioLayer />
       <Hud />
       <Subtitles />

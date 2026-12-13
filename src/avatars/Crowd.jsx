@@ -1,5 +1,5 @@
 import { Suspense, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { rng } from '../environments/canvasTextures.js'
 import Avatar, { walkSpeed } from './Avatar.jsx'
 
@@ -8,6 +8,8 @@ import Avatar, { walkSpeed } from './Avatar.jsx'
 // similarity 0..1: how alike the faces are. Scene 01 uses the refined/elevated presets; scene 08 uses one preset for everyone.
 
 const ONE_MODEL = 'crowd_business_f01' // scene 08: everyone has converged on one model, one profile
+const MAX_VISIBLE = 15 // people drawn and animated at once, nearest to the camera
+const MAX_DIST = 38
 const MODELS = ['crowd_business_f01', 'crowd_business_m01', 'crowd_female_02', 'crowd_female_03', 'crowd_male_02', 'crowd_male_03']
 
 // groups: [{ at:[x,z], face:[x,z], n, r, y? }] standing people side by side facing a point (y = floor height).
@@ -62,6 +64,8 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
   }, [groups, walkers, area, similarity, seed])
 
   const refs = useRef([])
+  const camera = useThree((st) => st.camera)
+  const frame = useRef(0)
   // walkers go up and down their lane, face the direction of travel (yaw only) and turn on the spot at each end
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05)
@@ -84,6 +88,19 @@ export default function Crowd({ groups = [], walkers = 12, area = { x: [-20, 20]
       g.position.set(p.x, p.y ?? 0, p.z)
       g.rotation.set(0, p.hCur, 0)
     })
+    // keep only the nearest MAX_VISIBLE people visible and animated; the rest are hidden and frozen
+    if (frame.current++ % 8 === 0) {
+      const cx = camera.position.x, cz = camera.position.z
+      const ranked = refs.current
+        .map((g, i) => (g ? { g, d: Math.hypot(g.position.x - cx, g.position.z - cz) } : null))
+        .filter(Boolean)
+        .sort((a, b) => a.d - b.d)
+      ranked.forEach((e, k) => {
+        const show = k < MAX_VISIBLE && e.d < MAX_DIST
+        e.g.visible = show
+        e.g.userData.frozen = !show
+      })
+    }
   })
 
   return (

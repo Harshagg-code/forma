@@ -5,6 +5,8 @@ import { Environment, Lightformer } from '@react-three/drei'
 import City from '../environments/City.jsx'
 import Walker from './Walker.jsx'
 import CameraRig from './CameraRig.jsx'
+import { CITY_OBSTACLES } from '../environments/layout.js'
+import { GuideMarker } from './StationPrompt.jsx'
 
 // Opening glide over the city, ending exactly on the spawn pose so the hand-over to WASD is seamless.
 const glide = (spawn) => ({
@@ -93,7 +95,11 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
         <Takeover />
       ) : walking ? (
         <>
-          <Walker spawn={released ? AFTER_MIRROR : spawn} bounds={bounds} />
+          <Walker spawn={released ? AFTER_MIRROR : spawn} bounds={bounds} obstacles={CITY_OBSTACLES[variant]} />
+          {variant === 'platform' && <GuideMarker position={[11.0, 7.0, 29.5]} />}
+          {mirror && !released && scanPhase === 'idle' && <GuideMarker position={[7, 0, 9.4]} />}
+          {mirror && released && <GuideMarker position={[5.0, 0, -13.2]} />}
+          {variant === 'drift' && <GuideMarker position={[11.0, 0, 18]} />}
           {variant === 'platform' && <ExitZone test={ENTRANCE} onExit={onExit} />}
           {mirror && released && <ExitZone test={CLINIC} onExit={onExit} />}
           {variant === 'drift' && <ExitZone test={HATCH} onExit={onExit} />}

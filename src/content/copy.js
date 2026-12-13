@@ -74,6 +74,21 @@ export const COPY = {
     caseLabel: 'PREVIEW MASK', // [display case]
   },
 
+  // ---- scene 04 · the Preview Mask, worn (try-on, two months later, at home) ----
+  mask: {
+    prompt: 'PRESS E TO TAKE THE PREVIEW MASK',
+    pickup: 'Walk to the display case',
+    callouts: ['CHEEK LIFT', 'JAW TAPER', 'BROW'],
+    caption: 'PREVIEW ONLY — YOUR FACE IS UNCHANGED.',
+    timecard: 'TWO MONTHS LATER',
+    home: 'Home', // scene indicator while she is at the apartment mirror
+    messages: [ // first names only; the stamps suggest the days in between
+      { name: 'Maya', text: 'You look incredible lately.', when: '1w' },
+      { name: 'Theo', text: "What's your secret?", when: '4d' },
+      { name: 'Priya', text: 'Is that a new profile? It suits you.', when: '2d' },
+    ],
+  },
+
   // ---- scene 05 · commitment ----
   commitment: {
     prompt: 'PRESS E TO ACTIVATE THE AMPOULE',

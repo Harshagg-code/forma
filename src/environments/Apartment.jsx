@@ -8,6 +8,8 @@ import { COPY } from '../content/copy.js'
 import { lathe, mats } from '../products/materials.js'
 import GuidedApplicator from '../products/GuidedApplicator.jsx'
 import Avatar from '../avatars/Avatar.jsx'
+import { MASK_SCALE, WornMask } from '../products/PreviewMask.jsx'
+import { sfx } from '../state/audio.js'
 import { FaceStudio, SEASON_FACES } from '../avatars/FaceStudio.jsx'
 import { Skyline } from './City.jsx'
 import { canvasTexture, glowTexture, rng } from './canvasTextures.js'
@@ -233,7 +235,42 @@ function HoloPanel({ position, w, h, children }) {
   )
 }
 
-function SmartMirror({ sync, season }) {
+// scene 04's home beat: the mirror shows the time and her messages popping up beside her reflection (no season or maintenance widgets yet)
+const MSG_AT = [3.0, 6.5, 10.0] // seconds after the beat begins
+function MaskWidgets() {
+  const refs = useRef([])
+  const t0 = useRef(null)
+  const heard = useRef([false, false, false])
+  useFrame(({ clock }) => {
+    if (t0.current === null) t0.current = clock.elapsedTime
+    const t = clock.elapsedTime - t0.current
+    refs.current.forEach((g, i) => {
+      if (!g) return
+      const k = Math.min(1, Math.max(0, (t - MSG_AT[i]) / 0.45))
+      g.visible = k > 0
+      g.scale.setScalar(0.88 + 0.12 * (1 - (1 - k) * (1 - k)))
+      if (k > 0 && !heard.current[i]) { heard.current[i] = true; sfx('confirm') }
+    })
+  })
+  return (
+    <group position={[APT_MIRROR.pos[0] + 0.03, 0, APT_MIRROR.pos[2]]} rotation={[0, Math.PI / 2, 0]}>
+      <HoloPanel position={[0.62, 2.3, 0]} w={0.9} h={0.55}>
+        <T position={[0, 0.1, 0.01]} size={0.15} letterSpacing={0.18} color="#fff2d0">22:40</T>
+        <T position={[0, -0.14, 0.01]} size={0.05} maxWidth={0.82}>EVENING ROUTINE</T>
+      </HoloPanel>
+      {COPY.mask.messages.map((m, i) => (
+        <group key={m.name} ref={(g) => { refs.current[i] = g }} position={[-0.62, 2.25 - i * 0.46, 0]} visible={false}>
+          <HoloPanel position={[0, 0, 0]} w={0.9} h={0.4}>
+            <T position={[-0.42, 0.13, 0.01]} size={0.045} anchorX="left" color="#f0d9a8">{`${m.name.toUpperCase()}  ·  ${m.when}`}</T>
+            <T position={[0, -0.05, 0.01]} size={0.058} maxWidth={0.82} color="#fff2d0">{m.text}</T>
+          </HoloPanel>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+function SmartMirror({ sync, season, maskMode }) {
   const rows = useRef([])
   const ticks = useRef([])
   const bar = useRef()
@@ -255,32 +292,34 @@ function SmartMirror({ sync, season }) {
         <mesh key={i} position={[APT_MIRROR.pos[0] + 0.015, APT_MIRROR.pos[1] + b, APT_MIRROR.pos[2] - a]} rotation={[0, Math.PI / 2, 0]} material={BRASS}><boxGeometry args={[ww, hh, 0.04]} /></mesh>
       ))}
       {/* widgets: local x = the viewer's right (world -z), local z = into the room */}
+      {maskMode ? <MaskWidgets /> : (
       <group position={[APT_MIRROR.pos[0] + 0.03, 0, APT_MIRROR.pos[2]]} rotation={[0, Math.PI / 2, 0]}>
-        <HoloPanel position={[-0.78, 2.18, 0]} w={0.66} h={0.46}>
-          <T position={[0, 0.1, 0.01]} size={0.05} maxWidth={0.6} color="#fff2d0">{lines}</T>
-          <T position={[0, -0.1, 0.01]} size={0.04} maxWidth={0.6}>{COPY.apartment.status}</T>
+        <HoloPanel position={[-0.62, 2.32, 0]} w={0.9} h={0.62}>
+          <T position={[0, 0.13, 0.01]} size={0.07} maxWidth={0.82} color="#fff2d0">{lines}</T>
+          <T position={[0, -0.14, 0.01]} size={0.055} maxWidth={0.82}>{COPY.apartment.status}</T>
         </HoloPanel>
-        <HoloPanel position={[-0.78, 1.55, 0]} w={0.66} h={0.62}>
-          <T position={[0, 0.2, 0.01]} size={0.13} letterSpacing={0.18} color="#fff2d0">23:40</T>
-          <T position={[0, 0.02, 0.01]} size={0.04}>NIGHT MODE</T>
-          <T position={[0, -0.14, 0.01]} size={0.036} maxWidth={0.6}>{COPY.apartment.dock}</T>
-          <T position={[0, -0.23, 0.01]} size={0.036} maxWidth={0.6}>{season === 'S07' ? COPY.apartment.keyStatus.replace('AUTHENTICATED', 'SYNCED') : COPY.apartment.keyStatus}</T>
+        <HoloPanel position={[-0.62, 1.5, 0]} w={0.9} h={0.8}>
+          <T position={[0, 0.27, 0.01]} size={0.15} letterSpacing={0.18} color="#fff2d0">23:40</T>
+          <T position={[0, 0.07, 0.01]} size={0.055}>NIGHT MODE</T>
+          <T position={[0, -0.1, 0.01]} size={0.05} maxWidth={0.82}>{COPY.apartment.dock}</T>
+          <T position={[0, -0.27, 0.01]} size={0.05} maxWidth={0.82}>{season === 'S07' ? COPY.apartment.keyStatus.replace('AUTHENTICATED', 'SYNCED') : COPY.apartment.keyStatus}</T>
         </HoloPanel>
-        <HoloPanel position={[0.78, 1.7, 0]} w={0.7} h={1.5}>
-          <T position={[0, 0.64, 0.01]} size={0.05}>{COPY.apartment.routine}</T>
+        <HoloPanel position={[0.62, 1.7, 0]} w={0.9} h={1.7}>
+          <T position={[0, 0.72, 0.01]} size={0.065}>{COPY.apartment.routine}</T>
           {zones.map((z, i) => (
-            <group key={z} ref={(g) => { rows.current[i] = g }} position={[0, 0.4 - i * 0.17, 0.01]}>
-              <T position={[-0.28, 0, 0]} size={0.05} anchorX="left">{z}</T>
-              <mesh position={[0.27, 0, 0]}><ringGeometry args={[0.034, 0.042, 24]} /><meshBasicMaterial color="#f6e4b8" toneMapped={false} /></mesh>
-              <mesh position={[0.27, 0, 0.002]} visible={false} ref={(m) => { ticks.current[i] = m }}><circleGeometry args={[0.028, 20]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
+            <group key={z} ref={(g) => { rows.current[i] = g }} position={[0, 0.48 - i * 0.19, 0.01]}>
+              <T position={[-0.38, 0, 0]} size={0.065} anchorX="left">{z}</T>
+              <mesh position={[0.34, 0, 0]}><ringGeometry args={[0.04, 0.05, 24]} /><meshBasicMaterial color="#f6e4b8" toneMapped={false} /></mesh>
+              <mesh position={[0.34, 0, 0.002]} visible={false} ref={(m) => { ticks.current[i] = m }}><circleGeometry args={[0.034, 20]} /><meshBasicMaterial color="#ffe0a0" toneMapped={false} /></mesh>
             </group>
           ))}
-          <mesh position={[0, -0.68, 0.01]}><planeGeometry args={[0.56, 0.006]} /><meshBasicMaterial color="#f6e4b8" transparent opacity={0.4} toneMapped={false} /></mesh>
-          <group position={[-0.28, -0.68, 0.012]}>
-            <mesh ref={bar} position={[0.28, 0, 0]} scale={[0.001, 1, 1]}><planeGeometry args={[0.56, 0.014]} /><meshBasicMaterial color="#ffe0a0" toneMapped={false} /></mesh>
+          <mesh position={[0, -0.72, 0.01]}><planeGeometry args={[0.76, 0.006]} /><meshBasicMaterial color="#f6e4b8" transparent opacity={0.4} toneMapped={false} /></mesh>
+          <group position={[-0.38, -0.72, 0.012]}>
+            <mesh ref={bar} position={[0.38, 0, 0]} scale={[0.001, 1, 1]}><planeGeometry args={[0.76, 0.016]} /><meshBasicMaterial color="#ffe0a0" toneMapped={false} /></mesh>
           </group>
         </HoloPanel>
       </group>
+      )}
     </group>
   )
 }
@@ -450,7 +489,7 @@ function MaintenanceRig({ phase, customer, sync, season, syncing }) {
       <sprite ref={tip} scale={[0.22, 0.22, 1]} renderOrder={4}>
         <spriteMaterial ref={tipMat} map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </sprite>
-      <group ref={key}>
+      <group ref={key} scale={1.9}>
         <RoundedBox args={[0.06, 0.1, 0.006]} radius={0.002} smoothness={2} material={BRASS} />
         <mesh position={[0, -0.032, 0.0035]}><planeGeometry args={[0.04, 0.003]} /><meshBasicMaterial color="#ffe0a0" toneMapped={false} /></mesh>
         <T position={[0, 0.012, 0.0035]} size={0.024} color="#2b2a2a">{keyLabel}</T>
@@ -462,7 +501,7 @@ function MaintenanceRig({ phase, customer, sync, season, syncing }) {
 // ---------- the apartment ----------
 
 // customer: her face preset and skin are props so scene 07 can move her from Season 06 to Season 07
-export default function Apartment({ phase = 'walk', season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false }) {
+export default function Apartment({ phase = 'walk', season = 'S06', preset = 'elevated', syncing = 'off', headsOn = false, maskMode = false, selectedFace = 'elevated' }) {
   const sync = useRef({ ticks: [false, false, false, false, false, false], active: -1, lit: { current: 0.12 } })
   const customer = useRef()
   useEffect(() => { // new run: clear the checklist
@@ -489,16 +528,18 @@ export default function Apartment({ phase = 'walk', season = 'S06', preset = 'el
       <Plant position={[4.3, 0, -3.3]} />
       <Plant position={[-4.4, 0, -3.3]} s={0.9} />
       <Art position={[4.97, 1.7, -1.4]} rotation={[0, -Math.PI / 2, 0]} w={1.4} h={1.9} seed={9} />
-      <SmartMirror sync={sync} season={season} />
+      <SmartMirror sync={sync} season={season} maskMode={maskMode} />
       {/* dock console beside the mirror */}
       <group>
         <RoundedBox args={[0.55, 0.78, 1.4]} radius={0.02} smoothness={3} position={[-4.7, 0.39, 2.0]} material={WALNUT} />
         <mesh position={[-4.7, 0.805, 2.0]} material={STONE}><boxGeometry args={[0.58, 0.03, 1.44]} /></mesh>
       </group>
-      <DockUnit lit={sync.current.lit} season={season} />
+      {!maskMode && <DockUnit lit={sync.current.lit} season={season} />}
       <Suspense fallback={null}>
-        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={preset} skin="optimised" position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={0.4} />
-        <MaintenanceRig phase={phase} customer={customer} sync={sync} season={season} syncing={syncing} />
+        {/* maskMode (scene 04's home beat): her own face, always under the mask. Avatar and mask mount together. */}
+        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : preset} skin={maskMode ? 'natural' : 'optimised'} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={0.4} />
+        {maskMode && <WornMask target={customer} fit={MASK_SCALE[selectedFace] ?? MASK_SCALE.refined} contours={0.7} instant />}
+        {!maskMode && <MaintenanceRig phase={phase} customer={customer} sync={sync} season={season} syncing={syncing} />}
         {headsOn && heads.map((h, i) => (
           <group key={h.label}>
             <Avatar model="hero_female" clip="idle" facePreset={h.preset} skin={h.skin} position={[HEADS_ROW.xs[i], 0, HEADS_ROW.z]} rotation={[0, 0, 0]} offset={0} snap />
@@ -506,7 +547,7 @@ export default function Apartment({ phase = 'walk', season = 'S06', preset = 'el
           </group>
         ))}
       </Suspense>
-      <FaceStudio set={SEASON_FACES} />
+      {!maskMode && <FaceStudio set={SEASON_FACES} />}
     </group>
   )
 }

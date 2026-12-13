@@ -2,7 +2,7 @@ import { COPY } from '../content/copy.js'
 import { useExperience } from '../state/ExperienceContext.jsx'
 
 // Atelier (scene 04) overlay, by phase: walk to the screen, choose a profile, approve the comparison,
-// then guidance to the Permanence Suite once the mask is in its case.
+// then, with the mask in its case: take it, try it on (caption), the time card, and guidance to the Permanence Suite on return.
 export default function DesignUI() {
   const { state, actions } = useExperience()
   const phase = state.atelierPhase
@@ -44,6 +44,9 @@ export default function DesignUI() {
       </div>
     )
   }
-  if (phase === 'done') return <div className="guide guide--late guide--bottom guide--dark">{COPY.guidance.clinic3}</div>
+  if (phase === 'done') return <div className="guide guide--late guide--bottom guide--dark">{COPY.mask.pickup}</div>
+  if (phase === 'tryon') return <p className="scene2__heading">{COPY.mask.caption}</p>
+  if (phase === 'timecard') return <div className="timecard"><p>{COPY.mask.timecard}</p></div>
+  if (phase === 'return') return <div className="guide guide--late guide--bottom guide--dark">{COPY.guidance.clinic3}</div>
   return null
 }

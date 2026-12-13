@@ -4,11 +4,11 @@ import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import Clinic from '../environments/Clinic.jsx'
 import { PERM } from '../environments/Clinic.jsx'
-import { AMPOULE, CASE, CHAMBER, DESIGN_SCREEN, PROCEDURE, ROOMS } from '../environments/layout.js'
+import { AMPOULE, ATELIER_MIRROR, CASE, CHAMBER, CLINIC_OBSTACLES, DESIGN_SCREEN, PROCEDURE, ROOMS, TRYON } from '../environments/layout.js'
 import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
-import { StationPrompt } from './StationPrompt.jsx'
+import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
 
 // The 'clinic' environment (scenes 03-05): three connected rooms, walked on foot, with guided camera moments.
 //   step 'scan'   (scene 03): walk to the chair, E, takeover + scan, then walk on to the Atelier
@@ -18,7 +18,6 @@ import { StationPrompt } from './StationPrompt.jsx'
 
 const SCAN_SHOT = { pos: [0.55, 1.45, 2.9], target: [0.5, 1.2, -0.6], duration: 3.2 }
 const AFTER_SCAN = { pos: [0, 1.65, 3.4], look: [9, 1.7, 0] }
-const AFTER_ATELIER = { pos: [14.4, 1.65, 1.8], look: [40, 1.6, 0] }
 
 // camera stands `dist` in front of a station (facing angle rotY) looking at its centre
 const front = (o, dist, y, ty) => {
@@ -34,7 +33,14 @@ const DESIGN_FRONT = front(DESIGN_SCREEN, 6.4, 1.5, 1.1)
 const DESIGN_STAND = front(DESIGN_SCREEN, 3.2, 1.9, 1.9) // where the viewer stands to open the interface
 const CHAMBER_FRONT = front(CHAMBER, 4.1, 1.6, 1.45)
 const CASE_FRONT = front(CASE, 3.2, 1.55, 1.5)
-const SHOTS = { design: DESIGN_FRONT.shot, print: CHAMBER_FRONT.shot, done: CASE_FRONT.shot }
+const CASE_STAND = front(CASE, 2.0, 1.55, 1.5) // where the viewer stands to take the Preview Mask
+// scene 04, after the print: she stands at the case, then the try-on: over her shoulder at the mirror, so her face is seen only in the glass, under the mask
+const AFTER_PRINT = { pos: [CASE_STAND.x, 1.65, CASE_STAND.z - 0.6], look: [CASE.pos[0], 1.4, CASE.pos[2]] }
+const MIRROR_SHOT = { pos: [TRYON.pos[0] - 0.55, 1.62, TRYON.pos[2] + 1.25], target: [ATELIER_MIRROR.pos[0] + 0.15, 1.55, ATELIER_MIRROR.pos[2]], duration: 2.6 }
+const MASK_GUIDED = ['design', 'compare', 'print', 'done', 'pickup', 'tryon', 'timecard']
+const SHOTS = { design: DESIGN_FRONT.shot, print: CHAMBER_FRONT.shot, done: CASE_FRONT.shot, pickup: CASE_FRONT.shot, tryon: MIRROR_SHOT, timecard: MIRROR_SHOT }
+const TRYON_HOLD = 9.5 // s of try-on before the time card (the beat's narration is waited for as well)
+const TIMECARD_HOLD = 4.5
 
 function ExitZone({ test, onExit }) {
   const camera = useThree((s) => s.camera)
@@ -47,11 +53,13 @@ function ExitZone({ test, onExit }) {
 const TO_ATELIER = (p) => p.x > ROOMS.atelier.x - 4.2 && Math.abs(p.z) < 1.4
 const TO_PERMANENCE = (p) => p.x > ROOMS.permanence.x - 4.2 && Math.abs(p.z) < 1.4
 
-export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPhase, permanencePhase, selectedFace, actions, onExit }) {
+export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPhase, permanencePhase, selectedFace, actions, onExit, onBeat }) {
   const boost = useRef(0)
   const scanProgress = useRef(0)
   const pose = useRef(null) // where the player stands, so a guided shot can start from there
   const [released, setReleased] = useState(false) // after a guided moment, the walker takes over again
+  const beat = useRef(onBeat)
+  beat.current = onBeat
 
   const scene3 = step === 'scan'
   const scene4 = step === 'design'
@@ -63,7 +71,7 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
     gl.toneMappingExposure = 0.82
     return () => { gl.toneMappingExposure = was }
   }, [gl, scene5])
-  const guided = (scene3 && scanPhase !== 'idle') || (scene4 && atelierPhase !== 'walk') || (scene5 && permanencePhase !== 'walk')
+  const guided = (scene3 && scanPhase !== 'idle') || (scene4 && MASK_GUIDED.includes(atelierPhase)) || (scene5 && permanencePhase !== 'walk')
   const takeover = guided && !released
 
   // release timers: result read -> walker back in control
@@ -77,6 +85,16 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
       return () => clearTimeout(t)
     }
   }, [scene3, scene4, scanPhase, atelierPhase])
+
+  // scene 04, the Preview Mask: take it from the case -> try it on at the mirror -> time card -> (home, in the apartment) -> back here
+  useEffect(() => {
+    if (!scene4) return undefined
+    if (atelierPhase === 'pickup' || atelierPhase === 'tryon' || atelierPhase === 'timecard') setReleased(false)
+    if (atelierPhase === 'pickup') { const t = setTimeout(() => actions.setAtelierPhase('tryon'), 2400); return () => clearTimeout(t) }
+    if (atelierPhase === 'tryon') { const t = setTimeout(() => beat.current?.('timecard'), TRYON_HOLD * 1000); return () => clearTimeout(t) }
+    if (atelierPhase === 'timecard') { const t = setTimeout(() => beat.current?.('home'), TIMECARD_HOLD * 1000); return () => clearTimeout(t) }
+    return undefined
+  }, [scene4, atelierPhase, actions])
 
   // scene 05 timeline: ampoule activated -> authorisation lines -> arm and map work through the zones -> her new face -> fade out
   useEffect(() => {
@@ -97,10 +115,11 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   }, [takeover])
 
   const shot = scene5 ? (permanencePhase === 'authorising' ? PERM_WIDE : PERM_CLOSE) : scene3 ? SCAN_SHOT : SHOTS[atelierPhase === 'compare' ? 'design' : atelierPhase] ?? SHOTS.design
-  const walkSpawn = released ? (scene3 ? AFTER_SCAN : AFTER_ATELIER) : spawn
+  const walkSpawn = scene4 ? (atelierPhase === 'return' ? spawn : AFTER_PRINT) : released ? AFTER_SCAN : spawn
 
   const nearChair = (p) => Math.abs(p.x) < 1.7 && p.z > 0.6 && p.z < 3.8
   const nearAmpoule = (p) => Math.hypot(p.x - AMPOULE_STAND.x, p.z - AMPOULE_STAND.z) < 2.0
+  const nearCase = (p) => Math.hypot(p.x - CASE_STAND.x, p.z - CASE_STAND.z) < 1.7
   const nearScreen = (p) => Math.hypot(p.x - DESIGN_STAND.x, p.z - DESIGN_STAND.z) < 2.3
 
   return (
@@ -136,10 +155,16 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
       />
 
       {takeover ? (
-        <CameraRig shot={shot} initial={pose.current ?? SCAN_SHOT} fov={42} parallax={0.4} />
+        <CameraRig shot={shot} initial={pose.current ?? SCAN_SHOT} fov={scene4 && (atelierPhase === 'tryon' || atelierPhase === 'timecard') ? 30 : 42} parallax={scene4 && atelierPhase === 'tryon' ? 0.15 : 0.4} />
       ) : (
         <>
-          <Walker pose={pose} spawn={walkSpawn} bounds={bounds} />
+          <Walker pose={pose} spawn={walkSpawn} bounds={bounds} obstacles={CLINIC_OBSTACLES} />
+          {scene3 && !released && scanPhase === 'idle' && <GuideMarker position={[0, 0, 2.3]} />}
+          {scene3 && released && <GuideMarker position={[11.6, 0, 0]} />}
+          {scene4 && !released && atelierPhase === 'walk' && <GuideMarker position={[DESIGN_STAND.x, 0, DESIGN_STAND.z]} />}
+          {scene4 && atelierPhase === 'done' && released && <GuideMarker position={[CASE_STAND.x, 0, CASE_STAND.z]} />}
+          {scene4 && atelierPhase === 'return' && <GuideMarker position={[26.6, 0, 0]} />}
+          {scene5 && permanencePhase === 'walk' && <GuideMarker position={[AMPOULE_STAND.x, 0, AMPOULE_STAND.z]} />}
           {scene3 && !released && (
             <StationPrompt position={[0, 2.1, 1.2]} label={COPY.scan.prompt} near={nearChair} enabled={scanPhase === 'idle'} onTrigger={actions.startScan} />
           )}
@@ -149,6 +174,12 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
               label={COPY.design.prompt} near={nearScreen} enabled={atelierPhase === 'walk'} onTrigger={() => actions.setAtelierPhase('design')}
             />
           )}
+          {scene4 && released && (
+            <StationPrompt
+              position={[CASE.pos[0] + Math.sin(CASE.rotY) * 0.9, 1.75, CASE.pos[2] + Math.cos(CASE.rotY) * 0.9]}
+              label={COPY.mask.prompt} near={nearCase} enabled={atelierPhase === 'done'} onTrigger={() => actions.setAtelierPhase('pickup')}
+            />
+          )}
           {scene5 && (
             <StationPrompt
               position={[AMPOULE.pos[0], 1.95, AMPOULE.pos[2]]}
@@ -156,7 +187,7 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
             />
           )}
           {scene3 && released && <ExitZone test={TO_ATELIER} onExit={onExit} />}
-          {scene4 && released && <ExitZone test={TO_PERMANENCE} onExit={onExit} />}
+          {scene4 && atelierPhase === 'return' && <ExitZone test={TO_PERMANENCE} onExit={onExit} />}
         </>
       )}
     </>

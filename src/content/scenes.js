@@ -71,6 +71,15 @@ Before committing, the customer can experience their proposed appearance through
 The future face is no longer just an image on a screen.
 
 It becomes something they can physically experience."`,
+    // short extra narration for the beats inside this scene (see audio.playBeat)
+    beats: {
+      tryon: `"She sees the face FORMA has designed for her, but only through the mask.
+
+The contours are a proposal. Her own face is unchanged underneath, and nothing has been committed."`,
+      home: `"Two months pass. The mask has become part of her evening routine, and other people have noticed.
+
+The compliments arrive without her asking. She has grown used to this face, and the mask no longer feels like enough."`,
+    },
   },
   {
     id: 5,
@@ -171,3 +180,10 @@ It is something you subscribe to."`,
 ]
 
 export const getScene = (id) => SCENES.find((s) => s.id === id)
+
+// The environment on screen right now: scene 04's home beat (the apartment, wearing the mask) is part of the Atelier scene.
+export function envFor(state) {
+  const scene = typeof state.stage === 'number' ? getScene(state.stage) : null
+  if (!scene) return undefined
+  return state.stage === 4 && state.atelierPhase === 'home' ? 'apartment' : scene.environment
+}
