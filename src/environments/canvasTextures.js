@@ -124,7 +124,7 @@ export function diffLinesTexture() {
 
 // ---- scene 05: projected facial map ----
 // A flat map in face coordinates (u right, v up, metres, origin at the middle of the face). One texture per zone so
-// the zones can light one after another; plus a faint wireframe base. Order matches COPY.apartment.zones:
+// the zones can light one after another; plus a faint facial outline. Order matches COPY.apartment.zones:
 // BROW, CHEEKS, JAWLINE, CHIN, TEMPLES, NECK.
 export const FACE_MAP = { w: 0.36, h: 0.5, cy: -0.06, vTop: 0.19 }
 const ZONE_SHAPES = [
@@ -158,10 +158,6 @@ export function faceMapZoneTexture(i) {
     const p = painter(g, W, H)
     g.beginPath(); ZONE_SHAPES[i](p)
     g.fillStyle = 'rgba(238,140,40,0.34)'; g.fill()
-    g.save(); g.clip() // fine cross-hatch inside the zone
-    g.strokeStyle = 'rgba(214,112,20,0.55)'; g.lineWidth = 1
-    for (let k = -H; k < W + H; k += 9) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H, H); g.stroke() }
-    g.restore()
     g.beginPath(); ZONE_SHAPES[i](p)
     g.strokeStyle = 'rgba(255,150,30,1)'; g.lineWidth = 3; g.stroke()
   })
@@ -172,11 +168,6 @@ export function faceMapBaseTexture() {
     const p = painter(g, W, H)
     g.strokeStyle = 'rgba(214,120,30,0.7)'; g.lineWidth = 1.5
     g.beginPath(); g.ellipse(p.X(0), p.Y(-0.02), 0.082 * (W / FACE_MAP.w), 0.112 * (H / FACE_MAP.h), 0, 0, Math.PI * 2); g.stroke()
-    g.setLineDash([4, 5]); g.strokeStyle = 'rgba(214,120,30,0.55)'
-    ;[[0, -0.14, 0, 0.1], [-0.08, -0.01, 0.08, -0.01], [-0.075, 0.04, 0.075, 0.04], [-0.06, -0.075, 0.06, -0.075]].forEach(([u0, v0, u1, v1]) => {
-      g.beginPath(); g.moveTo(p.X(u0), p.Y(v0)); g.lineTo(p.X(u1), p.Y(v1)); g.stroke()
-    })
-    g.setLineDash([])
     ;[[-0.04, 0.014], [0.04, 0.014]].forEach(([u, v]) => { g.beginPath(); g.arc(p.X(u), p.Y(v), 5, 0, Math.PI * 2); g.stroke() })
     g.beginPath(); g.moveTo(p.X(-0.02), p.Y(-0.065)); g.quadraticCurveTo(p.X(0), p.Y(-0.075), p.X(0.02), p.Y(-0.065)); g.stroke()
   })

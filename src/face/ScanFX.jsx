@@ -56,16 +56,16 @@ function FxDot({ pos, th, fx }) {
 // Scan visuals around the head: a light band sweeping over it, then faint measurement lines.
 // Drives `boost` (cradle glow), writes 0..1 scan progress into the optional `progress` ref, and calls
 // onComplete once after SCAN_SECONDS.
-export default function ScanFX({ phase, stage, boost, progress, onComplete, ...props }) {
+export default function ScanFX({ phase, boost, progress, onComplete, ...props }) {
   const fx = useRef({ p: 0, master: 0 })
   const t0 = useRef(null)
   const called = useRef(false)
   const band = useRef()
   const core = useRef()
   const halo = useRef()
-  const coreMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff0cf', transparent: true, opacity: 0, toneMapped: false }), [])
+  const coreMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff0cf', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), [])
   const haloMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: COLORS.champagne, transparent: true, opacity: 0, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }),
+    () => new THREE.MeshBasicMaterial({ color: COLORS.champagne, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }),
     [],
   )
 
@@ -83,8 +83,7 @@ export default function ScanFX({ phase, stage, boost, progress, onComplete, ...p
     } else if (phase === 'done') {
       f.p = 1
       boost.current = Math.max(0, boost.current - dt * 0.45)
-      // measurements linger through the result, then fade once we move to scene 2
-      f.master = stage === 1 ? 1 : Math.max(0, f.master - dt * 1.2)
+      f.master = 0
     }
 
     if (progress) progress.current = f.p
@@ -93,24 +92,24 @@ export default function ScanFX({ phase, stage, boost, progress, onComplete, ...p
     const p = f.p
     const sweeping = phase === 'scanning' && p < 0.96
     const s = p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5
-    const yy = (-0.54 + 1.08 * (0.5 - 0.5 * Math.cos(Math.PI * s)))
-    const r = Math.sqrt(Math.max(0.0001, 1 - (yy / RY) ** 2))
+    // Fixed front plane, from the chin to 2 cm above the crown.
+    const yy = -0.48 + 1.17 * (0.5 - 0.5 * Math.cos(Math.PI * s))
     const env = sweeping ? Math.min(1, p / 0.04, (0.96 - p) / 0.04) : 0
     band.current.visible = env > 0.001
     band.current.position.y = yy
-    band.current.scale.set(RX * r + 0.035, RZ * r + 0.035, 1)
+    band.current.scale.x = Math.sqrt(1 - (yy / 0.8) ** 2)
     coreMat.opacity = env * 0.95
     haloMat.opacity = env * 0.22
   })
 
   return (
-    <group {...props}>
-      <group ref={band} rotation={[Math.PI / 2, 0, 0]}>
+    <group {...props} visible={phase === 'scanning'}>
+      <group ref={band} position={[0, 0, 0.29]} visible={false}>
         <mesh ref={core} material={coreMat}>
-          <torusGeometry args={[1, 0.006, 8, 96]} />
+          <planeGeometry args={[1.12, 0.012]} />
         </mesh>
         <mesh ref={halo} material={haloMat}>
-          <torusGeometry args={[1, 0.035, 8, 96]} />
+          <planeGeometry args={[1.16, 0.065]} />
         </mesh>
       </group>
       {LINES.map((l, i) => <FxLine key={i} pts={l.pts} th={l.th} fx={fx} />)}

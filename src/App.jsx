@@ -1,11 +1,10 @@
 import { Suspense, lazy } from 'react'
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
-import '@fontsource/cormorant-garamond/latin-300.css'
-import '@fontsource/cormorant-garamond/latin-400.css'
+import '@fontsource/cormorant-garamond/latin-600.css'
 import './ui/ui.css'
 import { ExperienceProvider, useExperience } from './state/ExperienceContext.jsx'
-import { FadeProvider, useFade } from './ui/Fade.jsx'
+import { FadeProvider, FadeReady, useFade } from './ui/Fade.jsx'
 import { COPY } from './content/copy.js'
 import Landing from './ui/Landing.jsx'
 import ScanUI from './ui/ScanUI.jsx'
@@ -99,6 +98,7 @@ function Shell() {
           <ArchiveScene key={state.stage} spawn={scene.spawn} bounds={scene.bounds} archivePhase={state.archivePhase} actions={actions} onExit={() => fadeThrough(actions.nextScene)} />
         )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
+        <FadeReady />
         </Suspense>
         {env && <PostFX env={env} quality={state.quality} />}
       </Canvas>
@@ -116,7 +116,7 @@ function Shell() {
         {state.stage === 10 && <ArchiveUI />}
         {state.stage === 'end' && <EndUI />}
       </div>
-      <Loader />
+      {state.stage === 'landing' && <Loader />}
       <AudioLayer />
       <Hud />
       <Subtitles />

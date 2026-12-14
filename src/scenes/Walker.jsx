@@ -47,9 +47,9 @@ export default function Walker({ pose, spawn, bounds, obstacles }) {
     const last = pose?.current
     const away = last ? camera.position.distanceTo(new THREE.Vector3(...last.pos)) : 0
     const toPos = new THREE.Vector3(...spawn.pos)
-    if (away > 0.3 && camera.position.distanceTo(toPos) < 12) {
+    if (spawn.via || (away > 0.3 && camera.position.distanceTo(toPos) < 12)) {
       const toQuat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(toPos, new THREE.Vector3(...spawn.look), camera.up))
-      ease.current = { t: 0, fromPos: camera.position.clone(), fromQuat: camera.quaternion.clone(), fromFov: camera.fov, toPos, toQuat }
+      ease.current = { t: 0, via: spawn.via && new THREE.Vector3(...spawn.via), fromPos: camera.position.clone(), fromQuat: camera.quaternion.clone(), fromFov: camera.fov, toPos, toQuat }
     } else {
       ease.current = null
       camera.fov = 70
@@ -80,9 +80,13 @@ export default function Walker({ pose, spawn, bounds, obstacles }) {
     const d = Math.min(dt, 0.05)
     const h = ease.current
     if (h) {
-      h.t = Math.min(1, h.t + d / quick(1.2))
+      h.t = Math.min(1, h.t + d / quick(h.via ? 3.6 : 1.2))
       const e = easeInOutCubic(h.t)
-      camera.position.lerpVectors(h.fromPos, h.toPos, e)
+      if (h.via) {
+      // Curve through the gap between the street mirrors.
+      camera.position.copy(h.fromPos).multiplyScalar((1 - e) ** 2)
+        .addScaledVector(h.via, 2 * e * (1 - e)).addScaledVector(h.toPos, e * e)
+    } else camera.position.lerpVectors(h.fromPos, h.toPos, e)
       camera.quaternion.slerpQuaternions(h.fromQuat, h.toQuat, e)
       camera.fov = h.fromFov + (70 - h.fromFov) * e
       camera.updateProjectionMatrix()

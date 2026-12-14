@@ -45,7 +45,7 @@ export const SCENES = [
     id: 4,
     title: "The Design and Preview Atelier",
     environment: 'clinic',
-    spawn: { pos: [9.6, 1.65, 0], look: [20, 1.7, 0] },
+    spawn: { pos: [13.6, 1.65, 0.84], look: [17.6, 1.52, -3.9] },
     bounds: CLINIC_BOUNDS,
     narration: nar('scene-04'),
     // short extra narration for the beats inside this scene (see audio.playBeat)

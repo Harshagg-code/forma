@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Hdri, useCloseUp } from './look.jsx'
-import * as THREE from 'three'
 import Clinic from '../environments/Clinic.jsx'
 import { PERM } from '../environments/Clinic.jsx'
 import { AMPOULE, ATELIER_MIRROR, CASE, CHAMBER, CLINIC_OBSTACLES, DESIGN_SCREEN, PROCEDURE, ROOMS, TRYON } from '../environments/layout.js'
@@ -17,7 +16,7 @@ import { quick } from '../state/tempo.js'
 //   step 'permanence' (scene 05): walk to the ampoule, E, then authorisation lines, the arm and the facial map, her new face, fade out
 // State arrives as props; the exit zones call onExit (a fade into the next scene).
 
-const SCAN_SHOT = { pos: [0.55, 1.45, 2.9], target: [0.5, 1.2, -0.6], duration: 3.2 }
+const SCAN_SHOT = { pos: [0.65, 1.45, 3.25], target: [0.65, 1.35, -0.6], duration: 3.2 }
 const AFTER_SCAN = { pos: [4, 1.65, 0.6], look: [11, 1.7, 0] } // beside the chair, facing the Atelier corridor
 const BACK_IN_ATELIER = { pos: [19.5, 1.65, 0], look: [30, 1.7, 0] } // after the home beat: already at the Permanence Suite end
 
@@ -63,16 +62,12 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   const beat = useRef(onBeat)
   beat.current = onBeat
 
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  // Preserve a minimum horizontal field for the patient and readout on narrow screens.
+  const scanFov = Math.max(42, 360 / Math.PI * Math.atan(0.32 / aspect))
   const scene3 = step === 'scan'
   const scene4 = step === 'design'
   const scene5 = step === 'permanence'
-  const gl = useThree((st) => st.gl)
-  useEffect(() => { // a touch dimmer in the Permanence Suite
-    if (!scene5) return undefined
-    const was = gl.toneMappingExposure
-    gl.toneMappingExposure = 0.82
-    return () => { gl.toneMappingExposure = was }
-  }, [gl, scene5])
   const guided = (scene3 && scanPhase !== 'idle') || (scene4 && MASK_GUIDED.includes(atelierPhase)) || (scene5 && permanencePhase !== 'walk')
   const takeover = guided && !released
 
@@ -120,8 +115,8 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   // depth of field only on the two close shots: the try-on mirror and the procedure
   const onMirror = takeover && scene4 && (atelierPhase === 'tryon' || atelierPhase === 'timecard')
   const onChair = takeover && scene5 && (permanencePhase === 'applying' || permanencePhase === 'done')
-  useCloseUp(onMirror ? ATELIER_MIRROR.pos : onChair ? [PROCEDURE.pos[0] + 0.6, 1.0, PROCEDURE.pos[2] + 0.15] : null, onMirror ? 1.0 : 0.9, 4)
-  const walkSpawn = scene4 ? (atelierPhase === 'return' ? BACK_IN_ATELIER : AFTER_PRINT) : released ? AFTER_SCAN : spawn
+  useCloseUp(onMirror ? ATELIER_MIRROR.pos : onChair ? [PROCEDURE.pos[0] + 0.6, 1.0, PROCEDURE.pos[2] + 0.15] : null, onMirror ? 1.0 : 2.4, onMirror ? 4 : 0.65)
+  const walkSpawn = scene4 ? (atelierPhase === 'return' ? BACK_IN_ATELIER : released ? AFTER_PRINT : spawn) : released ? AFTER_SCAN : spawn
 
   const nearChair = (p) => Math.abs(p.x) < 1.7 && p.z > 0.6 && p.z < 3.8
   const nearAmpoule = (p) => Math.hypot(p.x - AMPOULE_STAND.x, p.z - AMPOULE_STAND.z) < 2.0
@@ -133,16 +128,14 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
       <color attach="background" args={['#e8dfd0']} />
       <fog attach="fog" args={['#e8dfd0', 24, 60]} />
 
-      {/* soft amber interior: warm ambient plus a pool of light in each room; the Permanence Suite is quieter and more clinical */}
-      <hemisphereLight args={scene5 ? ['#eef0ee', '#8f8a80', 0.3] : ['#ffe6c4', '#a59880', 0.32]} />
-      <directionalLight position={[6, 12, 8]} intensity={scene5 ? 0.14 : 0.2} color={scene5 ? '#f4f2ec' : '#ffddb0'} />
+      {/* soft amber interior: warm ambient plus a pool of light in each room */}
+      <hemisphereLight args={['#ffe6c4', '#a59880', 0.32]} />
+      <directionalLight position={[6, 12, 8]} intensity={0.2} color={'#ffddb0'} />
       {[ROOMS.scan.x, ROOMS.atelier.x, ROOMS.permanence.x].map((x) => (
-        scene5 && x === ROOMS.permanence.x
-          ? <pointLight key={x} position={[PROCEDURE.pos[0], 3.3, PROCEDURE.pos[2]]} intensity={13} distance={11} decay={1.4} color="#f3f4f0" />
-          : <pointLight key={x} position={[x, 3.1, 0]} intensity={scene5 ? 5 : 11} distance={16} decay={1.3} color="#ffc98f" />
+        <pointLight key={x} position={[x, 3.1, 0]} intensity={11} distance={16} decay={1.3} color="#ffc98f" />
       ))}
       <pointLight position={[0, 3.4, 10]} intensity={7} distance={10} decay={1.3} color="#ffc98f" />
-      <Hdri env="clinic" scale={scene5 ? 0.7 : 1} />
+      <Hdri env="clinic" />
 
       <Clinic
         scanPhase={scanPhase}
@@ -156,7 +149,7 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
       />
 
       {takeover ? (
-        <CameraRig shot={shot} initial={pose.current ?? SCAN_SHOT} fov={scene4 && (atelierPhase === 'tryon' || atelierPhase === 'timecard') ? 30 : 42} parallax={scene4 && atelierPhase === 'tryon' ? 0.15 : 0.4} />
+        <CameraRig shot={shot} initial={pose.current ?? SCAN_SHOT} fov={scene3 ? scanFov : scene4 && (atelierPhase === 'tryon' || atelierPhase === 'timecard') ? 30 : 42} parallax={scene4 && atelierPhase === 'tryon' ? 0.15 : 0.4} />
       ) : (
         <>
           <Walker pose={pose} spawn={walkSpawn} bounds={bounds} obstacles={CLINIC_OBSTACLES} />

@@ -26,9 +26,9 @@ export const RECLINE = 1.0 // torso tilt back from vertical, radians
 const RECLINE_HIP_Y = 0.6 // hip height above the avatar's origin when reclined
 const AXIS_X = new THREE.Vector3(1, 0, 0)
 const SKINS = {
-  natural: { mix: 0, tint: '#ffffff', rough: 0 },
-  optimised: { mix: 0.45, tint: '#f6e2d2', rough: 0.8 },
-  porcelain: { mix: 0.97, tint: '#f2ede4', rough: 1 },
+  natural: { mix: 0.08, tint: '#e5a987', rough: 0.82 },
+  optimised: { mix: 0.22, tint: '#edb899', rough: 0.94 },
+  porcelain: { mix: 0.29, tint: '#efbf9f', rough: 1 },
 }
 const EXPRESSIONS = {
   neutral: {},
@@ -125,7 +125,7 @@ vec4 mvPosition = viewMatrix * fw;
 gl_Position = projectionMatrix * mvPosition;
 `
 
-function patchSkin(mat, u, body) {
+function patchSkin(mat, u, body, scanHead) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uMix = u.mix
     shader.uniforms.uCloth = body ? u.cloth : u.none
@@ -155,7 +155,7 @@ function patchSkin(mat, u, body) {
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.5, uRough * skinMask);
+        roughnessFactor = mix(roughnessFactor, 0.46, uRough * skinMask);
         roughnessFactor = mix(roughnessFactor, 0.92, uDecay * 0.8 * skinMask);`,
       )
       .replace(
@@ -164,8 +164,17 @@ function patchSkin(mat, u, body) {
         metalnessFactor = mix(metalnessFactor, 0.0, skinMask);`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.6, 0.22) * gGlow;')
+    if (scanHead) {
+      // The crown seam splits at v=0.007 on the opaque head atlas. Lift only
+      // crushed shadows around that seam, using bind coordinates before posing.
+      shader.vertexShader = 'varying float vCrown;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n vCrown = smoothstep(1.68, 1.73, position.y);')
+      shader.fragmentShader = 'varying float vCrown;\n' + shader.fragmentShader.replace(
+        '#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb += vCrown * vec3(0.024, 0.016, 0.012) * (1.0 - smoothstep(0.0, 0.055, diffuseColor.r));`)
+    }
   }
-  mat.customProgramCacheKey = () => 'forma-skin'
+  mat.customProgramCacheKey = () => scanHead ? 'forma-scan-head' : 'forma-skin'
 }
 
 // The avatar GLBs drop the skeleton's end-nubs, so their tracks go too. The walk clip also loses its root (Bip01) and
@@ -203,9 +212,20 @@ export default function Avatar({
       if (!o.isMesh) return
       o.frustumCulled = false
       const mats = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
-        if (/opacity|hair|lash/i.test(m.name)) { const h = m.clone(); patchHair(h, u); hair.push(h); return h }
+        if (/opacity|hair|lash/i.test(m.name)) {
+          const h = m.clone()
+          // Cut out transparent hair texels so overlapping cards can depth-test during the scan.
+          if (pose === 'seated' && model === 'hero_female') {
+            h.transparent = false
+            h.alphaTest = 0.35
+            h.depthWrite = true
+          }
+          patchHair(h, u)
+          hair.push(h)
+          return h
+        }
         const c = m.clone()
-        patchSkin(c, u, /body/i.test(m.name))
+        patchSkin(c, u, /body/i.test(m.name), pose === 'seated' && m.name === 'f001_head')
         return c
       })
       o.material = Array.isArray(o.material) ? mats : mats[0]
@@ -227,14 +247,21 @@ export default function Avatar({
       face = { head, local: new THREE.Matrix4().copy(head.matrixWorld).invert().multiply(new THREE.Matrix4().setPosition(mid)), world: new THREE.Matrix4() }
     }
     // limbs for the seated pose: [bone, child it points at, direction (model space; +z forward, x mirrored per side)]
+    // Keep the wrist and middle finger aligned with the padded armrest.
+    const supportedArm = (side, sx) => [
+      [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.05, 0.045, 1]],
+      [`Bip01_${side}_Hand`, `Bip01_${side}_Finger2`, [0, 0.05, 1]],
+    ]
     const L = (side) => {
       const sx = side === 'L' ? 1 : -1
       return [
         [`Bip01_${side}_Thigh`, `Bip01_${side}_Calf`, [sx * 0.07, -0.02, 1]],
         [`Bip01_${side}_Calf`, `Bip01_${side}_Foot`, [sx * 0.03, -1, -0.1]],
         [`Bip01_${side}_Foot`, `Bip01_${side}_Toe0`, [0, -0.15, 1]],
-        [`Bip01_${side}_UpperArm`, `Bip01_${side}_Forearm`, [sx * 0.16, -1, 0.06]],
-        [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.05, -0.3, 1]],
+        [`Bip01_${side}_UpperArm`, `Bip01_${side}_Forearm`, [sx * (model === 'hero_female' ? 0.52 : 0.16), -1, 0.06]],
+        ...(model === 'hero_female' ? supportedArm(side, sx) : [
+          [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.05, -0.3, 1]],
+        ]),
       ]
     }
     // reclined (procedure chair): legs nearly level, arms resting along the tilted torso
@@ -244,8 +271,8 @@ export default function Avatar({
         [`Bip01_${side}_Thigh`, `Bip01_${side}_Calf`, [sx * 0.1, 0.05, 1]],
         [`Bip01_${side}_Calf`, `Bip01_${side}_Foot`, [sx * 0.05, -0.2, 1]],
         [`Bip01_${side}_Foot`, `Bip01_${side}_Toe0`, [0, 0.35, 1]],
-        [`Bip01_${side}_UpperArm`, `Bip01_${side}_Forearm`, [sx * 0.2, -0.55, 0.5]],
-        [`Bip01_${side}_Forearm`, `Bip01_${side}_Hand`, [sx * 0.1, -0.12, 1]],
+        [`Bip01_${side}_UpperArm`, `Bip01_${side}_Forearm`, [sx * 0.52, -0.46, 0.55]],
+        ...supportedArm(side, sx),
       ]
     }
     const mk = (list) => list.map(([b, c, d]) => ({ b: get(b), c: get(c), d: new THREE.Vector3(...d).normalize() })).filter((l) => l.b && l.c)
@@ -254,8 +281,10 @@ export default function Avatar({
     ;[...limbs, ...limbsR].forEach((l) => { l.rest = l.b.quaternion.clone() })
     const hips = get('Bip01')
     const foot = get('Bip01_L_Foot')
-    return { root, u, face, hair, morphs, bones, limbs, limbsR, hips, hipsRest: hips?.quaternion.clone(), foot, hipsY: hips?.position.y ?? 0, footY: null }
-  }, [scene])
+    const chest = get('Bip01_Spine2')
+    const idle = { head, chest, rotation: head?.quaternion.clone(), depth: chest?.scale.y, applied: false, phase: Math.random() * 20 }
+    return { root, idle, u, face, hair, morphs, bones, limbs, limbsR, hips, hipsRest: hips?.quaternion.clone(), foot, hipsY: hips?.position.y ?? 0, footY: null }
+  }, [scene, pose, model])
 
   // per-person look (crowd): skin tone and strength, hair and clothing colour, small face jitter, accessories
   const skinTarget = useMemo(() => new THREE.Color(look?.tone ?? (SKINS[skin] ?? SKINS.natural).tint), [look, skin])
@@ -301,7 +330,7 @@ export default function Avatar({
     face: rig.bones.map(() => [1, 1, 1, 0, 0, 0]),
     morph: {},
     mix: look ? (look.mix ?? 0) : 0, tint: look ? skinTarget.clone() : new THREE.Color(), rough: look ? look.rough ?? 0 : 0,
-    nextBlink: 1 + Math.random() * 3, blinkT: -1,
+    nextBlink: null, blinkT: -1,
   })
   const tmp = useMemo(() => new Array(6).fill(0), [])
   const v = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), qg: new THREE.Quaternion() }), [])
@@ -316,6 +345,16 @@ export default function Avatar({
     return () => { a.fadeOut(0.3) }
   }, [actions, clip, offset, timeScale, snap])
 
+  // Restore the unmodified pose before Drei advances its mixer, even for
+  // clips without a head track. This keeps additive motion from accumulating.
+  useFrame(() => {
+    const idle = rig.idle
+    if (!idle.applied) return
+    idle.head.quaternion.copy(idle.rotation)
+    idle.chest.scale.y = idle.depth
+    idle.applied = false
+  }, -1)
+
   useFrame(({ clock }, dt) => {
     // distant crowd members are frozen by Crowd (userData.frozen): no mixer update, no face / pose work
     const frozen = !!group.current?.userData.frozen
@@ -324,6 +363,18 @@ export default function Avatar({
     const st = state.current
     const k = snap ? 1 : 1 - Math.exp(-dt * 5 * rate)
     const kSkin = snap ? 1 : 1 - Math.exp(-dt * 2.5 * rate)
+
+    const idle = rig.idle
+    if (!snap && timeScale && idle.head && idle.chest && (clip === 'idle' || pose !== 'stand' || !clip)) {
+      const t = clock.elapsedTime + idle.phase
+      idle.rotation.copy(idle.head.quaternion)
+      idle.depth = idle.chest.scale.y
+      // Rocketbox local Y points forward through the chest, X up the neck.
+      idle.chest.scale.y *= 1 + (pose === 'stand' ? 0.018 : 0.009) * Math.sin(t * 1.48)
+      const amplitude = pose === 'reclined' ? 0.009 : expression === 'closed' ? 0.014 : 0.045
+      idle.head.rotateX(amplitude * Math.sin(t * 0.86) * Math.sin(t * 0.39))
+      idle.applied = true
+    }
 
     // skin grade
     const sk = SKINS[skin] ?? SKINS.natural
@@ -412,18 +463,22 @@ export default function Avatar({
       let blinkW = 0
       if (blink && expression !== 'closed') {
         const t = clock.elapsedTime
-        if (st.blinkT < 0 && t > st.nextBlink) st.blinkT = t
+        if (st.nextBlink === null) st.nextBlink = t + 3 + Math.random() * 3
+        if (st.blinkT < 0 && t >= st.nextBlink) {
+          st.blinkT = t
+          st.nextBlink = t + 3 + Math.random() * 3
+        }
         if (st.blinkT >= 0) {
-          const x = (t - st.blinkT) / 0.18
-          blinkW = x < 1 ? Math.sin(x * Math.PI) : 0
-          if (x >= 1) { st.blinkT = -1; st.nextBlink = t + 2.5 + Math.random() * 4 }
+          const x = (t - st.blinkT) / 0.22
+          blinkW = x < 1 ? Math.sin(Math.PI / 2 * Math.min(x / 0.32, (1 - x) / 0.68)) : 0
+          if (x >= 1) st.blinkT = -1
         }
       }
       for (const m of rig.morphs) {
         let target = want[m.key] ?? 0
         if (BLINK.includes(m.key)) target = Math.max(target, blinkW)
         const cur = st.morph[m.key] ?? 0
-        const v = snap ? target : cur + (target - cur) * (1 - Math.exp(-dt * 14))
+        const v = snap ? target : cur + (target - cur) * (1 - Math.exp(-dt * (blinkW ? 50 : 14)))
         m.mesh.morphTargetInfluences[m.index] = v
         if (m === rig.morphs.findLast((q) => q.key === m.key)) st.morph[m.key] = v
       }

@@ -9,6 +9,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { canvasTexture } from './canvasTextures.js'
 import { surface } from './surfaces.js'
 
+// A soft shadow follows the glyphs, leaving the glass visible between lines.
+export const boardShadow = {
+  outlineColor: '#191511', outlineWidth: '1%', outlineBlur: '7%',
+  outlineOffsetY: '2%', outlineOpacity: 0.48,
+}
+
 class BevelBoxGeometry extends RoundedBoxGeometry {
   constructor(w = 1, h = 1, d = 1, r = 0.025) {
     const radius = Math.min(r, Math.min(w, h, d) * 0.4)

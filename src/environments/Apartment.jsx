@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox, Text } from '@react-three/drei'
 import * as THREE from 'three'
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
 import { COPY } from '../content/copy.js'
@@ -14,7 +15,7 @@ import { FaceStudio, SEASON_FACES } from '../avatars/FaceStudio.jsx'
 import { Skyline } from './City.jsx'
 import { glowTexture } from './canvasTextures.js'
 import { APT, APT_MIRROR, DOCK, HEADS_ROW, MIRROR_SPOT } from './layout.js'
-import { glowMaterial, hdr, Sconce, TableLamp, Wash } from './finish.jsx'
+import { boardShadow, glowMaterial, hdr, Sconce, TableLamp, Wash } from './finish.jsx'
 import { surface } from './surfaces.js'
 import { Art, Books, Curtain, Plinth, Prop, Rug, Shadow } from './dressing.jsx'
 import { TEMPO, quick } from '../state/tempo.js'
@@ -34,10 +35,10 @@ const WALNUT = surface('walnut', { color: '#453830', roughness: 0.55 })
 const DARK = new THREE.MeshStandardMaterial({ color: '#322e2b', roughness: 0.62, metalness: 0.15 })
 const STONE = surface('marble', { color: '#d2cabd', roughness: 0.4, tile: 1.4 })
 
-const T = ({ children, size = 0.1, color = GOLD, anchorX = 'center', anchorY = 'middle', ...props }) => (
-  <Text font={fontUrl} fontSize={size} anchorX={anchorX} anchorY={anchorY} letterSpacing={0.08} lineHeight={1.2} textAlign="center" {...props}>
+const T = ({ children, size = 0.1, board = false, color = GOLD, anchorX = 'center', anchorY = 'middle', ...props }) => (
+  <Text {...(board ? boardShadow : {})} font={fontUrl} fontSize={size} anchorX={anchorX} anchorY={anchorY} letterSpacing={0.08} lineHeight={1.2} textAlign="center" {...props}>
     {children}
-    <meshBasicMaterial color={color} toneMapped={false} />
+    <meshBasicMaterial color={board ? '#f6f2ea' : color} toneMapped={false} />
   </Text>
 )
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
@@ -180,8 +181,12 @@ function KitchenIsland() {
 // ---------- smart mirror ----------
 
 // a real planar mirror (three's Reflector) with brass frame and holographic widgets in front of the glass
+const DOCK_HAND_LAYER = 1
 function MirrorGlass() {
+  const camera = useThree(s => s.camera)
   const mirror = useMemo(() => new Reflector(new THREE.PlaneGeometry(APT_MIRROR.w, APT_MIRROR.h), { textureWidth: 640, textureHeight: 768, color: 0x9a9a9a, clipBias: 0.003 }), [])
+  // The first-person wrist is a camera insert, not a second arm in the mirror.
+  useLayoutEffect(() => { mirror.getReflectionCamera(camera).layers.disable(DOCK_HAND_LAYER) }, [mirror, camera])
   useEffect(() => () => mirror.dispose?.(), [mirror])
   return <primitive object={mirror} position={APT_MIRROR.pos} rotation={[0, Math.PI / 2, 0]} />
 }
@@ -189,7 +194,7 @@ function MirrorGlass() {
 function HoloPanel({ position, w, h, children }) {
   return (
     <group position={position}>
-      <mesh><planeGeometry args={[w, h]} /><meshBasicMaterial color="#1b1714" transparent opacity={0.55} depthWrite={false} /></mesh>
+      <mesh><planeGeometry args={[w, h]} /><meshBasicMaterial color="#171411" transparent opacity={0.66} depthWrite={false} /></mesh>
       {[[0, h / 2, w, 0.008], [0, -h / 2, w, 0.008], [-w / 2, 0, 0.008, h], [w / 2, 0, 0.008, h]].map(([x, y, ww, hh], i) => (
         <mesh key={i} position={[x, y, 0.002]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
       ))}
@@ -218,14 +223,14 @@ function MaskWidgets() {
   return (
     <group position={[APT_MIRROR.pos[0] + 0.03, 0, APT_MIRROR.pos[2]]} rotation={[0, Math.PI / 2, 0]}>
       <HoloPanel position={[0.62, 2.3, 0]} w={0.9} h={0.55}>
-        <T position={[0, 0.1, 0.01]} size={0.15} letterSpacing={0.18} color="#fff2d0">22:40</T>
-        <T position={[0, -0.14, 0.01]} size={0.05} maxWidth={0.82}>EVENING ROUTINE</T>
+        <T board position={[0, 0.1, 0.01]} size={0.15} letterSpacing={0.18}>22:40</T>
+        <T board position={[0, -0.14, 0.01]} size={0.05} maxWidth={0.82}>EVENING ROUTINE</T>
       </HoloPanel>
       {COPY.mask.messages.map((m, i) => (
         <group key={m.name} ref={(g) => { refs.current[i] = g }} position={[-0.62, 2.25 - i * 0.46, 0]} visible={false}>
           <HoloPanel position={[0, 0, 0]} w={0.9} h={0.4}>
-            <T position={[-0.42, 0.13, 0.01]} size={0.045} anchorX="left" color="#f0d9a8">{`${m.name.toUpperCase()}  ·  ${m.when}`}</T>
-            <T position={[0, -0.05, 0.01]} size={0.058} maxWidth={0.82} color="#fff2d0">{m.text}</T>
+            <T board position={[-0.42, 0.13, 0.01]} size={0.045} anchorX="left">{`${m.name.toUpperCase()}  ·  ${m.when}`}</T>
+            <T board position={[0, -0.05, 0.01]} size={0.058} maxWidth={0.82}>{m.text}</T>
           </HoloPanel>
         </group>
       ))}
@@ -258,20 +263,20 @@ function SmartMirror({ sync, season, maskMode, hide }) {
       {maskMode ? <MaskWidgets /> : (
       <group visible={!hide} position={[APT_MIRROR.pos[0] + 0.03, 0, APT_MIRROR.pos[2]]} rotation={[0, Math.PI / 2, 0]}>
         <HoloPanel position={[-0.62, 2.32, 0]} w={0.9} h={0.62}>
-          <T position={[0, 0.13, 0.01]} size={0.07} maxWidth={0.82} color="#fff2d0">{lines}</T>
-          <T position={[0, -0.14, 0.01]} size={0.055} maxWidth={0.82}>{COPY.apartment.status}</T>
+          <T board position={[0, 0.13, 0.01]} size={0.07} maxWidth={0.82}>{lines}</T>
+          <T board position={[0, -0.14, 0.01]} size={0.055} maxWidth={0.82}>{COPY.apartment.status}</T>
         </HoloPanel>
         <HoloPanel position={[-0.62, 1.5, 0]} w={0.9} h={0.8}>
-          <T position={[0, 0.27, 0.01]} size={0.15} letterSpacing={0.18} color="#fff2d0">23:40</T>
-          <T position={[0, 0.07, 0.01]} size={0.055}>NIGHT MODE</T>
-          <T position={[0, -0.1, 0.01]} size={0.05} maxWidth={0.82}>{COPY.apartment.dock}</T>
-          <T position={[0, -0.27, 0.01]} size={0.05} maxWidth={0.82}>{season === 'S07' ? COPY.apartment.keyStatus.replace('AUTHENTICATED', 'SYNCED') : COPY.apartment.keyStatus}</T>
+          <T board position={[0, 0.27, 0.01]} size={0.15} letterSpacing={0.18}>23:40</T>
+          <T board position={[0, 0.07, 0.01]} size={0.055}>NIGHT MODE</T>
+          <T board position={[0, -0.1, 0.01]} size={0.05} maxWidth={0.82}>{COPY.apartment.dock}</T>
+          <T board position={[0, -0.27, 0.01]} size={0.05} maxWidth={0.82}>{season === 'S07' ? COPY.apartment.keyStatus.replace('AUTHENTICATED', 'SYNCED') : COPY.apartment.keyStatus}</T>
         </HoloPanel>
         <HoloPanel position={[0.62, 1.7, 0]} w={0.9} h={1.7}>
-          <T position={[0, 0.72, 0.01]} size={0.065}>{COPY.apartment.routine}</T>
+          <T board position={[0, 0.72, 0.01]} size={0.065}>{COPY.apartment.routine}</T>
           {zones.map((z, i) => (
             <group key={z} ref={(g) => { rows.current[i] = g }} position={[0, 0.42 - i * 0.28, 0.01]}>
-              <T position={[-0.38, 0, 0]} size={0.065} anchorX="left">{z}</T>
+              <T board position={[-0.38, 0, 0]} size={0.065} anchorX="left">{z}</T>
               <mesh position={[0.34, 0, 0]}><ringGeometry args={[0.04, 0.05, 24]} /><meshBasicMaterial color="#f6e4b8" toneMapped={false} /></mesh>
               <mesh position={[0.34, 0, 0.002]} visible={false} ref={(m) => { ticks.current[i] = m }}><circleGeometry args={[0.034, 20]} /><meshBasicMaterial color="#ffe0a0" toneMapped={false} /></mesh>
             </group>
@@ -295,7 +300,7 @@ function SmartMirror({ sync, season, maskMode, hide }) {
 
 const WAND_S = 0.28
 const TIPLEN = 1.1 * WAND_S
-const GRIP = 0.42 * WAND_S // handle centre, up the axis from the base
+const GRIP = 0.305 * WAND_S // handle centre, up the axis from the base
 export const APT_TIMES = { pickup: quick(1.5), dock: quick(1.9), sync: quick(2.2), key: quick(4.2), hold: quick(2.6) }
 // hold spots on the face (u right, v up, metres from the face centre) per checklist row: forehead, cheeks, jawline, chin
 const WAND_ZONES = [[[0, 0.067]], [[-0.055, -0.02], [0.055, -0.02]], [[-0.05, -0.085], [0.05, -0.085]], [[0, -0.125]]]
@@ -308,12 +313,10 @@ const CHAMP = new THREE.Color('#f4dca4')
 const DOCK_TOP = new THREE.Vector3(DOCK.pos[0] + 0.02, DOCK.pos[1] + 0.1, DOCK.pos[2])
 const KEY_TRAY = new THREE.Vector3(DOCK.pos[0] + 0.02, DOCK.pos[1] + 0.012, DOCK.pos[2] - 0.55)
 const KEY_SLOT = new THREE.Vector3(DOCK.pos[0] + 0.1, DOCK.pos[1] + 0.09, DOCK.pos[2])
-const Q_ID = new THREE.Quaternion()
 const Q_REST = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.1)) // leaning back on the post
 const Q_LIFT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.55)) // tipped towards the player as it is taken
 const Q_FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)) // key lying face up on the tray
 const Q_UP = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)) // standing in the slot, face to the room
-const SKIN = new THREE.MeshStandardMaterial({ color: '#d7a98c', roughness: 0.7 })
 const SLEEVE = new THREE.MeshStandardMaterial({ color: '#8f2f2c', roughness: 0.8 })
 
 function DockUnit({ lit, status }) {
@@ -355,6 +358,79 @@ function DockUnit({ lit, status }) {
   )
 }
 
+// Rocketbox hand coordinates: +X along the fingers, +Y into the palm,
+// +Z toward the index finger. The hand skeleton uses centimetres.
+const PALM = new THREE.Vector3(0.073, 0.0395, -0.01)
+const shaft = new THREE.Vector3(0.18, 0.04, 1).normalize()
+const across = new THREE.Vector3(-1, 0, 0).addScaledVector(shaft, shaft.x).normalize()
+const SOCKET_Q = new THREE.Quaternion().setFromRotationMatrix(
+  new THREE.Matrix4().makeBasis(across, shaft, new THREE.Vector3().crossVectors(across, shaft)),
+)
+const HAND_Q = SOCKET_Q.clone().invert()
+// Roll the first-person wrist around the handle so its knuckles face the camera.
+const DOCK_HAND_Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -1.05).multiply(HAND_Q)
+const CURL = [
+  [new THREE.Euler(-1.57, -1.26, 1.02, 'ZYX'), 1.14, 0.75],
+  [0.80, 1.17, 0.91], [0.84, 1.24, 1.04], [0.90, 1.19, 0.95], [0.84, 1.07, 0.90],
+]
+
+function palmGrip(hand) {
+  const socket = new THREE.Object3D()
+  socket.name = 'NightWandGrip'
+  socket.position.copy(PALM).multiplyScalar(100)
+  socket.quaternion.copy(SOCKET_Q)
+  hand.add(socket)
+  const joints = []
+  CURL.forEach((angles, i) => angles.forEach((angle, j) => {
+    const bone = hand.getObjectByName(`Bip01_R_Finger${i}${j || ''}`)
+    if (!bone) return
+    const closed = new THREE.Quaternion().setFromEuler(typeof angle === 'number' ? new THREE.Euler(0, 0, angle) : angle)
+    joints.push({ bone, open: bone.quaternion.clone(), closed })
+  }))
+  return { socket, joints }
+}
+
+function curlGrip(grip, amount) {
+  for (const { bone, open, closed } of grip.joints) bone.quaternion.slerpQuaternions(open, closed, amount)
+}
+
+// The dock is outside the reach of the mirror avatar. Use the same articulated
+// right hand for the first-person insert, keeping only its skin and wrist.
+function dockGrip(root, mount) {
+  const copy = cloneSkinned(root)
+  const hand = copy.getObjectByName('Bip01_R_Hand')
+  copy.updateMatrixWorld(true)
+  const frame = new THREE.Group()
+  frame.matrixAutoUpdate = false
+  frame.matrix.makeScale(0.01, 0.01, 0.01).multiply(hand.matrixWorld.clone().invert())
+  frame.add(copy)
+  mount.add(frame)
+  copy.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) { if (mesh.isMesh) mesh.visible = false; return }
+    const { index, attributes } = mesh.geometry
+    const keep = mesh.skeleton.bones.map(b => /^Bip01_R_(Hand|Finger)/.test(b.name))
+    const indices = []
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
+      if (keep[attributes.skinIndex.getX(a)] || keep[attributes.skinIndex.getX(b)] || keep[attributes.skinIndex.getX(c)]) indices.push(a, b, c)
+    }
+    mesh.visible = indices.length > 0
+    if (mesh.visible) {
+      mesh.geometry = mesh.geometry.clone()
+      mesh.geometry.setIndex(indices)
+      mesh.frustumCulled = false
+    }
+  })
+  mount.traverse(o => o.layers.set(DOCK_HAND_LAYER))
+  const grip = palmGrip(hand)
+  // Open the thumb away from the shaft before closing around the far side.
+  grip.joints[0].open.setFromEuler(new THREE.Euler(-1.57, -1.15, 1.9, 'ZYX'))
+  grip.joints[1].open.identity()
+  grip.joints[2].open.identity()
+  grip.socket.quaternion.copy(DOCK_HAND_Q).invert()
+  return { ...grip, frame }
+}
+
 // aim a bone at a world direction (towards its child), blended with its current (idle) pose by w
 function aimBone(b, c, want, w, v) {
   v.q0.copy(b.quaternion)
@@ -373,10 +449,12 @@ function aimBone(b, c, want, w, v) {
 function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, onZone, onStatus }) {
   const { camera, gl } = useThree()
   const wand = useRef()
+  const dockMount = useRef()
   const tip = useRef()
   const tipMat = useRef()
   const key = useRef()
   const handG = useRef()
+  const sleeve = useRef()
   const spotsG = useRef()
   const spotEls = useRef([])
   const ledMat = useRef()
@@ -398,12 +476,34 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
     a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), s: new THREE.Vector3(), e: new THREE.Vector3(), g: new THREE.Vector3(),
     qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), m: new THREE.Matrix4(), left: new THREE.Vector3(), dw: new THREE.Vector3(), ax: new THREE.Vector3(),
   }), [])
-  const pos = useMemo(() => new THREE.Vector3().copy(DOCK_TOP), [])
-  const quat = useMemo(() => new THREE.Quaternion().copy(Q_REST), [])
+  const palmTarget = useMemo(() => new THREE.Vector3(), [])
+  const wristQ = useMemo(() => new THREE.Quaternion(), [])
   const kpos = useMemo(() => new THREE.Vector3().copy(KEY_TRAY), [])
   const kquat = useMemo(() => new THREE.Quaternion().copy(Q_FLAT), [])
   const keyLabel = season === 'S07' ? 'S07' : 'S06'
   const arcGeo = useMemo(() => new THREE.RingGeometry(0.038, 0.045, 32, 1, 0, 0.001), [])
+
+  useLayoutEffect(() => {
+    if (!s6) return
+    const state = st.current
+    const wasEnabled = camera.layers.isEnabled(DOCK_HAND_LAYER)
+    camera.layers.enable(DOCK_HAND_LAYER)
+    const mount = dockMount.current, device = wand.current
+    return () => {
+      if (!wasEnabled) camera.layers.disable(DOCK_HAND_LAYER)
+      // Restore React's original parent before the rig is unmounted.
+      if (device.parent !== mount) mount.add(device)
+      state.arm?.grip.socket.removeFromParent()
+      state.insert?.frame.traverse(o => {
+        if (o.isSkinnedMesh) {
+          if (o.visible) o.geometry.dispose()
+          o.skeleton.dispose()
+        }
+      })
+      state.insert?.frame.removeFromParent()
+      state.arm = state.insert = null
+    }
+  }, [camera, s6])
 
   // mouse: where the pointer is, and whether the wand is pressed to the skin
   useEffect(() => {
@@ -494,95 +594,110 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
     s.active = phase === 'wand' && S.zone < ZN ? S.zone : -1
     if (import.meta.env.DEV) window.__forma = { ...window.__forma, camera, wand: { fc: T.fc, right: T.right, mirrorX: MIRROR_X, zone: S.zone, prog: S.prog, spots: WAND_ZONES } } // dev only: for timing runs
 
-    // ---- wand pose ----
-    const wantPos = T.want
-    let wantQ = Q_REST
-    let rate = 12
-    let armW = 0
-    wantPos.copy(DOCK_TOP)
-    // while she holds it: tip on her face plane (pressed) or hovering off it, handle coming up from low right
-    T.tipDir.copy(T.fwd).multiplyScalar(-0.55).addScaledVector(T.right, -0.55).addScaledVector(T.up, 0.45).normalize()
-    T.wq.setFromUnitVectors(T.up, T.tipDir)
-    const tipAt = (u, v, stand) => {
-      T.a.copy(T.fc).addScaledVector(T.right, u).addScaledVector(T.up, v).addScaledVector(T.fwd, stand)
-      return wantPos.copy(T.a).addScaledVector(T.tipDir, -TIPLEN)
-    }
-    let handHidden = true
-    if (phase === 'pickup') {
-      const p = smooth(t / APT_TIMES.pickup)
-      wantPos.copy(DOCK_TOP).y += 0.34 * p
-      wantQ = T.wq.slerpQuaternions(Q_REST, Q_LIFT, p)
-      rate = 8
-      handHidden = false
-    } else if (phase === 'wand') {
-      tipAt(S.tu, S.tv, 0.17 - 0.115 * S.press)
-      wantQ = T.wq
-      rate = t < 1.5 ? 2.4 : 16
-      armW = smooth((t - 0.9) / 1.0)
-    } else if (phase === 'return') {
-      tipAt(0.02, -0.3, 0.26)
-      wantQ = T.wq
-      rate = 4
-      armW = 1
-    } else if (phase === 'docking') {
-      wantPos.copy(DOCK_TOP)
-      if (t < quick(0.9)) wantPos.y += 0.34 * smooth(t / quick(0.9))
-      wantQ = t < quick(0.9) ? Q_LIFT : Q_REST
-      rate = 3.2 * TEMPO
-      armW = 1 - smooth(t / quick(0.6))
-      handHidden = t < quick(0.7) || t > APT_TIMES.dock
-    }
-    const kw = 1 - Math.exp(-dt * rate)
-    pos.lerp(wantPos, kw)
-    quat.slerp(wantQ, kw)
-    if (wand.current) { wand.current.position.copy(pos); wand.current.quaternion.copy(quat) }
-    const axis = T.ax.set(0, 1, 0).applyQuaternion(quat)
-    if (tip.current) tip.current.position.copy(T.a.copy(axis).multiplyScalar(TIPLEN).add(pos))
-    if (tipMat.current) tipMat.current.opacity = working ? 0.7 + 0.3 * Math.sin(e * 14) : phase === 'wand' ? 0.1 : 0
-
-    // ---- her right arm: a two-link solve from the shoulder to the grip on the handle (after the idle clip has played) ----
+    // Solve the wrist from the desired contact point. The actual wand pose
+    // always comes back from the socket, including at the arm's reach limit.
     const root = customer.current
-    if (root && !S.arm) {
-      const bn = (n) => root.getObjectByName(n)
-      const u = bn('Bip01_R_UpperArm'), f = bn('Bip01_R_Forearm'), h = bn('Bip01_R_Hand')
+    const lifting = phase === 'pickup', docking = phase === 'docking'
+    const using = phase === 'wand' || phase === 'return'
+    if (root && s6 && !S.arm && (using || lifting || docking)) {
+      const u = root.getObjectByName('Bip01_R_UpperArm')
+      const f = root.getObjectByName('Bip01_R_Forearm')
+      const h = root.getObjectByName('Bip01_R_Hand')
       if (u && f && h) {
-        u.updateWorldMatrix(true, true)
         u.getWorldPosition(T.a); f.getWorldPosition(T.b); h.getWorldPosition(T.c)
-        S.arm = { u, f, h, L1: T.a.distanceTo(T.b), L2: T.b.distanceTo(T.c) }
+        S.insert = dockGrip(root, handG.current)
+        S.arm = { u, f, h, L1: T.a.distanceTo(T.b), L2: T.b.distanceTo(T.c), grip: palmGrip(h) }
       }
     }
-    if (S.arm && armW > 0.001) {
-      const { u, f, h, L1, L2 } = S.arm
-      u.updateWorldMatrix(true, true)
+    if (lifting) S.fromDock = true
+    const transfer = phase === 'wand' && S.fromDock ? smooth((t - 0.22) / 0.64)
+      : docking ? 1 - smooth((t - 0.44) / (APT_TIMES.dock * 0.57 - 0.44)) : using ? 1 : 0
+    const armW = smooth(transfer / 0.8)
+    if (S.arm && armW > 0) {
+      const { u, f, h, L1, L2, grip } = S.arm
+      const returning = phase !== 'wand'
+      T.tipDir.copy(T.fwd).multiplyScalar(-0.55).addScaledVector(T.right, -0.55).addScaledVector(T.up, 0.45).normalize()
+      T.wq.setFromUnitVectors(T.up, T.tipDir)
+      T.want.copy(T.fc).addScaledVector(T.right, returning ? 0.02 : S.tu)
+        .addScaledVector(T.up, returning ? -0.3 : S.tv)
+        .addScaledVector(T.fwd, returning ? 0.26 : 0.17 - 0.115 * S.press)
+        .addScaledVector(T.tipDir, GRIP - TIPLEN)
+      if (!S.targetSet) { palmTarget.copy(T.want); S.targetSet = true }
+      palmTarget.lerp(T.want, 1 - Math.exp(-dt * (returning ? 5 : 28)))
+      wristQ.copy(T.wq).multiply(HAND_Q)
+      T.g.copy(PALM).applyQuaternion(wristQ).negate().add(palmTarget)
       u.getWorldPosition(T.s)
-      T.g.copy(axis).multiplyScalar(GRIP).add(pos) // grip on the handle
       T.c.copy(T.g).sub(T.s)
-      const wrist = T.c.clone().normalize().multiplyScalar(-0.07).add(T.g) // the wrist sits a hand's width back from the grip
-      T.c.copy(wrist).sub(T.s)
-      const dist = Math.min(Math.max(T.c.length(), Math.abs(L1 - L2) + 0.02), L1 + L2 - 0.005)
+      const dist = THREE.MathUtils.clamp(T.c.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005)
       T.c.normalize()
       const a = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist)
       const hh = Math.sqrt(Math.max(L1 * L1 - a * a, 0))
-      T.a.set(0, -1, 0).addScaledVector(T.right, -0.7).addScaledVector(T.fwd, -0.3) // pole: the right elbow drops out (away from the body) and back
+      T.a.set(0, -1, 0).addScaledVector(T.right, -0.7).addScaledVector(T.fwd, -0.3)
       T.a.addScaledVector(T.c, -T.a.dot(T.c)).normalize()
       T.e.copy(T.s).addScaledVector(T.c, a).addScaledVector(T.a, hh)
-      const w = Math.min(1, armW)
-      aimBone(u, f, T.dw.copy(T.e).sub(T.s).normalize(), w, T)
+      aimBone(u, f, T.dw.copy(T.e).sub(T.s).normalize(), armW, T)
       f.getWorldPosition(T.e)
-      T.dw.copy(T.s).addScaledVector(T.c, dist).sub(T.e).normalize()
-      aimBone(f, h, T.dw, w, T)
-    }
+      aimBone(f, h, T.dw.copy(T.s).addScaledVector(T.c, dist).sub(T.e).normalize(), armW, T)
+      f.getWorldQuaternion(T.qa)
+      h.quaternion.slerp(T.qa.invert().multiply(wristQ), armW)
+      curlGrip(grip, armW)
+    } else if (S.arm) curlGrip(S.arm.grip, 0)
 
-    // the first-person hand that lifts the wand from the dock (and puts it back): a sleeve, a fist round the handle
-    if (handG.current) {
-      handG.current.visible = !handHidden
-      if (!handHidden) {
-        T.g.copy(axis).multiplyScalar(GRIP).add(pos)
-        handG.current.position.copy(T.g)
-        T.a.copy(camera.position).sub(T.g); T.a.y -= 0.35; T.a.normalize()
-        handG.current.quaternion.setFromUnitVectors(T.up, T.a)
+    const dockHand = handG.current
+    const p = lifting ? t / APT_TIMES.pickup : docking ? (1 - t / APT_TIMES.dock) / 0.43 : 1
+    const insert = S.arm && transfer < 1 && (lifting || docking || using) && p > 0
+    dockHand.visible = !!insert
+    let grip = S.arm && transfer === 1 ? S.arm.grip : null
+    if (insert) {
+      const reach = smooth(p / 0.32)
+      const close = smooth((p - 0.30) / 0.25)
+      const lift = smooth((p - 0.55) / 0.45)
+      curlGrip(S.insert, close)
+      T.wq.slerpQuaternions(Q_REST, Q_LIFT, lift)
+      T.g.copy(DOCK_TOP).addScaledVector(T.ax.copy(T.up).applyQuaternion(T.wq), GRIP)
+      T.g.x += 0.19 * lift
+      T.g.y += 0.20 * lift
+      if (transfer > 0) {
+        S.arm.grip.socket.getWorldPosition(T.a)
+        S.arm.grip.socket.getWorldQuaternion(T.qa)
+        T.g.lerp(T.a, transfer)
+        // Lower the hand through the camera turn, clear of the mirror and console.
+        const arc = 4 * transfer * (1 - transfer)
+        T.g.x += 0.34 * arc
+        T.g.y -= 0.48 * arc
+        T.wq.slerp(T.qa, transfer)
       }
+      // Match both wrist frames before handing over between cameras.
+      T.q.copy(DOCK_HAND_Q).slerp(HAND_Q, transfer)
+      S.insert.socket.quaternion.copy(T.q).invert()
+      dockHand.quaternion.copy(T.wq).multiply(T.q)
+      dockHand.position.copy(T.g).sub(T.a.copy(PALM).applyQuaternion(dockHand.quaternion))
+      dockHand.position.addScaledVector(T.a.set(0.86, -0.08, -0.38), 1 - reach)
+      // Extend the cuff out of frame toward the viewer throughout the camera glide.
+      T.a.set(0.59, -0.68, -0.22).applyQuaternion(camera.quaternion).add(camera.position)
+      dockHand.worldToLocal(T.a)
+      sleeve.current.position.copy(T.a).multiplyScalar(0.5)
+      sleeve.current.scale.y = T.a.length()
+      sleeve.current.quaternion.setFromUnitVectors(T.up, T.a.normalize())
+      if (reach === 1) grip = S.insert
     }
+    const device = wand.current
+    const parent = grip ? grip.socket : dockMount.current
+    if (device.parent !== parent) {
+      parent.add(device)
+      device.traverse(o => o.layers.set(grip && grip === S.insert ? DOCK_HAND_LAYER : 0))
+    }
+    if (grip) {
+      device.position.set(0, -GRIP * 100, 0)
+      device.quaternion.identity()
+      device.scale.setScalar(WAND_S * 100)
+    } else {
+      device.position.copy(DOCK_TOP)
+      device.quaternion.copy(Q_REST)
+      device.scale.setScalar(WAND_S)
+    }
+    device.localToWorld(tip.current.position.set(0, TIPLEN / WAND_S, 0))
+    tipMat.current.opacity = working ? 0.7 + 0.3 * Math.sin(e * 14) : phase === 'wand' ? 0.1 : 0
 
     // ---- the zones on her face (reflected in the mirror) ----
     if (spotsG.current) {
@@ -664,22 +779,22 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
 
   return (
     <group>
-      <group ref={wand} scale={WAND_S}>
-        <GuidedApplicator />
-        {/* LED ring round the handle */}
-        <mesh position={[0, 0.56, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.066, 0.011, 10, 36]} />
-          <meshStandardMaterial ref={ledMat} color="#2a2420" emissive="#f4dca4" emissiveIntensity={0.3} toneMapped={false} />
-        </mesh>
+      <group ref={dockMount}>
+        <group ref={wand} scale={WAND_S}>
+          <GuidedApplicator />
+          {/* LED ring round the handle */}
+          <mesh position={[0, 0.56, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.066, 0.011, 10, 36]} />
+            <meshStandardMaterial ref={ledMat} color="#2a2420" emissive="#f4dca4" emissiveIntensity={0.3} toneMapped={false} />
+          </mesh>
+        </group>
       </group>
       <sprite ref={tip} scale={[0.22, 0.22, 1]} renderOrder={4}>
         <spriteMaterial ref={tipMat} map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </sprite>
       {/* a hand and sleeve (first person) while the wand is lifted from / returned to the dock */}
       <group ref={handG} visible={false}>
-        <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={SKIN}><capsuleGeometry args={[0.03, 0.05, 6, 12]} /></mesh>
-        <mesh position={[0.012, 0.004, 0.032]} rotation={[0.3, 0, 0.5]} material={SKIN}><capsuleGeometry args={[0.012, 0.03, 4, 8]} /></mesh>
-        <mesh position={[0, -0.3, 0]} material={SLEEVE}><capsuleGeometry args={[0.04, 0.5, 6, 14]} /></mesh>
+        <mesh ref={sleeve} material={SLEEVE}><cylinderGeometry args={[0.058, 0.032, 1, 32]} /></mesh>
       </group>
       {/* the glowing zones (in front of her face, so the mirror shows them on her reflection) */}
       <group ref={spotsG} visible={false}>

@@ -48,7 +48,7 @@ function Takeover() {
   return <CameraRig shot={{ pos: [MIRROR_AT[0], 1.75, MIRROR_AT[1] + 4.6], target: [MIRROR_AT[0], 1.8, MIRROR_AT[1]], duration: 2.2 }} initial={init} fov={48} parallax={0.4} />
 }
 // after the result the walker is released in front of the mirror, facing the clinic door
-const AFTER_MIRROR = { pos: [3, 1.65, 2], look: [5, 2, -16] } // past the mirrors, towards the clinic door
+const AFTER_MIRROR = { via: [2.5, 1.65, 10], pos: [3, 1.65, 2], look: [5, 2, -16] } // past the mirrors, towards the clinic door
 
 // Scenes 01, 02 and 08: the same city at night, walked on foot. variant: 'platform' | 'mirror' | 'drift'.
 // Scene 01 opens with a cinematic glide, then hands control to WASD. Drift is the cooler,

@@ -16,7 +16,7 @@ import { FACE_PRESETS } from '../avatars/facePresets.js'
 import { FaceStudio, PortraitRow } from '../avatars/FaceStudio.jsx'
 import { faceMapBaseTexture, faceMapZoneTexture, FACE_MAP, glowTexture } from './canvasTextures.js'
 import { AMPOULE, ATELIER_MIRROR, CASE, CHAMBER, TRYON, CHAIR_POS, PROCEDURE, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
-import { glowMaterial, hdr, Sconce, washMaterial } from './finish.jsx'
+import { boardShadow, glowMaterial, hdr, Sconce, washMaterial } from './finish.jsx'
 import { surface } from './surfaces.js'
 import { Plinth, Prop, Shadow } from './dressing.jsx'
 import { quick } from '../state/tempo.js'
@@ -33,10 +33,10 @@ const ENT_W = 4 // entrance corridor width
 const GOLD = '#f6e4b8'
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 
-const T = ({ children, size = 0.1, color = GOLD, anchorX = 'center', anchorY = 'middle', ...props }) => (
-  <Text font={fontUrl} fontSize={size} anchorX={anchorX} anchorY={anchorY} letterSpacing={0.08} lineHeight={1.2} textAlign="center" {...props}>
+const T = ({ children, size = 0.1, board = false, color = GOLD, anchorX = 'center', anchorY = 'middle', ...props }) => (
+  <Text {...(board ? boardShadow : {})} font={fontUrl} fontSize={size} anchorX={anchorX} anchorY={anchorY} letterSpacing={0.08} lineHeight={1.2} textAlign="center" {...props}>
     {children}
-    <meshBasicMaterial color={color} toneMapped={false} />
+    <meshBasicMaterial color={board ? '#f6f2ea' : color} toneMapped={false} />
   </Text>
 )
 
@@ -146,18 +146,31 @@ function EntranceDoor() {
 
 // ---------- furniture ----------
 
+// Supports are in the seated pelvis frame. Leave space for the hair
+// behind the neck and keep the cushion fixed when she turns her head.
+function ChairBack({ reclined = false }) {
+  return (
+    <group position={[0, reclined ? 0.6 : 0.506, 0]} rotation={[reclined ? -RECLINE : 0, 0, 0]}>
+      <RoundedBox args={[0.48, 0.92, 0.09]} radius={0.04} position={[0, 0.34, -0.345]} material={mats.porcelain} />
+      <RoundedBox args={[0.45, 0.49, 0.15]} radius={0.055} position={[0, 0.14, -0.2362]} material={mats.ivory} />
+      <RoundedBox args={[0.4, 0.21, 0.08]} radius={0.039} position={[0, 0.20, -0.175]} material={mats.ivory} />
+      <RoundedBox args={[0.32, 0.26, 0.06]} radius={0.028} position={[0, 0.62, -0.28]} material={mats.ivory} />
+    </group>
+  )
+}
+
 function ScanChair(props) {
   return (
     <group {...props}>
       <mesh position={[0, 0.03, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.45, 0.5, 0.06, 40]} /></mesh>
       <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.47, 0.012, 8, 64]} /></mesh>
       <mesh position={[0, 0.25, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.06, 0.08, 0.4, 16]} /></mesh>
-      <RoundedBox args={[0.66, 0.12, 0.62]} radius={0.05} smoothness={4} position={[0, 0.34, 0.08]} material={mats.porcelain} />
-      <RoundedBox args={[0.58, 0.64, 0.1]} radius={0.04} smoothness={4} position={[0, 0.72, -0.24]} rotation={[-0.12, 0, 0]} material={mats.porcelain} />
+      <RoundedBox args={[0.66, 0.12, 0.52]} radius={0.05} smoothness={4} position={[0, 0.34, 0.025]} material={mats.porcelain} />
+      <ChairBack />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <RoundedBox args={[0.08, 0.05, 0.5]} radius={0.02} smoothness={3} position={[s * 0.33, 0.62, 0.08]} material={mats.porcelain} />
-          <mesh position={[s * 0.33, 0.48, -0.1]} material={mats.chrome}><bevelCylinderGeometry args={[0.014, 0.014, 0.25, 8]} /></mesh>
+          <RoundedBox args={[0.13, 0.05, 0.56]} radius={0.02} smoothness={3} position={[s * 0.30, 0.6765, 0.15]} rotation={[0.03, 0, 0]} material={mats.porcelain} />
+          <mesh position={[s * 0.30, 0.515, -0.075]} material={mats.chrome}><bevelCylinderGeometry args={[0.014, 0.014, 0.284, 8]} /></mesh>
         </group>
       ))}
     </group>
@@ -190,10 +203,10 @@ function Showpiece({ y = 0, children, ...props }) {
 }
 
 // dark smoked-glass hologram panel with a champagne edge
-function HoloPane({ position, rotY = 0, w, h, children }) {
+function HoloPane({ position, scale = 1, rotY = 0, w, h, children }) {
   return (
-    <group position={position} rotation={[0, rotY, 0]}>
-      <mesh><planeGeometry args={[w, h]} /><meshBasicMaterial color="#1b1714" transparent opacity={0.68} depthWrite={false} /></mesh>
+    <group position={position} scale={scale} rotation={[0, rotY, 0]}>
+      <mesh><planeGeometry args={[w, h]} /><meshBasicMaterial color="#171411" transparent opacity={0.76} depthWrite={false} /></mesh>
       {[[0, h / 2, w, 0.02], [0, -h / 2, w, 0.02], [-w / 2, 0, 0.02, h], [w / 2, 0, 0.02, h]].map(([x, y, ww, hh], i) => (
         <mesh key={i} position={[x, y, 0.005]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
       ))}
@@ -225,11 +238,11 @@ function ScanPanel({ phase, progress }) {
     }
   })
   return (
-    <HoloPane position={[1.0, 1.55, -0.1]} rotY={-0.35} w={1.2} h={1.8}>
-      <T position={[0, 0.76, 0.01]} size={0.075}>{COPY.scan.panel}</T>
+    <HoloPane position={[1.13, 1.39, -0.5]} scale={0.78} rotY={-0.18} w={1.2} h={1.8}>
+      <T board position={[0, 0.76, 0.01]} size={0.075}>{COPY.scan.panel}</T>
       {COPY.scan.checks.map((c, i) => (
         <group key={c} ref={(el) => { rows.current[i] = el }} position={[0, 0.46 - i * 0.2, 0.01]} visible={false}>
-          <T position={[-0.45, 0, 0]} size={0.065} anchorX="left">{c}</T>
+          <T board position={[-0.45, 0, 0]} size={0.065} anchorX="left">{c}</T>
           <mesh position={[0.46, 0, 0]}><ringGeometry args={[0.035, 0.045, 24]} /><meshBasicMaterial color="#f6e4b8" toneMapped={false} /></mesh>
           <mesh position={[0.46, 0, 0.002]} visible={false}><circleGeometry args={[0.03, 20]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
         </group>
@@ -237,11 +250,11 @@ function ScanPanel({ phase, progress }) {
       <mesh position={[0, -0.28, 0.01]}><planeGeometry args={[1.0, 0.006]} /><meshBasicMaterial color="#f6e4b8" transparent opacity={0.5} toneMapped={false} /></mesh>
       {[COPY.scan.complete, COPY.scan.registered].map((l, i) => (
         <group key={l} ref={(el) => { lines.current[i] = el }} visible={false}>
-          <T position={[0, -0.42 - i * 0.2, 0.01]} size={0.06} maxWidth={1.05}>{l}</T>
+          <T board position={[0, -0.42 - i * 0.2, 0.01]} size={0.06} maxWidth={1.05}>{l}</T>
         </group>
       ))}
       <group ref={(el) => { lines.current[2] = el }} visible={false}>
-        <T position={[0, -0.76, 0.01]} size={0.075} color="#fff2d0" maxWidth={1.1}>{COPY.scan.score}</T>
+        <T board position={[0, -0.76, 0.01]} size={0.075} maxWidth={1.1}>{COPY.scan.score}</T>
       </group>
     </HoloPane>
   )
@@ -253,11 +266,13 @@ function HeadAnchor({ target, offset = [0, 0.08, 0.02], children }) {
   const v = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
     const head = target.current?.getObjectByName('Bip01_Head')
-    if (!head || !ref.current) return
+    if (!ref.current) return
+    ref.current.visible = !!head
+    if (!head) return
     head.getWorldPosition(v)
     ref.current.position.set(v.x + offset[0], v.y + offset[1], v.z + offset[2])
   })
-  return <group ref={ref}>{children}</group>
+  return <group ref={ref} visible={false}>{children}</group>
 }
 
 function ScanSuite({ scanPhase, scanProgress, boost, onScanDone }) {
@@ -266,20 +281,21 @@ function ScanSuite({ scanPhase, scanProgress, boost, onScanDone }) {
     <group>
       <ScanChair position={CHAIR_POS} />
       <Suspense fallback={null}>
-        {/* the customer: seated, eyes closed; natural skin turns to porcelain during the scan */}
-        <Avatar ref={customer} model="hero_female" pose="seated" expression="closed" skin={scanPhase === 'idle' ? 'natural' : 'porcelain'} position={CHAIR_POS} />
+        {/* the seated customer closes her eyes during the scan */}
+        <Avatar ref={customer} model="hero_female" pose="seated" expression={scanPhase === 'scanning' ? 'closed' : 'neutral'} skin={scanPhase === 'idle' ? 'natural' : 'porcelain'} position={CHAIR_POS} />
         {/* a technician looking on */}
         <Avatar model="hero_male" clip="talk" position={[-2.3, 0, 1.2]} rotation={[0, 0.55, 0]} />
       </Suspense>
       <HeadAnchor target={customer}>
-        <ScanRing radius={0.26} speed={0.45} boost={boost} />
-        <ScanFX position={[0, 0, 0.02]} scale={0.2} phase={scanPhase} stage={1} boost={boost} progress={scanProgress} onComplete={onScanDone} />
+        {/* The seated mesh extends 18.3 cm forward of the head bone, including the body. */}
+        <ScanRing position={[0, 0.02, 0.23]} radius={0.19} boost={boost} />
+        <ScanFX position={[0, 0.02, 0.14]} scale={0.2} phase={scanPhase} boost={boost} progress={scanProgress} onComplete={onScanDone} />
       </HeadAnchor>
       <ScanPanel phase={scanPhase} progress={scanProgress} />
 
       {/* back wall logo: floats in front of the curve so it never clips */}
-      <T position={[0, 3.4, -R + 0.5]} size={0.8} letterSpacing={0.5}>FORMA</T>
-      <T position={[0, 2.75, -R + 0.5]} size={0.16} letterSpacing={0.35} color="#f0dcae">{COPY.city.pavilion[1]}</T>
+      <T position={[-1.15, 3.75, -R + 0.95]} rotation={[0, 0.2, 0]} size={0.58} letterSpacing={0.5}>FORMA</T>
+      <T position={[-1.15, 3.23, -R + 0.95]} rotation={[0, 0.2, 0]} size={0.14} letterSpacing={0.35} color="#f0dcae">{COPY.city.pavilion[1]}</T>
       <GlassArc position={[0, 0, 0]} radius={3.9} start={Math.PI * 0.62} length={0.9} />
       <GlassArc position={[0, 0, 0]} radius={3.9} start={Math.PI * 1.48} length={0.9} />
     </group>
@@ -318,12 +334,12 @@ function ScreenAvatars({ phase, selectedFace }) {
       </Suspense>
       {!compare && (
         <>
-          <T position={[-2.35, 3.3, 0.02]} size={0.09}>{COPY.design.original}</T>
-          <T position={[-2.35, 3.08, 0.02]} size={0.12} color="#fff2d0">{String(SCORES.baseline)}</T>
+          <T board position={[-2.35, 3.3, 0.02]} size={0.09}>{COPY.design.original}</T>
+          <T board position={[-2.35, 3.08, 0.02]} size={0.12}>{String(SCORES.baseline)}</T>
           {opts.map((o, i) => (
             <group key={o.id} position={[-0.8 + i * 1.55, 0, 0.02]}>
-              <T position={[0, 3.3, 0]} size={0.075} color={selectedFace === o.id ? '#fff2d0' : GOLD}>{labels[i]}</T>
-              <T position={[0, 3.08, 0]} size={0.12} color="#fff2d0">{String(o.score)}</T>
+              <T board position={[0, 3.3, 0]} size={0.075} outlineOpacity={selectedFace === o.id ? 0.7 : 0.48}>{labels[i]}</T>
+              <T board position={[0, 3.08, 0]} size={0.12}>{String(o.score)}</T>
               {selectedFace === o.id && <mesh position={[0, 2.93, 0]}><planeGeometry args={[1.2, 0.02]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>}
             </group>
           ))}
@@ -331,10 +347,10 @@ function ScreenAvatars({ phase, selectedFace }) {
       )}
       {compare && (
         <>
-          <T position={[-1.6, 3.3, 0.02]} size={0.11}>{COPY.design.original}</T>
-          <T position={[-1.6, 3.05, 0.02]} size={0.15} color="#fff2d0">{String(SCORES.baseline)}</T>
-          <T position={[1.6, 3.3, 0.02]} size={0.11}>{COPY.design.target}</T>
-          <T position={[1.6, 3.05, 0.02]} size={0.15} color="#fff2d0">{String(target?.score ?? '')}</T>
+          <T board position={[-1.6, 3.3, 0.02]} size={0.11}>{COPY.design.original}</T>
+          <T board position={[-1.6, 3.05, 0.02]} size={0.15}>{String(SCORES.baseline)}</T>
+          <T board position={[1.6, 3.3, 0.02]} size={0.11}>{COPY.design.target}</T>
+          <T board position={[1.6, 3.05, 0.02]} size={0.15}>{String(target?.score ?? '')}</T>
           <mesh position={[0, 1.9, 0.02]}><planeGeometry args={[0.012, 2.4]} /><meshBasicMaterial color="#f6e4b8" transparent opacity={0.6} toneMapped={false} /></mesh>
         </>
       )}
@@ -346,7 +362,7 @@ function DesignScreen({ phase, selectedFace }) {
   return (
     <group position={DESIGN_SCREEN.pos} rotation={[0, DESIGN_SCREEN.rotY, 0]}>
       <HoloPane position={[0, 1.9, 0]} w={6.6} h={3.4}>
-        <T position={[0, 1.45, 0.01]} size={0.1} letterSpacing={0.3}>{COPY.design.interface}</T>
+        <T board position={[0, 1.45, 0.01]} size={0.1} letterSpacing={0.3}>{COPY.design.interface}</T>
       </HoloPane>
       <mesh position={[0, 0.1, 0]} material={mats.porcelain}><bevelBoxGeometry args={[6.8, 0.2, 0.5]} /></mesh>
       <ScreenAvatars phase={phase} selectedFace={selectedFace} />
@@ -577,7 +593,7 @@ function Atelier({ phase, selectedFace, onPrinted }) {
       <Machine position={[ROOMS.atelier.x - 4.9, 0, 3.2]} rotY={2.4} />
       {/* ambient transparent screens with trend profiles */}
       <HoloPane position={[ROOMS.atelier.x + 5.4, 1.9, -1.5]} rotY={-1.35} w={2.4} h={1.8}>
-        <T position={[0, 0.7, 0.01]} size={0.07}>{COPY.mirror.trends}</T>
+        <T board position={[0, 0.7, 0.01]} size={0.07}>{COPY.mirror.trends}</T>
         <PortraitRow keys={['f:refined:optimised', 'm:elevated:optimised', 'f:signature:optimised']} w={2.2} h={1.1} position={[0, -0.05, 0.01]} />
       </HoloPane>
       <GlassArc position={[ROOMS.atelier.x, 0, 0]} radius={4.9} start={Math.PI * 0.05} length={0.7} />
@@ -612,14 +628,14 @@ function ProcedureChair() {
       <mesh position={[0, 0.03, 0.05]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.575, 0.012, 8, 64]} /></mesh>
       <mesh position={[0, 0.27, -0.05]} material={mats.chrome}><bevelCylinderGeometry args={[0.07, 0.1, 0.5, 20]} /></mesh>
       {/* seat, back (tipped to RECLINE), head rest and leg rest */}
-      <RoundedBox args={[0.66, 0.1, 0.55]} radius={0.045} smoothness={4} position={[0, 0.5, 0.08]} material={mats.porcelain} />
-      <group position={[0, 0.786, -0.474]} rotation={[-RECLINE, 0, 0]}>
-        <RoundedBox args={[0.66, 1.0, 0.1]} radius={0.045} smoothness={4} material={mats.porcelain} />
-        <RoundedBox args={[0.3, 0.2, 0.12]} radius={0.06} smoothness={4} position={[0, 0.5, 0.07]} material={mats.ivory} />
-      </group>
-      <RoundedBox args={[0.5, 0.09, 0.9]} radius={0.04} smoothness={4} position={[0, 0.45, 0.62]} rotation={[0.06, 0, 0]} material={mats.porcelain} />
+      <RoundedBox args={[0.66, 0.1, 0.55]} radius={0.045} smoothness={4} position={[0, 0.4156, 0.08]} material={mats.porcelain} />
+      <ChairBack reclined />
+      <RoundedBox args={[0.5, 0.09, 0.84]} radius={0.04} smoothness={4} position={[0, 0.433, 0.62]} rotation={[0.14, 0, 0]} material={mats.porcelain} />
       {[-1, 1].map((sx) => (
-        <RoundedBox key={sx} args={[0.09, 0.05, 0.8]} radius={0.02} smoothness={3} position={[sx * 0.42, 0.62, 0.12]} material={mats.ivory} />
+        <group key={sx}>
+          <RoundedBox args={[0.14, 0.05, 0.64]} radius={0.02} smoothness={3} position={[sx * 0.33, 0.6014, -0.08]} rotation={[0.035, 0, 0]} material={mats.ivory} />
+          <mesh position={[sx * 0.30, 0.51, 0.03]} material={mats.chrome}><bevelCylinderGeometry args={[0.014, 0.014, 0.14, 8]} /></mesh>
+        </group>
       ))}
     </group>
   )
@@ -751,8 +767,7 @@ function ProcedureStation({ phase, face }) {
         {zones.map((z, i) => (
           <group key={z} ref={(g) => { labels.current[i] = g }} position={[0.15, ZONE_V[i][1] * MAP_SY + MAP_DV, 0.004]} visible={false}>
             <mesh position={[-0.04, 0, 0]}><planeGeometry args={[0.08, 0.0015]} /><meshBasicMaterial color="#ffe9c0" toneMapped={false} /></mesh>
-            <mesh position={[0.08, 0, -0.001]}><planeGeometry args={[0.18, 0.04]} /><meshBasicMaterial color="#1b1714" transparent opacity={0.6} depthWrite={false} toneMapped={false} /></mesh>
-            <T size={0.027} anchorX="left" position={[0.0, 0, 0]}>{z}</T>
+            <T {...boardShadow} size={0.027} anchorX="left" position={[0.0, 0, 0]}>{z}</T>
           </group>
         ))}
       </group>

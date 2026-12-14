@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import Avatar from './Avatar.jsx'
@@ -28,7 +28,11 @@ const W = 384
 const H = 480
 const store = { tex: {}, img: {}, subs: new Set() }
 const subscribe = (fn) => { store.subs.add(fn); return () => store.subs.delete(fn) }
-const publish = (key, tex) => { store.tex = { ...store.tex, [key]: tex }; store.subs.forEach((f) => f()) }
+const publish = (key, tex) => {
+  if (store.tex[key] === tex) return
+  store.tex[key] = tex
+  store.subs.forEach((f) => f(key))
+}
 export const useFace = (key) => useSyncExternalStore(subscribe, () => store.tex[key] ?? null)
 // the same portrait as an image URL, for 2D overlays (scene 07)
 export const useFaceImage = (key) => useSyncExternalStore(subscribe, () => store.img[key] ?? null)
@@ -77,18 +81,20 @@ const newTarget = (samples = 4) => new THREE.WebGLRenderTarget(W, H, { colorSpac
 
 function Studio({ set }) {
   const gl = useThree((s) => s.gl)
-  const scene = useMemo(makeScene, [])
+  const [scene] = useState(makeScene)
   const cams = useMemo(() => ({ f: makeCamera('f'), m: makeCamera('m') }), [])
   const [i, setI] = useState(() => set.findIndex(([g, p, k]) => !store.tex[faceKey(g, p, k)])) // skip what is already rendered
   const wait = useRef(0)
+  useLayoutEffect(() => { wait.current = 0 }, [i])
   const done = i < 0 || i >= set.length
   const [gender, preset, skin] = set[Math.min(Math.max(i, 0), set.length - 1)]
 
   useFrame(() => {
     if (done) return
     wait.current += 1
-    if (wait.current < 4) return // let the avatar settle on this preset (snap) before capturing
-    wait.current = 0
+    // Only capture once per committed preset, even if React is still
+    // preparing the next one when the frame loop runs again.
+    if (wait.current !== 4) return
     const rt = newTarget(4)
     const prev = gl.getRenderTarget()
     gl.setRenderTarget(rt)
@@ -97,7 +103,8 @@ function Studio({ set }) {
     gl.setRenderTarget(prev)
     store.img = { ...store.img, [faceKey(gender, preset, skin)]: toImage(gl, rt) }
     publish(faceKey(gender, preset, skin), rt.texture)
-    setI(i + 1)
+    const next = set.findIndex(([g, p, k], index) => index > i && !store.tex[faceKey(g, p, k)])
+    setI(next)
   })
 
   return createPortal(
@@ -125,9 +132,9 @@ const LIVE_KEY = 'live'
 function Live({ at, skin }) {
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
-  const scene = useMemo(makeScene, [])
+  const [scene] = useState(makeScene)
   const cam = useMemo(() => makeCamera('f'), [])
-  const rt = useMemo(newTarget, [])
+  const [rt] = useState(newTarget)
   useEffect(() => { publish(LIVE_KEY, rt.texture) }, [rt])
   const frame = useRef(0)
   useFrame(() => {
@@ -150,16 +157,32 @@ function Live({ at, skin }) {
 export function LiveFace(props) {
   return <Suspense fallback={null}><Live {...props} /></Suspense>
 }
-export const useLiveFace = () => useFace(LIVE_KEY)
+// A single portrait can appear on many city boards. Bind the finished
+// texture to their materials without scheduling a React update per copy.
+export function FaceMaterial({ face = LIVE_KEY }) {
+  const material = useRef()
+  useLayoutEffect(() => {
+    const m = material.current
+    const update = (key) => {
+      if (key !== face) return
+      const tex = store.tex[key] ?? null
+      if (!!m.map !== !!tex) m.needsUpdate = true
+      m.map = tex
+      m.color.set(tex ? '#ffffff' : '#2a231e')
+    }
+    update(face)
+    return subscribe(update)
+  }, [face])
+  return <meshBasicMaterial ref={material} toneMapped={false} />
+}
 
 // ---- placing portraits ----
 // one portrait on a plane (dark placeholder until the texture exists)
 export function Portrait({ k, w, h, position = [0, 0, 0] }) {
-  const t = useFace(k)
   return (
     <mesh position={position}>
       <planeGeometry args={[w, h]} />
-      <meshBasicMaterial key={t ? 'tex' : 'none'} map={t} color={t ? '#ffffff' : '#2a231e'} toneMapped={false} />
+      <FaceMaterial face={k} />
     </mesh>
   )
 }

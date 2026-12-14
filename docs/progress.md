@@ -381,3 +381,26 @@ Automated full run (real walking, collision, triggers and narration lengths; cho
 
 ## Working rules
 - Added "Working efficiently" to CLAUDE.md (short reports, build-only checks, no screenshots or test runs unless asked).
+
+## Clinic and transition fixes
+- 04 opens facing the three profiles. The case and post-print position are unchanged. 03 separates the scan panel and lettering and depth-tests hair. 05 shares clinic lighting and HDRI, with lighter blur and a head-aligned cushion.
+- Shared 400 ms crossfade holds the outgoing frame during loading. Eased the 02 mirror hand-back through the gap. Reviewed routing for 01→02→03→04 (including home and return)→05→06→07→08→10. Scene 09 remains debug-only.
+- Visual checks pending for hair, cushion contact and transitions. Story and narration unchanged.
+
+## Scene 03 scan
+- Fixed the hoop in front of the face and limited the light sweep to chin through crown. Corrected near-black crown shading on the seated head and inset the panel with narrow-screen framing. Checked mesh bounds and atlas samples. Visual verification pending.
+
+## Readability pass — scenes 01–10
+- Unified subtitles, HUD, guides, titles, choices, notifications, callouts and credits in Cormorant Garamond 600 at 16/21/32 px. Main dark and light CSS surfaces calculate to 10.1:1 and 11.5:1 against worst-case solid backdrops.
+- Shared 3D type and fitted backings for boards, prompts, walls, mirrors, device labels and archive displays. Broadened close-up focus for labels. No copy, narration or sequence changes. Rendered contrast and framing remain visually unverified.
+
+## Character polish
+- Matched the seated and reclined arm poses and clinic cushions to the hero mesh. Sampled static contact clearances were within 1 mm. Added warm skin shading, idle breathing and head turns, and 3–6 s blinks. Kept decay and closed-eye beats, and restricted grid lines to scanning.
+- City boards and mirrors now bind textures directly. Portrait capture advances once per preset and skips cached faces. Browser verification of the update-depth error and animated contact is pending.
+
+## In-world lettering follow-up
+- Removed per-label plates and restored the original light font, sizes, tracking and wall colours. Glass boards use ivory lettering with soft shadows and slightly darker glass. Subtitles, walking hints and notifications share rounded backings. Character changes preserved.
+
+## Scene 06 Night Wand grip
+- Attached the handle to a right-palm socket. Matched the first-person dock hand to the same finger rig, with eased closure, lift, return and release.
+- Checked pickup, mirror close-up while pressing, and put-down in Chrome. Sampled finger and palm clearance against the handle through the grip motion.

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
+import { boardShadow } from './finish.jsx'
 import * as THREE from 'three'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
 import { COPY } from '../content/copy.js'
@@ -9,7 +10,7 @@ import Crowd from '../avatars/Crowd.jsx'
 import Avatar from '../avatars/Avatar.jsx'
 import ServiceRobot from '../avatars/ServiceRobot.jsx'
 import { canvasTexture, diffLinesTexture, rng, scanGridTexture, stoneTexture, verticalGradient, windowTexture } from './canvasTextures.js'
-import { FaceStudio, LiveFace, PortraitRow, faceKey, useLiveFace } from '../avatars/FaceStudio.jsx'
+import { FaceStudio, LiveFace, PortraitRow, faceKey, FaceMaterial } from '../avatars/FaceStudio.jsx'
 import './finish.jsx'
 import { quick } from '../state/tempo.js'
 
@@ -336,10 +337,10 @@ function Screen({ position, rotation = [0, 0, 0], w, h, map, children }) {
   )
 }
 
-const Line = ({ children, y = 0, size = 0.2, color = '#f6e4b8', maxWidth, x = 0, align = 'center' }) => (
-  <Text position={[x, y, 0.02]} font={fontUrl} fontSize={size} maxWidth={maxWidth} lineHeight={1.2} textAlign={align} anchorX="center" anchorY="middle" letterSpacing={0.06}>
+const Line = ({ children, y = 0, size = 0.2, maxWidth, x = 0, align = 'center' }) => (
+  <Text {...boardShadow} position={[x, y, 0.02]} font={fontUrl} fontSize={size} maxWidth={maxWidth} lineHeight={1.2} textAlign={align} anchorX="center" anchorY="middle" letterSpacing={0.06}>
     {children}
-    <meshBasicMaterial color={color} toneMapped={false} />
+    <meshBasicMaterial color="#f6f2ea" toneMapped={false} />
   </Text>
 )
 
@@ -366,8 +367,8 @@ function Displays({ variant }) {
         <Line y={2.0} size={0.26}>{COPY.city.ffsLabel}</Line>
         {tiers.map((t, i) => (
           <group key={t.name}>
-            <Line y={1.0 - i * 0.78} x={-0.9} size={0.2} color={i === 0 ? '#f6e4b8' : '#d8cdb9'}>{t.name}</Line>
-            <Line y={1.0 - i * 0.78} x={1.1} size={0.2} color="#f0dcae">{t.range}</Line>
+            <Line y={1.0 - i * 0.78} x={-0.9} size={0.2}>{t.name}</Line>
+            <Line y={1.0 - i * 0.78} x={1.1} size={0.2}>{t.range}</Line>
           </group>
         ))}
       </Screen>
@@ -409,7 +410,7 @@ function HoloBoard({ position, rotY = 0, kind }) {
       ))}
       <mesh position={[0, cy, 0]}>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial color="#ffd9a6" transparent opacity={0.13} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#302720" transparent opacity={0.32} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
       {[[0, h / 2, w, 0.04], [0, -h / 2, w, 0.04], [-w / 2, 0, 0.04, h], [w / 2, 0, 0.04, h]].map(([x, y, ww, hh], i) => (
         <mesh key={i} position={[x, cy + y, 0]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial {...glowMat} /></mesh>
@@ -427,12 +428,12 @@ function HoloBoard({ position, rotY = 0, kind }) {
           <Line y={cy + 1.6} size={0.19} maxWidth={w * 0.9}>{COPY.mirror.rankings}</Line>
           {COPY.mirror.rankRows.map(([n, name, score], i) => (
             <group key={n}>
-              <Line x={-1.15} y={cy + 0.55 - i * 0.8} size={0.17} color="#d8cdb9">{n}</Line>
+              <Line x={-1.15} y={cy + 0.55 - i * 0.8} size={0.17}>{n}</Line>
               <Line x={-0.1} y={cy + 0.55 - i * 0.8} size={0.22}>{name}</Line>
-              <Line x={1.15} y={cy + 0.55 - i * 0.8} size={0.26} color="#fff2d0">{String(score)}</Line>
+              <Line x={1.15} y={cy + 0.55 - i * 0.8} size={0.26}>{String(score)}</Line>
             </group>
           ))}
-          <Line y={cy - 1.7} size={0.1} color="#d8cdb9">{COPY.city.ffsLabel}</Line>
+          <Line y={cy - 1.7} size={0.1}>{COPY.city.ffsLabel}</Line>
         </>
       )}
     </group>
@@ -445,7 +446,6 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
   const camera = useThree((s) => s.camera)
   const diff = useMemo(diffLinesTexture, [])
   const grid = useMemo(scanGridTexture, [])
-  const live = useLiveFace()
   const dim = useMemo(() => canvasTexture(8, 8, (g, W, H) => { g.fillStyle = 'rgba(18,16,15,0.7)'; g.fillRect(0, 0, W, H) }), [])
   const refs = { prompt: useRef(), idle: useRef(), scan: useRef(), bar: useRef(), done: useRef(), l1: useRef(), l2: useRef(), l3: useRef() }
   const near = useRef(false)
@@ -485,7 +485,7 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
       {/* glass panel + holographic frame */}
       <mesh position={[0, CY, 0]}>
         <bevelBoxGeometry args={[W, H, 0.04]} />
-        <meshStandardMaterial color="#9fb0b8" metalness={0.6} roughness={0.06} transparent opacity={0.35} />
+        <meshStandardMaterial color="#788083" metalness={0.6} roughness={0.06} transparent opacity={0.43} />
       </mesh>
       {[[0, H / 2, W + 0.1, 0.05], [0, -H / 2, W + 0.1, 0.05], [-W / 2, 0, 0.05, H], [W / 2, 0, 0.05, H]].map(([x, y, ww, hh], i) => (
         <mesh key={i} position={[x, CY + y, 0.03]}><planeGeometry args={[ww, hh]} /><meshBasicMaterial {...glowMat} /></mesh>
@@ -507,25 +507,25 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
         <group position={[0, CY, 0.03]}>
           <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
           <PortraitRow keys={[faceKey('f', 'refined', 'optimised')]} w={1.5} h={1.7} position={[0, 0.55, 0.01]} />
-          <Line y={-0.7} size={0.15} maxWidth={1.9} color="#fff2d0">{COPY.drift.outdated}</Line>
-          <Line y={-1.2} size={0.1} maxWidth={1.9} color="#d8cdb9">{COPY.drift.update}</Line>
+          <Line y={-0.7} size={0.15} maxWidth={1.9}>{COPY.drift.outdated}</Line>
+          <Line y={-1.2} size={0.1} maxWidth={1.9}>{COPY.drift.update}</Line>
         </group>
       )}
       {kind === 'score' && (
         <group position={[0, CY, 0.03]}>
           <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
           <Line y={0.7} size={0.13}>{COPY.mirror.npc.label}</Line>
-          <Line y={0} size={0.8} color="#fff2d0">{COPY.mirror.npc.score}</Line>
-          <Line y={-0.8} size={0.1} color="#d8cdb9">{COPY.mirror.npc.verdict}</Line>
+          <Line y={0} size={0.8}>{COPY.mirror.npc.score}</Line>
+          <Line y={-0.8} size={0.1}>{COPY.mirror.npc.verdict}</Line>
         </group>
       )}
       {free && (
         <group position={[0, CY, 0.03]}>
           <group ref={refs.idle}>
-            <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial key={live ? 'tex' : 'none'} map={live} color={live ? '#ffffff' : '#2a231e'} toneMapped={false} /></mesh>
+            <mesh><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><FaceMaterial /></mesh>
           </group>
           <group ref={refs.scan} visible={false}>
-            <mesh position={[0, 0, 0.005]}><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial key={live ? 'tex' : 'none'} map={live} color={live ? '#ffffff' : '#2a231e'} toneMapped={false} /></mesh>
+            <mesh position={[0, 0, 0.005]}><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><FaceMaterial /></mesh>
             <mesh position={[0, 0, 0.007]}><planeGeometry args={[W - 0.1, (W - 0.1) * 1.25]} /><meshBasicMaterial map={grid} transparent depthWrite={false} toneMapped={false} /></mesh>
             <mesh ref={refs.bar} position={[0, 0, 0.01]}>
               <planeGeometry args={[W - 0.1, 0.07]} />
@@ -536,11 +536,11 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
           <group ref={refs.done} visible={false}>
             <mesh><planeGeometry args={[W - 0.1, H - 0.1]} /><meshBasicMaterial map={dim} transparent toneMapped={false} /></mesh>
             <group ref={refs.l1} visible={false}><Line y={0.75} size={0.17} maxWidth={1.8}>{COPY.mirror.score}</Line></group>
-            <group ref={refs.l2} visible={false}><Line y={-0.05} size={0.13} maxWidth={1.8} color="#d8cdb9">{COPY.mirror.verdict}</Line></group>
-            <group ref={refs.l3} visible={false}><Line y={-0.85} size={0.13} maxWidth={1.8} color="#fff2d0">{COPY.mirror.upgrade}</Line></group>
+            <group ref={refs.l2} visible={false}><Line y={-0.05} size={0.13} maxWidth={1.8}>{COPY.mirror.verdict}</Line></group>
+            <group ref={refs.l3} visible={false}><Line y={-0.85} size={0.13} maxWidth={1.8}>{COPY.mirror.upgrade}</Line></group>
           </group>
           <group ref={refs.prompt} visible={false}>
-            <Line y={-1.4} size={0.12} color="#fff2d0">{COPY.mirror.prompt}</Line>
+            <Line y={-1.4} size={0.12}>{COPY.mirror.prompt}</Line>
           </group>
         </group>
       )}
