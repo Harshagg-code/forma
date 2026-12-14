@@ -10,6 +10,8 @@ import Avatar from '../avatars/Avatar.jsx'
 import ServiceRobot from '../avatars/ServiceRobot.jsx'
 import { canvasTexture, diffLinesTexture, rng, scanGridTexture, stoneTexture, verticalGradient, windowTexture } from './canvasTextures.js'
 import { FaceStudio, LiveFace, PortraitRow, faceKey, useLiveFace } from '../avatars/FaceStudio.jsx'
+import './finish.jsx'
+import { quick } from '../state/tempo.js'
 
 // The optimised city at night (warm lit windows, amber lamps, charcoal sky). variant: 'platform' (scene 01) | 'mirror' (scene 02) | 'drift' (scene 08).
 // Layout: viewer's platform at z=+32 looking north (-z) over a plaza; FORMA pavilion at z=-24;
@@ -73,7 +75,7 @@ function Towers({ cool }) {
       const tex = windowTexture(40 + i, { cool })
       tex.repeat.set(1.5, cl.rows / 24)
       return new THREE.MeshStandardMaterial({
-        color: cool ? '#8e969e' : '#6f7c89', metalness: 0.7, roughness: 0.34,
+        color: cool ? '#8e969e' : '#7c7470', metalness: 0.7, roughness: 0.34,
         emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: cool ? 0.8 : 1.5,
       })
     })
@@ -198,7 +200,7 @@ function Ground() {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[170, 64]} />
-        <meshStandardMaterial map={stone} roughness={0.32} metalness={0.1} />
+        <meshStandardMaterial map={stone} roughness={0.55} />
       </mesh>
       {[-22, 22].map((x) => (
         <group key={x} position={[x, 0.02, -18]}>
@@ -232,19 +234,19 @@ function Platform() {
     if (beam.current) beam.current.opacity = 0.55 + Math.sin(clock.elapsedTime * 2.2) * 0.25 // slow pulse
   })
   const rail = (key, x, y, z, w, h, d) => (
-    <mesh key={key} position={[x, 7.55, z]} material={glass}><boxGeometry args={[w, h, d]} /></mesh>
+    <mesh key={key} position={[x, 7.55, z]} material={glass}><bevelBoxGeometry args={[w, h, d]} /></mesh>
   )
   return (
     <group position={[0, 0, 32]}>
       <mesh position={[0, 6.7, 0]} material={mats.porcelain}>
-        <boxGeometry args={[24, 0.6, 12]} />
+        <bevelBoxGeometry args={[24, 0.6, 12]} />
       </mesh>
       <mesh position={[0, 7.01, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.charcoalSoft}>
         <planeGeometry args={[23.6, 11.6]} />
       </mesh>
       {/* champagne fascia and a soft glowing underside */}
       <mesh position={[0, 6.35, 0]} material={mats.champagne}>
-        <boxGeometry args={[24.2, 0.06, 12.2]} />
+        <bevelBoxGeometry args={[24.2, 0.06, 12.2]} />
       </mesh>
       <mesh position={[0, 6.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[23.4, 11.4]} />
@@ -252,7 +254,7 @@ function Platform() {
       </mesh>
       {[[-11, -5], [11, -5], [-11, 5], [11, 5], [0, -5], [0, 5]].map(([x, z]) => (
         <mesh key={`${x}${z}`} position={[x, 3.2, z]} material={mats.porcelain}>
-          <cylinderGeometry args={[0.55, 0.7, 6.4, 20]} />
+          <bevelCylinderGeometry args={[0.55, 0.7, 6.4, 20]} />
         </mesh>
       ))}
       {/* front, back and left rails */}
@@ -264,21 +266,21 @@ function Platform() {
       {rail('r2', 12, 0, 2.55, 0.05, 1.1, 6.9)}
       {[[0, -5.95, 24, 'x'], [0, 5.95, 24, 'x'], [-12, 0, 12, 'z'], [12, -5.05, 1.9, 'z'], [12, 2.55, 6.9, 'z']].map(([x, z, len, ax], i) => (
         <mesh key={i} position={[x, 8.12, z]} rotation={ax === 'x' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]} material={mats.chrome}>
-          <cylinderGeometry args={[0.04, 0.04, len, 12]} />
+          <bevelCylinderGeometry args={[0.04, 0.04, len, 12]} />
         </mesh>
       ))}
       {/* steps down to the street */}
       {Array.from({ length: 14 }, (_, i) => (
         <mesh key={i} position={[12.8 + i * 0.5, 6.6 - i * 0.5, -2.5]} material={mats.porcelain}>
-          <boxGeometry args={[0.55, 0.5, 2.8]} />
+          <bevelBoxGeometry args={[0.55, 0.5, 2.8]} />
         </mesh>
       ))}
       {/* street entrance: chrome archway with a pulsing champagne beam */}
       <group position={[12.2, 7, -2.5]}>
         {[-1.6, 1.6].map((z) => (
-          <mesh key={z} position={[0, 1.7, z]} material={mats.chrome}><boxGeometry args={[0.28, 3.4, 0.28]} /></mesh>
+          <mesh key={z} position={[0, 1.7, z]} material={mats.chrome}><bevelBoxGeometry args={[0.28, 3.4, 0.28]} /></mesh>
         ))}
-        <mesh position={[0, 3.45, 0]} material={mats.chrome}><boxGeometry args={[0.32, 0.28, 3.5]} /></mesh>
+        <mesh position={[0, 3.45, 0]} material={mats.chrome}><bevelBoxGeometry args={[0.32, 0.28, 3.5]} /></mesh>
         <mesh position={[0.5, 1.7, 0]} rotation={[0, Math.PI / 2, 0]}>
           <planeGeometry args={[2.9, 3.2]} />
           <meshBasicMaterial ref={beam} map={beamTex} transparent depthWrite={false} side={THREE.DoubleSide} toneMapped={false} blending={THREE.AdditiveBlending} />
@@ -403,7 +405,7 @@ function HoloBoard({ position, rotY = 0, kind }) {
   return (
     <group position={position} rotation={[0, rotY, 0]}>
       {[-1.5, 1.5].map((x) => (
-        <mesh key={x} position={[x, 1.2, -0.05]} material={mats.chrome}><cylinderGeometry args={[0.04, 0.05, 2.4, 10]} /></mesh>
+        <mesh key={x} position={[x, 1.2, -0.05]} material={mats.chrome}><bevelCylinderGeometry args={[0.04, 0.05, 2.4, 10]} /></mesh>
       ))}
       <mesh position={[0, cy, 0]}>
         <planeGeometry args={[w, h]} />
@@ -463,9 +465,9 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
     if (scanPhase === 'done') {
       if (t0.current === null) t0.current = clock.elapsedTime
       const t = clock.elapsedTime - t0.current
-      refs.l1.current.visible = t > 0.3
-      refs.l2.current.visible = t > 1.5
-      refs.l3.current.visible = t > 2.8
+      refs.l1.current.visible = t > quick(0.3)
+      refs.l2.current.visible = t > quick(1.5)
+      refs.l3.current.visible = t > quick(2.8)
     }
   })
 
@@ -478,11 +480,11 @@ function Mirror({ position, rotY = 0, kind, scanPhase, onScan }) {
 
   return (
     <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.1, 0]} material={mats.porcelain}><boxGeometry args={[2.7, 0.2, 0.8]} /></mesh>
-      <mesh position={[0, 0.21, 0.02]} material={mats.champagne}><boxGeometry args={[2.5, 0.03, 0.6]} /></mesh>
+      <mesh position={[0, 0.1, 0]} material={mats.porcelain}><bevelBoxGeometry args={[2.7, 0.2, 0.8]} /></mesh>
+      <mesh position={[0, 0.21, 0.02]} material={mats.champagne}><bevelBoxGeometry args={[2.5, 0.03, 0.6]} /></mesh>
       {/* glass panel + holographic frame */}
       <mesh position={[0, CY, 0]}>
-        <boxGeometry args={[W, H, 0.04]} />
+        <bevelBoxGeometry args={[W, H, 0.04]} />
         <meshStandardMaterial color="#9fb0b8" metalness={0.6} roughness={0.06} transparent opacity={0.35} />
       </mesh>
       {[[0, H / 2, W + 0.1, 0.05], [0, -H / 2, W + 0.1, 0.05], [-W / 2, 0, 0.05, H], [W / 2, 0, 0.05, H]].map(([x, y, ww, hh], i) => (
@@ -556,7 +558,7 @@ function ClinicDoor() {
     <group position={[CLINIC_DOOR.x, 0, CLINIC_DOOR.z]} rotation={[0, CLINIC_DOOR.rotY, 0]}>
       <mesh position={[0, 1.6, 0]}><planeGeometry args={[2.2, 3.2]} /><meshBasicMaterial color="#ffd9a6" transparent opacity={0.45} toneMapped={false} /></mesh>
       {[[-1.15, 1.7, 0.14, 3.5], [1.15, 1.7, 0.14, 3.5], [0, 3.4, 2.44, 0.14]].map(([x, y, w, h], i) => (
-        <mesh key={i} position={[x, y, 0.02]} material={mats.chrome}><boxGeometry args={[w, h, 0.14]} /></mesh>
+        <mesh key={i} position={[x, y, 0.02]} material={mats.chrome}><bevelBoxGeometry args={[w, h, 0.14]} /></mesh>
       ))}
       <mesh position={[0, 1.6, 0.9]}>
         <planeGeometry args={[2.2, 3.2]} />
@@ -580,12 +582,12 @@ function Hatch() {
   }), [])
   return (
     <group position={[14.1, 0, 18]}>
-      <mesh position={[0, 1.4, 0]}><boxGeometry args={[2.6, 2.8, 3.4]} /><meshStandardMaterial color="#55585a" roughness={0.95} /></mesh>
-      <mesh position={[0, 2.85, 0]}><boxGeometry args={[2.9, 0.12, 3.7]} /><meshStandardMaterial color="#3d3f40" roughness={0.9} /></mesh>
+      <mesh position={[0, 1.4, 0]}><bevelBoxGeometry args={[2.6, 2.8, 3.4]} /><meshStandardMaterial color="#55585a" roughness={0.95} /></mesh>
+      <mesh position={[0, 2.85, 0]}><bevelBoxGeometry args={[2.9, 0.12, 3.7]} /><meshStandardMaterial color="#3d3f40" roughness={0.9} /></mesh>
       {/* door in the west face */}
-      <mesh position={[-1.31, 1.05, 0]}><boxGeometry args={[0.06, 2.1, 1.2]} /><meshStandardMaterial color="#2f3436" roughness={0.5} metalness={0.7} /></mesh>
-      <mesh position={[-1.35, 2.2, 0]}><boxGeometry args={[0.02, 0.22, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
-      <mesh position={[-1.35, 0.05, 0]}><boxGeometry args={[0.02, 0.14, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
+      <mesh position={[-1.31, 1.05, 0]}><bevelBoxGeometry args={[0.06, 2.1, 1.2]} /><meshStandardMaterial color="#2f3436" roughness={0.5} metalness={0.7} /></mesh>
+      <mesh position={[-1.35, 2.2, 0]}><bevelBoxGeometry args={[0.02, 0.22, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
+      <mesh position={[-1.35, 0.05, 0]}><bevelBoxGeometry args={[0.02, 0.14, 1.3]} /><meshBasicMaterial map={stripe} toneMapped={false} /></mesh>
       <Text position={[-1.36, 2.55, 0]} rotation={[0, -Math.PI / 2, 0]} font={fontUrl} fontSize={0.2} letterSpacing={0.25} anchorX="center" anchorY="middle">
         MAINTENANCE ACCESS
         <meshBasicMaterial color="#d8cdb9" toneMapped={false} />
@@ -607,7 +609,7 @@ function Lamps() {
     <group>
       {spots.map(([x, z]) => (
         <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position={[0, 2.6, 0]} material={mats.chrome}><cylinderGeometry args={[0.05, 0.07, 5.2, 8]} /></mesh>
+          <mesh position={[0, 2.6, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.05, 0.07, 5.2, 8]} /></mesh>
           <mesh position={[0, 5.3, 0]}><sphereGeometry args={[0.3, 12, 8]} /><meshBasicMaterial color="#ffd49a" toneMapped={false} /></mesh>
         </group>
       ))}
@@ -624,15 +626,15 @@ function Tram() {
   })
   return (
     <group>
-      <mesh position={[0, 13, -44]} material={mats.porcelain}><boxGeometry args={[240, 0.8, 3.4]} /></mesh>
+      <mesh position={[0, 13, -44]} material={mats.porcelain}><bevelBoxGeometry args={[240, 0.8, 3.4]} /></mesh>
       {[-70, 0, 70].map((x) => (
-        <mesh key={x} position={[x, 6.5, -44]} material={mats.porcelain}><cylinderGeometry args={[0.7, 0.9, 12.6, 16]} /></mesh>
+        <mesh key={x} position={[x, 6.5, -44]} material={mats.porcelain}><bevelCylinderGeometry args={[0.7, 0.9, 12.6, 16]} /></mesh>
       ))}
       <group ref={ref} position={[0, 14.7, -44]}>
         {[0, 1, 2, 3].map((i) => (
           <group key={i} position={[i * 7.4, 0, 0]}>
-            <mesh material={mats.porcelain}><boxGeometry args={[7, 2.2, 2.6]} /></mesh>
-            <mesh position={[0, 0.2, 0]} material={mats.champagne}><boxGeometry args={[6.6, 0.55, 2.66]} /></mesh>
+            <mesh material={mats.porcelain}><bevelBoxGeometry args={[7, 2.2, 2.6]} /></mesh>
+            <mesh position={[0, 0.2, 0]} material={mats.champagne}><bevelBoxGeometry args={[6.6, 0.55, 2.66]} /></mesh>
           </group>
         ))}
       </group>
@@ -672,13 +674,13 @@ function Monorail() {
       <mesh geometry={tube} material={mats.porcelain} />
       {pylons.map((p, i) => (
         <mesh key={i} position={[p.x, p.y / 2 - 0.3, p.z]} material={mats.porcelain}>
-          <cylinderGeometry args={[0.28, 0.42, p.y - 0.6, 12]} />
+          <bevelCylinderGeometry args={[0.28, 0.42, p.y - 0.6, 12]} />
         </mesh>
       ))}
       {[0, 1, 2, 3].map((i) => (
         <group key={i} ref={(el) => { cars.current[i] = el }}>
-          <mesh material={mats.porcelain}><boxGeometry args={[2.5, 1.9, 6.4]} /></mesh>
-          <mesh position={[0, 0.15, 0]} material={mats.champagne}><boxGeometry args={[2.56, 0.5, 6]} /></mesh>
+          <mesh material={mats.porcelain}><bevelBoxGeometry args={[2.5, 1.9, 6.4]} /></mesh>
+          <mesh position={[0, 0.15, 0]} material={mats.champagne}><bevelBoxGeometry args={[2.56, 0.5, 6]} /></mesh>
         </group>
       ))}
     </group>
@@ -699,8 +701,8 @@ function Bridges() {
     <group>
       {[-34, 34].map((x) => (
         <group key={x}>
-          <mesh position={[x, 32, -44]} material={mats.porcelain}><boxGeometry args={[4.5, 2.4, 16]} /></mesh>
-          <mesh position={[x, 30.7, -44]} material={mats.champagne}><boxGeometry args={[4.2, 0.12, 15.6]} /></mesh>
+          <mesh position={[x, 32, -44]} material={mats.porcelain}><bevelBoxGeometry args={[4.5, 2.4, 16]} /></mesh>
+          <mesh position={[x, 30.7, -44]} material={mats.champagne}><bevelBoxGeometry args={[4.2, 0.12, 15.6]} /></mesh>
         </group>
       ))}
       <mesh geometry={arch} material={mats.porcelain} />
@@ -715,9 +717,9 @@ function Frontages() {
     <group>
       {[-34, 34].map((x) => (
         <group key={x} position={[x, 0, -22.7]}>
-          <mesh position={[0, 3, 0.3]} material={mats.porcelain}><boxGeometry args={[13, 6.2, 0.5]} /></mesh>
-          <mesh position={[0, 2.6, 0.62]} material={glass}><boxGeometry args={[11, 4.3, 0.1]} /></mesh>
-          <mesh position={[0, 5.15, 0.62]} material={mats.champagne}><boxGeometry args={[11.4, 0.18, 0.12]} /></mesh>
+          <mesh position={[0, 3, 0.3]} material={mats.porcelain}><bevelBoxGeometry args={[13, 6.2, 0.5]} /></mesh>
+          <mesh position={[0, 2.6, 0.62]} material={glass}><bevelBoxGeometry args={[11, 4.3, 0.1]} /></mesh>
+          <mesh position={[0, 5.15, 0.62]} material={mats.champagne}><bevelBoxGeometry args={[11.4, 0.18, 0.12]} /></mesh>
           <Text position={[0, 5.7, 0.7]} font={fontUrl} fontSize={0.7} letterSpacing={0.4} anchorX="center" anchorY="middle">
             {COPY.city.pavilion[0]}
             <meshBasicMaterial color="#f6e4b8" toneMapped={false} />

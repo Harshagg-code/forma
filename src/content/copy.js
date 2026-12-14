@@ -116,27 +116,8 @@ export const COPY = {
     dock: 'MAINTENANCE DOCK',
   },
 
-  // ---- scene 06 · app notifications (her phone, after the routine) ----
-  phone: {
-    app: 'FORMA',
-    time: '9:41 PM',
-    alerts: [
-      ['SEASON 07 IS HERE', 'A new seasonal upgrade is available.'],
-      ['NEW FACIAL PROFILES', '3 profiles added to your library.'],
-      ['MAINTENANCE REMINDER', 'Night Wand service due this week.'],
-      ['RENEWAL DUE', 'Your subscription renews in 14 days.'],
-    ],
-    profiles: 'NEW PROFILES',
-    cards: { current: 'SEASON 06 — CURRENT', season7: 'SEASON 07', signature: 'SIGNATURE' },
-    notes: { current: 'Your active face.', season7: 'Brow +1.5 mm · Cheeks +3% · Jawline +2%', signature: 'Fuller cheeks, sharper taper.' },
-    permanent: 'An upgrade changes your permanent face — not a filter, not a mask.',
-    upgrade: 'Upgrade',
-    later: 'Not now',
-  },
-
   // ---- scene 07 · season update ----
   season: {
-    renewed: 'RENEWAL DATE REACHED. SEASON 07 APPLIED AUTOMATICALLY.',
     ready: 'YOUR NEXT VERSION IS READY.',
     available: 'SEASON 07 — PROFILE UPDATE AVAILABLE.',
     stages: ['ORIGINAL PROFILE', 'SEASON 06', 'SEASON 07'],
@@ -151,19 +132,18 @@ export const COPY = {
     applied: ['SEASON 07 APPLIED.', 'PERMANENT PROFILE UPDATED.'],
   },
 
-  // ---- scene 08 · the lapse (her phone and the time cards) ----
-  lapse: {
-    cards: ['ONE MONTH LATER', 'THREE MONTHS LATER', 'SIX MONTHS LATER'],
+  // ---- scene 08 · missed maintenance (her mirror, and what people say) ----
+  decay: {
+    heading: 'MAINTENANCE OVERDUE',
+    tags: ['SKIN TONE — FADING', 'CONTOUR — SLIPPING', 'SEAM — LIFTING'],
     notices: [
-      ['MAINTENANCE MISSED', 'Night Wand sync is 30 days overdue.'],
-      ['RENEWAL OVERDUE', 'Season 07 access lapsed 3 months ago.'],
-      ['PROFILE SUPPORT PAUSED', 'Season 07 contours are no longer maintained.'],
+      { from: 'Maya', text: 'what happened to you??' },
+      { from: 'Theo', text: 'you look so different' },
+      { from: 'Priya', text: 'are you okay?' },
+      { from: 'FORMA', text: 'unfollowed' },
+      { from: 'FORMA', text: 'PREVIEW APPROVAL: 12%' },
+      { from: 'FORMA', text: 'profile no longer trending' },
     ],
-    compare: ['SEASON 07', 'NOW'],
-    restore: 'RESTORE ORIGINAL PROFILE',
-    unavailable: 'UNAVAILABLE',
-    archived: 'Original geometry archived.',
-    renewal: 'Renewal restores Season 07 only.',
   },
 
   // ---- (old) scene 08 · the drift: kept, not in the flow ----
@@ -198,6 +178,7 @@ export const COPY = {
       ['Avatars', 'Microsoft Rocketbox Avatar Library (MIT License)'],
       ['Built with', 'React, Three.js, React Three Fiber, Drei'],
       ['Typeface', 'Cormorant Garamond (SIL Open Font License)'],
+      ['Environment light, textures, props', 'Poly Haven and ambientCG (CC0)'],
     ],
   },
 }

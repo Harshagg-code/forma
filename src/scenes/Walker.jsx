@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PointerLockControls } from '@react-three/drei'
 import * as THREE from 'three'
+import { easeInOutCubic } from './cameraShots.js'
+import { sway } from './sway.js'
+import { quick } from '../state/tempo.js'
 
-const WALK = 2.0
-const RUN = 3.0
+const WALK = 3.0
+const RUN = 4.5
 
 const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
@@ -36,11 +39,24 @@ export default function Walker({ pose, spawn, bounds, obstacles }) {
   const vel = useRef(new THREE.Vector3())
   const shift = useRef(false)
 
-  useEffect(() => {
-    camera.fov = 70
-    camera.updateProjectionMatrix()
-    camera.position.set(...spawn.pos)
-    camera.lookAt(...spawn.look)
+  const ease = useRef(null) // the hand-back from a guided shot: glide to the spawn instead of jumping there
+
+  // a layout effect: it must run before the first frame below overwrites `pose`
+  useLayoutEffect(() => {
+    // `pose` is where this scene's walker last stood; if the camera has since left it, a guided shot moved it
+    const last = pose?.current
+    const away = last ? camera.position.distanceTo(new THREE.Vector3(...last.pos)) : 0
+    const toPos = new THREE.Vector3(...spawn.pos)
+    if (away > 0.3 && camera.position.distanceTo(toPos) < 12) {
+      const toQuat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(toPos, new THREE.Vector3(...spawn.look), camera.up))
+      ease.current = { t: 0, fromPos: camera.position.clone(), fromQuat: camera.quaternion.clone(), fromFov: camera.fov, toPos, toQuat }
+    } else {
+      ease.current = null
+      camera.fov = 70
+      camera.updateProjectionMatrix()
+      camera.position.copy(toPos)
+      camera.lookAt(...spawn.look)
+    }
     const onDown = (e) => {
       if (KEYS[e.code]) down.current.add(KEYS[e.code])
       if (e.key === 'Shift') shift.current = true
@@ -58,8 +74,21 @@ export default function Walker({ pose, spawn, bounds, obstacles }) {
     }
   }, [camera, spawn])
 
-  useFrame((_, dt) => {
+  useEffect(() => { if (import.meta.env.DEV) window.__forma = { ...window.__forma, camera } }, [camera]) // dev only: for timing runs
+
+  useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05)
+    const h = ease.current
+    if (h) {
+      h.t = Math.min(1, h.t + d / quick(1.2))
+      const e = easeInOutCubic(h.t)
+      camera.position.lerpVectors(h.fromPos, h.toPos, e)
+      camera.quaternion.slerpQuaternions(h.fromQuat, h.toQuat, e)
+      camera.fov = h.fromFov + (70 - h.fromFov) * e
+      camera.updateProjectionMatrix()
+      if (h.t === 1) ease.current = null
+      return
+    }
     const k = down.current
     const fwd = new THREE.Vector3()
     camera.getWorldDirection(fwd)
@@ -78,7 +107,7 @@ export default function Walker({ pose, spawn, bounds, obstacles }) {
     const prevZ = camera.position.z
     camera.position.x += vel.current.x * d
     camera.position.z += vel.current.z * d
-    camera.position.y = spawn.pos[1]
+    camera.position.y = spawn.pos[1] + (vel.current.lengthSq() < 0.01 ? sway(clock.elapsedTime * 1.1) * 0.005 : 0) // breathing, when still
     const b = bounds
     if (b?.zones) {
       // union of zones (rooms + corridors): if a step leaves them, slide along one axis or stay put

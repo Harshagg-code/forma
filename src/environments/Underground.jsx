@@ -8,8 +8,11 @@ import { lathe } from '../products/materials.js'
 import FaceCast from '../products/FaceCast.jsx'
 import Avatar from '../avatars/Avatar.jsx'
 import { FaceStudio, NATURAL_FACES, useFace } from '../avatars/FaceStudio.jsx'
-import { concreteTexture, scanSheetTexture, veilTexture } from './canvasTextures.js'
+import { scanSheetTexture, veilTexture } from './canvasTextures.js'
 import { UG, UG_DOOR } from './layout.js'
+import './finish.jsx'
+import { surface } from './surfaces.js'
+import { Books, Prop, Rug, Shadow } from './dressing.jsx'
 
 // The resistance (scene 09): a raw concrete room under the city. Dim warm work lights, handmade and analogue things,
 // people in anti-scan veils with natural faces, a shelf of face casts, old photos and archived scans.
@@ -32,9 +35,9 @@ const Paint = ({ children, size = 0.5, ...props }) => (
 // ---------- shell ----------
 
 function Shell() {
-  const wall = useMemo(() => { const t = concreteTexture(5); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 1.2); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.97 }) }, [])
-  const floor = useMemo(() => { const t = concreteTexture(9, 96); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }) }, [])
-  const ceil = useMemo(() => { const t = concreteTexture(13, 86); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return new THREE.MeshStandardMaterial({ map: t, roughness: 1 }) }, [])
+  const wall = surface('concrete', { color: '#8b847a', roughness: 0.95, strength: 0.38 })
+  const floor = surface('concrete', { color: '#6f685e', roughness: 0.8, tile: 2.4, strength: 0.3 })
+  const ceil = surface('concrete', { color: '#605a52', roughness: 1, strength: 0.25 })
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} material={floor}><planeGeometry args={[UG.w, UG.d]} /></mesh>
@@ -44,9 +47,9 @@ function Shell() {
       <mesh position={[0, H / 2, -D2]} material={wall}><planeGeometry args={[UG.w, H]} /></mesh>
       <mesh position={[0, H / 2, D2]} rotation={[0, Math.PI, 0]} material={wall}><planeGeometry args={[UG.w, H]} /></mesh>
       {/* concrete beams, pipes and conduit overhead */}
-      {[-4.5, -1.5, 1.5, 4.5].map((x) => <mesh key={x} position={[x, H - 0.17, 0]} material={wall}><boxGeometry args={[0.4, 0.34, UG.d]} /></mesh>)}
-      {[[-3.9, 0.12], [-3.55, 0.07]].map(([z, r]) => <mesh key={z} position={[0, H - 0.5, z]} rotation={[0, 0, Math.PI / 2]} material={METAL}><cylinderGeometry args={[r, r, UG.w, 14]} /></mesh>)}
-      <mesh position={[0, H - 0.4, 3.9]} rotation={[0, 0, Math.PI / 2]} material={RUST}><cylinderGeometry args={[0.09, 0.09, UG.w, 14]} /></mesh>
+      {[-4.5, -1.5, 1.5, 4.5].map((x) => <mesh key={x} position={[x, H - 0.17, 0]} material={wall}><bevelBoxGeometry args={[0.4, 0.34, UG.d]} /></mesh>)}
+      {[[-3.9, 0.12], [-3.55, 0.07]].map(([z, r]) => <mesh key={z} position={[0, H - 0.5, z]} rotation={[0, 0, Math.PI / 2]} material={METAL}><bevelCylinderGeometry args={[r, r, UG.w, 14]} /></mesh>)}
+      <mesh position={[0, H - 0.4, 3.9]} rotation={[0, 0, Math.PI / 2]} material={RUST}><bevelCylinderGeometry args={[0.09, 0.09, UG.w, 14]} /></mesh>
     </group>
   )
 }
@@ -55,7 +58,7 @@ function Shell() {
 function WorkLight({ position }) {
   return (
     <group position={position}>
-      <mesh position={[0, 0.6, 0]}><cylinderGeometry args={[0.008, 0.008, 1.2, 6]} /><meshStandardMaterial color="#1b1a19" /></mesh>
+      <mesh position={[0, 0.6, 0]}><bevelCylinderGeometry args={[0.008, 0.008, 1.2, 6]} /><meshStandardMaterial color="#1b1a19" /></mesh>
       <mesh><sphereGeometry args={[0.07, 14, 10]} /><meshBasicMaterial color={AMBER} toneMapped={false} /></mesh>
       <mesh><sphereGeometry args={[0.12, 10, 8]} /><meshBasicMaterial color="#3a3835" wireframe /></mesh>
     </group>
@@ -81,7 +84,7 @@ function Stair() {
     <group>
       {steps.map((i) => (
         <mesh key={i} position={[-6.1, 0.125 * (i + 1), 2.05 + i * 0.25]}>
-          <boxGeometry args={[1.5, 0.25 * (i + 1), 0.25]} />
+          <bevelBoxGeometry args={[1.5, 0.25 * (i + 1), 0.25]} />
           <meshStandardMaterial color="#5d5b57" roughness={0.95} />
         </mesh>
       ))}
@@ -95,9 +98,9 @@ function Door() {
   useFrame(({ clock }) => { if (glow.current) glow.current.opacity = 0.5 + Math.sin(clock.elapsedTime * 1.3) * 0.1 })
   return (
     <group position={[UG_DOOR.x, 0, UG_DOOR.z + 0.05]}>
-      <mesh position={[0, 1.1, 0]} material={WOOD_DARK}><boxGeometry args={[1.3, 2.2, 0.1]} /></mesh>
-      {[-0.46, 0, 0.46].map((x) => <mesh key={x} position={[x, 1.1, 0.06]} material={WOOD}><boxGeometry args={[0.4, 2.1, 0.03]} /></mesh>)}
-      <mesh position={[0.5, 1.05, 0.1]} material={METAL}><boxGeometry args={[0.05, 0.2, 0.05]} /></mesh>
+      <mesh position={[0, 1.1, 0]} material={WOOD_DARK}><bevelBoxGeometry args={[1.3, 2.2, 0.1]} /></mesh>
+      {[-0.46, 0, 0.46].map((x) => <mesh key={x} position={[x, 1.1, 0.06]} material={WOOD}><bevelBoxGeometry args={[0.4, 2.1, 0.03]} /></mesh>)}
+      <mesh position={[0.5, 1.05, 0.1]} material={METAL}><bevelBoxGeometry args={[0.05, 0.2, 0.05]} /></mesh>
       <mesh position={[0, 0.02, 0.08]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.3, 0.35]} /><meshBasicMaterial ref={glow} color={AMBER} transparent opacity={0.5} depthWrite={false} toneMapped={false} /></mesh>
     </group>
   )
@@ -109,7 +112,7 @@ function OldPhoto({ k, position, rotation = [0, 0, 0] }) {
   const t = useFace(k)
   return (
     <group position={position} rotation={rotation}>
-      <mesh material={WOOD_DARK}><boxGeometry args={[0.2, 0.25, 0.015]} /></mesh>
+      <mesh material={WOOD_DARK}><bevelBoxGeometry args={[0.2, 0.25, 0.015]} /></mesh>
       <mesh position={[0, 0, 0.009]}><planeGeometry args={[0.17, 0.215]} /><meshBasicMaterial key={t ? 'tex' : 'none'} map={t} color={t ? '#a79576' : '#2a231e'} toneMapped={false} /></mesh>
     </group>
   )
@@ -120,12 +123,12 @@ function Shelving() {
   const levels = [0.28, 0.78, 1.28, 1.78]
   return (
     <group position={[W2 - 0.45, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-      <mesh position={[0, 1.0, -0.22]} material={WOOD_DARK}><boxGeometry args={[4.6, 2.1, 0.03]} /></mesh>
+      <mesh position={[0, 1.0, -0.22]} material={WOOD_DARK}><bevelBoxGeometry args={[4.6, 2.1, 0.03]} /></mesh>
       {/* a warm work lamp over the shelf and a lit strip under each board, so the casts read from across the room */}
       <pointLight position={[0, 1.5, 1.0]} intensity={11} distance={6} decay={1.4} color="#ffc98f" />
-      {[0.28, 0.78, 1.28].map((y) => <mesh key={y} position={[0, y + 0.47, 0.18]}><boxGeometry args={[4.4, 0.012, 0.03]} /><meshBasicMaterial color="#ffd9a0" toneMapped={false} /></mesh>)}
-      {[-2.28, 2.28].map((x) => <mesh key={x} position={[x, 1.0, 0]} material={METAL}><boxGeometry args={[0.05, 2.1, 0.45]} /></mesh>)}
-      {levels.map((y) => <mesh key={y} position={[0, y - 0.015, 0]} material={WOOD}><boxGeometry args={[4.6, 0.04, 0.45]} /></mesh>)}
+      {[0.28, 0.78, 1.28].map((y) => <mesh key={y} position={[0, y + 0.47, 0.18]}><bevelBoxGeometry args={[4.4, 0.012, 0.03]} /><meshBasicMaterial color="#ffd9a0" toneMapped={false} /></mesh>)}
+      {[-2.28, 2.28].map((x) => <mesh key={x} position={[x, 1.0, 0]} material={METAL}><bevelBoxGeometry args={[0.05, 2.1, 0.45]} /></mesh>)}
+      {levels.map((y) => <mesh key={y} position={[0, y - 0.015, 0]} material={WOOD}><bevelBoxGeometry args={[4.6, 0.04, 0.45]} /></mesh>)}
       {/* face casts on the two lower shelves */}
       {Array.from({ length: 10 }, (_, i) => (
         <FaceCast key={i} position={[-2.0 + (i % 5) * 0.95 + (i > 4 ? 0.2 : 0), levels[i > 4 ? 1 : 0] + 0.16, -0.02]} rotation={[0, ((i * 37) % 11 - 5) * 0.03, 0]} tone={['#e6dfd0', '#ddd3be', '#ece6d8', '#d8cfba'][i % 4]} scale={1.05} />
@@ -150,26 +153,26 @@ function Workbench() {
   return (
     <group position={[-1.4, 0, -3.25]}>
       <RoundedBox args={[3.0, 0.07, 1.1]} radius={0.015} smoothness={2} position={[0, 0.9, 0]} material={WOOD} />
-      {[[-1.4, -0.45], [1.4, -0.45], [-1.4, 0.45], [1.4, 0.45]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.45, z]} material={WOOD_DARK}><boxGeometry args={[0.07, 0.9, 0.07]} /></mesh>)}
+      {[[-1.4, -0.45], [1.4, -0.45], [-1.4, 0.45], [1.4, 0.45]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.45, z]} material={WOOD_DARK}><bevelBoxGeometry args={[0.07, 0.9, 0.07]} /></mesh>)}
       {/* an old CRT monitor with an amber screen, a keyboard, a radio, a reel-to-reel deck, a typewriter, a lamp */}
       <group position={[-0.9, 0.935, -0.1]}>
-        <mesh position={[0, 0.24, 0]}><boxGeometry args={[0.5, 0.42, 0.45]} /><meshStandardMaterial color="#b8ae98" roughness={0.7} /></mesh>
+        <mesh position={[0, 0.24, 0]}><bevelBoxGeometry args={[0.5, 0.42, 0.45]} /><meshStandardMaterial color="#b8ae98" roughness={0.7} /></mesh>
         <mesh position={[0, 0.25, 0.231]}><planeGeometry args={[0.36, 0.28]} /><meshBasicMaterial color="#ffb766" toneMapped={false} /></mesh>
         <mesh position={[0, 0.25, 0.232]}><planeGeometry args={[0.3, 0.2]} /><meshBasicMaterial color="#2a1a0c" toneMapped={false} /></mesh>
         {[0.3, 0.25, 0.2, 0.15].map((y, i) => <mesh key={y} position={[-0.06 + i * 0.02, y, 0.233]}><planeGeometry args={[0.1 + (i % 2) * 0.1, 0.012]} /><meshBasicMaterial color="#ffb766" toneMapped={false} /></mesh>)}
-        <mesh position={[0, 0.02, 0.4]}><boxGeometry args={[0.44, 0.03, 0.16]} /><meshStandardMaterial color="#a89f8c" roughness={0.7} /></mesh>
+        <mesh position={[0, 0.02, 0.4]}><bevelBoxGeometry args={[0.44, 0.03, 0.16]} /><meshStandardMaterial color="#a89f8c" roughness={0.7} /></mesh>
       </group>
       <group position={[0.1, 0.935, -0.1]}>
-        <mesh position={[0, 0.12, 0]}><boxGeometry args={[0.36, 0.24, 0.16]} /><meshStandardMaterial color="#7b5a3a" roughness={0.6} /></mesh>
+        <mesh position={[0, 0.12, 0]}><bevelBoxGeometry args={[0.36, 0.24, 0.16]} /><meshStandardMaterial color="#7b5a3a" roughness={0.6} /></mesh>
         <mesh position={[-0.08, 0.12, 0.082]}><circleGeometry args={[0.07, 20]} /><meshStandardMaterial color="#cfc5ae" roughness={0.9} /></mesh>
         <mesh position={[0.1, 0.12, 0.082]}><circleGeometry args={[0.03, 16]} /><meshStandardMaterial color="#2b2a2a" /></mesh>
       </group>
       <group position={[0.85, 0.935, 0.0]}>
-        <mesh position={[0, 0.07, 0]}><boxGeometry args={[0.55, 0.14, 0.38]} /><meshStandardMaterial color="#8d8a82" roughness={0.5} metalness={0.4} /></mesh>
-        {[-0.14, 0.14].map((x) => <mesh key={x} position={[x, 0.155, 0.05]} rotation={[Math.PI / 2, 0, 0]} material={METAL}><cylinderGeometry args={[0.1, 0.1, 0.02, 24]} /></mesh>)}
+        <mesh position={[0, 0.07, 0]}><bevelBoxGeometry args={[0.55, 0.14, 0.38]} /><meshStandardMaterial color="#8d8a82" roughness={0.5} metalness={0.4} /></mesh>
+        {[-0.14, 0.14].map((x) => <mesh key={x} position={[x, 0.155, 0.05]} rotation={[Math.PI / 2, 0, 0]} material={METAL}><bevelCylinderGeometry args={[0.1, 0.1, 0.02, 24]} /></mesh>)}
       </group>
-      <mesh position={[0.4, 0.97, 0.3]} material={RUST}><boxGeometry args={[0.32, 0.06, 0.26]} /></mesh>
-      <mesh position={[-0.2, 0.96, 0.32]} material={METAL}><cylinderGeometry args={[0.012, 0.03, 0.12, 8]} /></mesh>
+      <mesh position={[0.4, 0.97, 0.3]} material={RUST}><bevelBoxGeometry args={[0.32, 0.06, 0.26]} /></mesh>
+      <mesh position={[-0.2, 0.96, 0.32]} material={METAL}><bevelCylinderGeometry args={[0.012, 0.03, 0.12, 8]} /></mesh>
       {/* cables across the floor */}
       <mesh position={[1.7, 0.01, 0.6]} rotation={[-Math.PI / 2, 0, 0.3]}><planeGeometry args={[0.05, 2.2]} /><meshBasicMaterial color="#141312" /></mesh>
     </group>
@@ -179,8 +182,8 @@ function Workbench() {
 function Stool({ position }) {
   return (
     <group position={position}>
-      <mesh position={[0, 0.5, 0]} material={WOOD}><cylinderGeometry args={[0.2, 0.2, 0.05, 20]} /></mesh>
-      {[0, 2.1, 4.2].map((a) => <mesh key={a} position={[Math.cos(a) * 0.12, 0.25, Math.sin(a) * 0.12]} material={WOOD_DARK}><cylinderGeometry args={[0.02, 0.02, 0.5, 6]} /></mesh>)}
+      <mesh position={[0, 0.5, 0]} material={WOOD}><bevelCylinderGeometry args={[0.2, 0.2, 0.05, 20]} /></mesh>
+      {[0, 2.1, 4.2].map((a) => <mesh key={a} position={[Math.cos(a) * 0.12, 0.25, Math.sin(a) * 0.12]} material={WOOD_DARK}><bevelCylinderGeometry args={[0.02, 0.02, 0.5, 6]} /></mesh>)}
     </group>
   )
 }
@@ -188,29 +191,29 @@ function Crates() {
   return (
     <group>
       {[[5.3, 0.25, 4.1, 0.5, 0.5, 0.7], [5.9, 0.25, 4.2, 0.6, 0.5, 0.6], [5.5, 0.75, 4.1, 0.5, 0.5, 0.6]].map(([x, y, z, w, h, d], i) => (
-        <mesh key={i} position={[x, y, z]} rotation={[0, i * 0.3, 0]} material={WOOD}><boxGeometry args={[w, h, d]} /></mesh>
+        <mesh key={i} position={[x, y, z]} rotation={[0, i * 0.3, 0]} material={WOOD}><bevelBoxGeometry args={[w, h, d]} /></mesh>
       ))}
     </group>
   )
 }
 function Drum() {
-  return <mesh position={[-6.1, 0.45, -4.0]} material={RUST}><cylinderGeometry args={[0.38, 0.38, 0.9, 20]} /></mesh>
+  return <mesh position={[-6.1, 0.45, -4.0]} material={RUST}><bevelCylinderGeometry args={[0.38, 0.38, 0.9, 20]} /></mesh>
 }
 function Cot() {
   return (
     <group position={[-5.6, 0, -2.2]}>
-      <mesh position={[0, 0.3, 0]} material={METAL}><boxGeometry args={[1.8, 0.04, 0.8]} /></mesh>
-      <mesh position={[0, 0.38, 0]} material={CLOTH}><boxGeometry args={[1.75, 0.12, 0.75]} /></mesh>
-      <mesh position={[-0.65, 0.48, 0]} material={CLOTH}><boxGeometry args={[0.35, 0.1, 0.5]} /></mesh>
+      <mesh position={[0, 0.3, 0]} material={METAL}><bevelBoxGeometry args={[1.8, 0.04, 0.8]} /></mesh>
+      <mesh position={[0, 0.38, 0]} material={CLOTH}><bevelBoxGeometry args={[1.75, 0.12, 0.75]} /></mesh>
+      <mesh position={[-0.65, 0.48, 0]} material={CLOTH}><bevelBoxGeometry args={[0.35, 0.1, 0.5]} /></mesh>
     </group>
   )
 }
 function Spool() {
   return (
     <group position={[1.4, 0, -3.7]}>
-      <mesh position={[0, 0.4, 0]} material={WOOD_DARK}><cylinderGeometry args={[0.38, 0.38, 0.05, 20]} /></mesh>
-      <mesh position={[0, 0.2, 0]} material={WOOD}><cylinderGeometry args={[0.15, 0.15, 0.4, 14]} /></mesh>
-      <mesh position={[0, 0.02, 0]} material={WOOD_DARK}><cylinderGeometry args={[0.38, 0.38, 0.05, 20]} /></mesh>
+      <mesh position={[0, 0.4, 0]} material={WOOD_DARK}><bevelCylinderGeometry args={[0.38, 0.38, 0.05, 20]} /></mesh>
+      <mesh position={[0, 0.2, 0]} material={WOOD}><bevelCylinderGeometry args={[0.15, 0.15, 0.4, 14]} /></mesh>
+      <mesh position={[0, 0.02, 0]} material={WOOD_DARK}><bevelCylinderGeometry args={[0.38, 0.38, 0.05, 20]} /></mesh>
     </group>
   )
 }
@@ -219,7 +222,7 @@ function Clothesline() {
   const tex = useMemo(veilTexture, [])
   return (
     <group position={[0, 2.35, 3.2]}>
-      <mesh rotation={[0, 0, Math.PI / 2]} material={METAL}><cylinderGeometry args={[0.012, 0.012, 6.5, 6]} /></mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]} material={METAL}><bevelCylinderGeometry args={[0.012, 0.012, 6.5, 6]} /></mesh>
       {[-2.4, -1.2, 0, 1.2, 2.3].map((x, i) => (
         <mesh key={x} position={[x, -0.3, 0]} rotation={[0, 0, (i % 2 ? 1 : -1) * 0.03]}>
           <planeGeometry args={[0.7, 0.6]} /><meshStandardMaterial map={tex} side={THREE.DoubleSide} roughness={1} />
@@ -293,6 +296,17 @@ export default function Underground() {
   return (
     <group>
       <Shell />
+      <Rug position={[-2.6, 0.005, 0.7]} size={1.5} round color="#5d5045" />
+      <Shadow size={[3.2, 1.3]} position={[-1.4, 0, -3.25]} />
+      <Shadow size={[0.8, 4.8]} position={[6.55, 0, 0]} />
+      <Shadow size={[1.8, 1.2]} position={[5.5, 0, 4.1]} />
+      <Shadow size={[2.0, 2.3]} position={[-5.6, 0, -2.15]} />
+      <Shadow size={[0.7, 0.7]} position={[-6.1, 0, -4.0]} round />
+      <Shadow size={[0.7, 0.7]} position={[1.4, 0, -3.7]} round />
+      <Shadow size={[0.6, 0.6]} position={[2.2, 0, 0.9]} round />
+      <Books position={[-5.0, 0.008, 0.2]} rotY={0.7} seed={8} n={5} />
+      <Books position={[4.2, 0.008, 4.2]} rotY={-0.4} seed={12} n={4} />
+      <Prop name="potted_plant_04" position={[-5.4, 0.008, 0.55]} scale={1.3} />
       <Words />
       <Stair />
       <Door />

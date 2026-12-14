@@ -8,3 +8,12 @@
 - City (scenes 01, 02, 08) is at night: charcoal sky, pale moon, lit tower windows, glowing billboards, amber street lamps and accents, no blue neon. Scene 08 is cooler and desaturated.
 - Performance: dpr capped at 1.5, few dynamic lights, no heavy post-processing.
 - After each stage, run `npm run build` and fix any errors before stopping.
+
+## Working efficiently (usage is limited)
+- Read docs/progress.md first. Don't re-explore the whole codebase. Open only the files the task needs.
+- Make targeted edits. Don't rewrite whole files.
+- No screenshots, fps benchmarks or headless test runs unless I ask. Just run npm run build to check.
+- Don't run npm run vo unless the narration text changed.
+- Keep reports short: what changed, which files, anything I need to check. No long tables.
+- If something is unclear, ask one short question instead of trying several approaches.
+- After each change, update progress.md in a few lines.

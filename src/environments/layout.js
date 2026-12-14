@@ -1,5 +1,7 @@
 // Clinic floor plan: three circular rooms in a row along +x, joined by short corridors, plus an entrance
 // corridor running south from the Scan Suite. Pure data, shared by Clinic.jsx and the scene bounds.
+import { quick } from '../state/tempo.js'
+
 export const ROOM_R = 6.4
 export const ROOMS = {
   scan: { x: 0, z: 0 }, // Scan Suite (scene 03)
@@ -60,7 +62,9 @@ export const APT_OBSTACLES = [
 ]
 
 // scene 07 timings (seconds): the Season 07 key syncs, then the three heads are held before the fade to scene 08
-export const SEASON_TIMES = { sync: 5, morph: 9.5, heads: 7.5 }
+// scene 08 (missed maintenance), seconds: the untouched dock, her mirror as it starts, the notifications, their fade
+export const DECAY_TIMES = { dock: 3, mirror: 4, alerts: 11, fade: 2.2 }
+export const SEASON_TIMES = { sync: quick(5), morph: quick(9.5), heads: quick(6.3) }
 
 // Underground (scene 09): a concrete room under the city, origin at the middle of the floor. Entry stair in the south-west
 // corner, exit door in the north wall.

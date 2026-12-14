@@ -1,4 +1,4 @@
-import { Environment, Lightformer } from '@react-three/drei'
+import { Hdri } from './look.jsx'
 import Underground from '../environments/Underground.jsx'
 import { UG_DOOR, UG_OBSTACLES } from '../environments/layout.js'
 import Walker from './Walker.jsx'
@@ -18,10 +18,7 @@ export default function UndergroundScene({ spawn, bounds, onExit }) {
       <pointLight position={[0.2, 2.4, 1.7]} intensity={9} distance={10} decay={1.4} color="#ffb766" />
       <pointLight position={[-1, 2.4, -3]} intensity={9} distance={10} decay={1.4} color="#ffb766" />
       <pointLight position={[3.5, 2.4, -3]} intensity={6} distance={9} decay={1.4} color="#ffc98f" />
-      <Environment resolution={128} frames={1}>
-        <color attach="background" args={['#14120f']} />
-        <Lightformer form="rect" intensity={0.6} position={[0, 3, 0]} scale={[8, 3, 1]} color="#ffb766" />
-      </Environment>
+      <Hdri env="underground" />
       <Underground />
       <Walker spawn={spawn} bounds={bounds} obstacles={UG_OBSTACLES} />
       <GuideMarker position={[UG_DOOR.x, 0, -3.3]} hide={1.6} />

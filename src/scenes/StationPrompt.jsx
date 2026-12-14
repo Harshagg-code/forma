@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
+import { hdr } from '../environments/finish.jsx'
 
 // floating "press E" label that turns to face the player; shows only while `near` holds
 export function StationPrompt({ position, label, near, enabled, onTrigger }) {
@@ -72,11 +73,11 @@ export function GuideMarker({ position, hide = 2.2, height = 2.6 }) {
     <group ref={grp} position={position}>
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.55, 0.62, 48]} />
-        <meshBasicMaterial ref={ring} color="#ffc27a" transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial ref={ring} color={hdr('#ffc27a', 2)} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, height / 2, 0]}>
         <cylinderGeometry args={[0.3, 0.3, height, 24, 1, true]} />
-        <meshBasicMaterial ref={col} map={tex} color="#ffffff" transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+        <meshBasicMaterial ref={col} map={tex} color={hdr('#ffd8a8', 2.4)} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
       </mesh>
     </group>
   )

@@ -16,6 +16,10 @@ import { FACE_PRESETS } from '../avatars/facePresets.js'
 import { FaceStudio, PortraitRow } from '../avatars/FaceStudio.jsx'
 import { faceMapBaseTexture, faceMapZoneTexture, FACE_MAP, glowTexture } from './canvasTextures.js'
 import { AMPOULE, ATELIER_MIRROR, CASE, CHAMBER, TRYON, CHAIR_POS, PROCEDURE, CORRIDOR_W, DESIGN_SCREEN, ENTRANCE_Z, HEAD_POS, ROOMS, ROOM_R, WALL_H } from './layout.js'
+import { glowMaterial, hdr, Sconce, washMaterial } from './finish.jsx'
+import { surface } from './surfaces.js'
+import { Plinth, Prop, Shadow } from './dressing.jsx'
+import { quick } from '../state/tempo.js'
 
 // The FORMA clinic (scenes 03-05): three circular pearl-white rooms joined by corridors, soft amber light.
 //   Scan Suite (x=0): the customer in a scanning chair, sensor ring, hologram panel
@@ -52,12 +56,16 @@ function solidArcs(gaps) {
 }
 const half = (w) => Math.asin(w / 2 / R)
 const EAST = Math.PI / 2, SOUTH = 0, WEST = (3 * Math.PI) / 2
+const SCONCE_AT = [40, 135, 225, 320].map((d) => (d * Math.PI) / 180)
+const FLOOR = surface('marble', { color: '#d6cebf', roughness: 0.42 })
+const CEILING = new THREE.MeshStandardMaterial({ color: '#b3a896', roughness: 1, emissive: '#e6d6bc', emissiveIntensity: 0.34 })
 
-function Room({ x, gaps }) {
+function Room({ x, gaps, sconces = SCONCE_AT }) {
   const arcs = useMemo(() => solidArcs(gaps), [gaps])
-  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f4eee4', roughness: 0.85, side: THREE.BackSide }), [])
+  const wall = surface('plaster', { color: '#e9e1d3', roughness: 0.92, side: THREE.BackSide })
   const silver = useMemo(() => { const m = mats.silver.clone(); m.side = THREE.BackSide; return m }, [])
-  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffd9a2', toneMapped: false, side: THREE.BackSide }), [])
+  const glow = useMemo(() => glowMaterial('#ffd09a', 1.9, { side: THREE.BackSide }), [])
+  const wash = useMemo(() => washMaterial('edge', '#ffb568', 0.3, THREE.BackSide), [])
   const seg = (radius, y, h, material, key) => arcs.map(([s, l], i) => (
     <mesh key={`${key}${i}`} position={[0, y, 0]} material={material}>
       <cylinderGeometry args={[radius, radius, h, 72, 1, true, s, l]} />
@@ -69,10 +77,14 @@ function Room({ x, gaps }) {
       {seg(R - 0.02, 1.0, 0.14, silver, 's')}
       {seg(R - 0.03, 0.5, 0.05, glow, 'lo')}
       {seg(R - 0.03, H - 0.4, 0.07, glow, 'hi')}
-      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[R + 0.05, 72]} /><meshStandardMaterial color="#d9d3c7" roughness={0.26} metalness={0.15} /></mesh>
+      {seg(R - 0.015, H - 1.15, 1.5, wash, 'wash')}
+      {sconces.map((a) => <Sconce key={a} h={0.55} position={[(R - 0.03) * Math.sin(a), 2.45, (R - 0.03) * Math.cos(a)]} rotation={[0, a + Math.PI, 0]} />)}
+      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[R + 0.05, 72]} /><primitive object={FLOOR} attach="material" /></mesh>
       <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.champagne}><ringGeometry args={[R * 0.52, R * 0.52 + 0.04, 96]} /></mesh>
-      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[R + 0.1, 72]} /><meshBasicMaterial color="#fff3de" toneMapped={false} /></mesh>
-      <mesh position={[0, H - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><ringGeometry args={[2.0, 2.06, 96]} /><meshBasicMaterial color="#ffd9a2" toneMapped={false} /></mesh>
+      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[R + 0.1, 72]} /><primitive object={CEILING} attach="material" /></mesh>
+      {/* recessed cove around the ceiling edge */}
+      <mesh position={[0, H - 0.015, 0]} rotation={[Math.PI / 2, 0, 0]}><ringGeometry args={[R - 0.42, R - 0.3, 96]} /><meshBasicMaterial color={hdr('#ffca8a', 2.2)} toneMapped={false} /></mesh>
+      <mesh position={[0, H - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><ringGeometry args={[2.0, 2.06, 96]} /><meshBasicMaterial color={hdr('#ffd09a', 1.9)} toneMapped={false} /></mesh>
     </group>
   )
 }
@@ -81,20 +93,22 @@ function Room({ x, gaps }) {
 function Corridor({ axis, from, to, w = CORRIDOR_W }) {
   const len = Math.abs(to - from)
   const mid = (from + to) / 2
-  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f4eee4', roughness: 0.85 }), [])
+  const wallMat = surface('plaster', { color: '#e9e1d3', roughness: 0.92 })
+  const wash = useMemo(() => washMaterial('edge', '#ffb568', 0.3), [])
   const rot = axis === 'x' ? 0 : Math.PI / 2
   return (
     <group position={axis === 'x' ? [mid, 0, 0] : [0, 0, mid]} rotation={[0, rot, 0]}>
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[0, H / 2, s * w / 2]} material={wallMat}><boxGeometry args={[len, H, 0.08]} /></mesh>
-          <mesh position={[0, 0.5, s * (w / 2 - 0.05)]} material={mats.champagne}><boxGeometry args={[len, 0.04, 0.02]} /></mesh>
-          <mesh position={[0, 1.0, s * (w / 2 - 0.05)]} material={mats.silver}><boxGeometry args={[len, 0.12, 0.02]} /></mesh>
+          <mesh position={[0, H / 2, s * w / 2]} material={wallMat}><bevelBoxGeometry args={[len, H, 0.08]} /></mesh>
+          <mesh position={[0, H - 0.75, s * (w / 2 - 0.045)]} rotation={[0, s > 0 ? Math.PI : 0, 0]} material={wash}><planeGeometry args={[len, 1.5]} /></mesh>
+          <mesh position={[0, 0.5, s * (w / 2 - 0.05)]} material={mats.champagne}><bevelBoxGeometry args={[len, 0.04, 0.02]} /></mesh>
+          <mesh position={[0, 1.0, s * (w / 2 - 0.05)]} material={mats.silver}><bevelBoxGeometry args={[len, 0.12, 0.02]} /></mesh>
         </group>
       ))}
-      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[len, w]} /><meshStandardMaterial color="#d9d3c7" roughness={0.26} metalness={0.15} /></mesh>
-      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[len, w]} /><meshBasicMaterial color="#fff3de" toneMapped={false} /></mesh>
-      <mesh position={[0, H - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[len, 0.12]} /><meshBasicMaterial color="#ffd9a2" toneMapped={false} /></mesh>
+      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[len, w]} /><primitive object={FLOOR} attach="material" /></mesh>
+      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[len, w]} /><primitive object={CEILING} attach="material" /></mesh>
+      <mesh position={[0, H - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[len, 0.12]} /><meshBasicMaterial color={hdr('#ffd09a', 1.9)} toneMapped={false} /></mesh>
     </group>
   )
 }
@@ -119,11 +133,11 @@ function EntranceDoor() {
   return (
     <group position={[0, 0, ENTRANCE_Z]}>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * (ENT_W / 2), 1.9, 0]} material={mats.chrome}><boxGeometry args={[0.12, 3.8, 0.16]} /></mesh>
+        <mesh key={s} position={[s * (ENT_W / 2), 1.9, 0]} material={mats.chrome}><bevelBoxGeometry args={[0.12, 3.8, 0.16]} /></mesh>
       ))}
-      <mesh position={[0, 3.8, 0]} material={mats.chrome}><boxGeometry args={[ENT_W + 0.12, 0.14, 0.16]} /></mesh>
+      <mesh position={[0, 3.8, 0]} material={mats.chrome}><bevelBoxGeometry args={[ENT_W + 0.12, 0.14, 0.16]} /></mesh>
       <mesh position={[0, 1.9, 0]}><planeGeometry args={[ENT_W, 3.8]} /><meshStandardMaterial color="#e8eef0" transparent opacity={0.12} depthWrite={false} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, 4.3, 0]} material={mats.porcelain}><boxGeometry args={[ENT_W + 0.4, 0.85, 0.2]} /></mesh>
+      <mesh position={[0, 4.3, 0]} material={mats.porcelain}><bevelBoxGeometry args={[ENT_W + 0.4, 0.85, 0.2]} /></mesh>
       <T position={[0, 4.3, 0.12]} size={0.5} letterSpacing={0.45}>FORMA</T>
       <T position={[0, 4.3, -0.12]} rotation={[0, Math.PI, 0]} size={0.5} letterSpacing={0.45}>FORMA</T>
     </group>
@@ -135,15 +149,15 @@ function EntranceDoor() {
 function ScanChair(props) {
   return (
     <group {...props}>
-      <mesh position={[0, 0.03, 0]} material={mats.chrome}><cylinderGeometry args={[0.45, 0.5, 0.06, 40]} /></mesh>
+      <mesh position={[0, 0.03, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.45, 0.5, 0.06, 40]} /></mesh>
       <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.47, 0.012, 8, 64]} /></mesh>
-      <mesh position={[0, 0.25, 0]} material={mats.chrome}><cylinderGeometry args={[0.06, 0.08, 0.4, 16]} /></mesh>
+      <mesh position={[0, 0.25, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.06, 0.08, 0.4, 16]} /></mesh>
       <RoundedBox args={[0.66, 0.12, 0.62]} radius={0.05} smoothness={4} position={[0, 0.34, 0.08]} material={mats.porcelain} />
       <RoundedBox args={[0.58, 0.64, 0.1]} radius={0.04} smoothness={4} position={[0, 0.72, -0.24]} rotation={[-0.12, 0, 0]} material={mats.porcelain} />
       {[-1, 1].map((s) => (
         <group key={s}>
           <RoundedBox args={[0.08, 0.05, 0.5]} radius={0.02} smoothness={3} position={[s * 0.33, 0.62, 0.08]} material={mats.porcelain} />
-          <mesh position={[s * 0.33, 0.48, -0.1]} material={mats.chrome}><cylinderGeometry args={[0.014, 0.014, 0.25, 8]} /></mesh>
+          <mesh position={[s * 0.33, 0.48, -0.1]} material={mats.chrome}><bevelCylinderGeometry args={[0.014, 0.014, 0.25, 8]} /></mesh>
         </group>
       ))}
     </group>
@@ -158,7 +172,7 @@ function Pedestal({ position, radius = 0.5, height = 1.05, children }) {
   return (
     <group position={position}>
       <mesh geometry={geo} material={mats.ivory} />
-      <mesh position={[0, height + 0.015, 0]} material={mats.chrome}><cylinderGeometry args={[radius * 0.94, radius * 0.94, 0.03, 48]} /></mesh>
+      <mesh position={[0, height + 0.015, 0]} material={mats.chrome}><bevelCylinderGeometry args={[radius * 0.94, radius * 0.94, 0.03, 48]} /></mesh>
       <group position={[0, height + 0.03, 0]}>{children}</group>
     </group>
   )
@@ -204,7 +218,7 @@ function ScanPanel({ phase, progress }) {
     if (phase === 'done') {
       if (t0.current === null) t0.current = clock.elapsedTime
       const t = clock.elapsedTime - t0.current
-      lines.current.forEach((g, i) => { if (g) g.visible = t > 0.3 + i * 1.5 })
+      lines.current.forEach((g, i) => { if (g) g.visible = t > quick(0.3 + i * 1.5) })
     } else {
       t0.current = null
       lines.current.forEach((g) => { if (g) g.visible = false })
@@ -334,7 +348,7 @@ function DesignScreen({ phase, selectedFace }) {
       <HoloPane position={[0, 1.9, 0]} w={6.6} h={3.4}>
         <T position={[0, 1.45, 0.01]} size={0.1} letterSpacing={0.3}>{COPY.design.interface}</T>
       </HoloPane>
-      <mesh position={[0, 0.1, 0]} material={mats.porcelain}><boxGeometry args={[6.8, 0.2, 0.5]} /></mesh>
+      <mesh position={[0, 0.1, 0]} material={mats.porcelain}><bevelBoxGeometry args={[6.8, 0.2, 0.5]} /></mesh>
       <ScreenAvatars phase={phase} selectedFace={selectedFace} />
     </group>
   )
@@ -344,10 +358,10 @@ function DesignScreen({ phase, selectedFace }) {
 function Machine({ position, rotY = 0 }) {
   return (
     <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.55, 0]} material={mats.porcelain}><boxGeometry args={[1.1, 1.1, 0.9]} /></mesh>
-      <mesh position={[0, 1.12, 0]} material={mats.champagne}><boxGeometry args={[1.12, 0.03, 0.92]} /></mesh>
-      <mesh position={[0, 1.55, 0]} material={mats.chrome}><cylinderGeometry args={[0.05, 0.05, 0.9, 12]} /></mesh>
-      <mesh position={[0.3, 2.0, 0.1]} rotation={[0, 0, -1.0]} material={mats.chrome}><cylinderGeometry args={[0.04, 0.04, 0.8, 12]} /></mesh>
+      <mesh position={[0, 0.55, 0]} material={mats.porcelain}><bevelBoxGeometry args={[1.1, 1.1, 0.9]} /></mesh>
+      <mesh position={[0, 1.12, 0]} material={mats.champagne}><bevelBoxGeometry args={[1.12, 0.03, 0.92]} /></mesh>
+      <mesh position={[0, 1.55, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.05, 0.05, 0.9, 12]} /></mesh>
+      <mesh position={[0.3, 2.0, 0.1]} rotation={[0, 0, -1.0]} material={mats.chrome}><bevelCylinderGeometry args={[0.04, 0.04, 0.8, 12]} /></mesh>
       <mesh position={[0.66, 1.78, 0.1]} material={mats.chrome}><sphereGeometry args={[0.09, 16, 12]} /></mesh>
     </group>
   )
@@ -355,8 +369,8 @@ function Machine({ position, rotY = 0 }) {
 
 // Glass fabrication chamber: a platform, a ring gantry that rises with the print, and the Preview Mask
 // built layer by layer. The mask is clipped by a rising world-space plane; when done it glides to the display case.
-const PRINT_DELAY = 2.6 // s of camera travel before printing begins
-const PRINT_SECONDS = 14
+const PRINT_DELAY = quick(2.6) // s of camera travel before printing begins
+const PRINT_SECONDS = quick(14)
 const LAYERS = 812
 const MASK_S = 0.55
 const MASK_PLATFORM_Y = 0.92 + 0.34
@@ -416,7 +430,7 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
     // done: glide the finished mask from the platform to the display case
     if (phase === 'done') {
       if (doneAt.current === null) doneAt.current = clock.elapsedTime
-      const g = clamp01((clock.elapsedTime - doneAt.current) / 2.6)
+      const g = clamp01((clock.elapsedTime - doneAt.current) / quick(2.6))
       const e = g < 0.5 ? 4 * g * g * g : 1 - Math.pow(-2 * g + 2, 3) / 2
       const from = chamberPos.clone().add(new THREE.Vector3(0, MASK_PLATFORM_Y, 0))
       const to = casePos.clone().add(new THREE.Vector3(0, MASK_CASE_Y, 0))
@@ -427,7 +441,7 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
     // pickup: the mask lifts out of the case towards the viewer and is taken (it reappears on her face at the mirror)
     if (phase === 'pickup') {
       if (pickAt.current === null) pickAt.current = clock.elapsedTime
-      const g = clamp01((clock.elapsedTime - pickAt.current) / 2.0)
+      const g = clamp01((clock.elapsedTime - pickAt.current) / quick(2.0))
       const e = 1 - Math.pow(1 - g, 3)
       m.position.copy(casePos).add(new THREE.Vector3(0, MASK_CASE_Y + 0.1 * e, 0)).addScaledVector(new THREE.Vector3(Math.sin(CASE.rotY), 0, Math.cos(CASE.rotY)), 1.3 * e)
       m.rotation.y = CASE.rotY
@@ -439,15 +453,15 @@ function FabricationChamber({ phase, selectedFace, onPrinted }) {
   return (
     <group>
       <group position={CHAMBER.pos} rotation={[0, CHAMBER.rotY, 0]}>
-        <mesh position={[0, 0.46, 0]} material={mats.porcelain}><boxGeometry args={[2.2, 0.92, 2.2]} /></mesh>
-        <mesh position={[0, 0.93, 0]} material={mats.chrome}><cylinderGeometry args={[0.5, 0.5, 0.03, 40]} /></mesh>
+        <mesh position={[0, 0.46, 0]} material={mats.porcelain}><bevelBoxGeometry args={[2.2, 0.92, 2.2]} /></mesh>
+        <mesh position={[0, 0.93, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.5, 0.5, 0.03, 40]} /></mesh>
         <mesh position={[0, 0.94, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.champagne}><ringGeometry args={[0.52, 0.56, 48]} /></mesh>
         {/* glass walls, frame posts, top plate */}
-        <mesh position={[0, 1.95, 0]} material={glass}><boxGeometry args={[2.1, 2.0, 2.1]} /></mesh>
+        <mesh position={[0, 1.95, 0]} material={glass}><bevelBoxGeometry args={[2.1, 2.0, 2.1]} /></mesh>
         {[[-1.05, -1.05], [1.05, -1.05], [-1.05, 1.05], [1.05, 1.05]].map(([x, z]) => (
-          <mesh key={`${x}${z}`} position={[x, 1.95, z]} material={mats.chrome}><boxGeometry args={[0.05, 2.0, 0.05]} /></mesh>
+          <mesh key={`${x}${z}`} position={[x, 1.95, z]} material={mats.chrome}><bevelBoxGeometry args={[0.05, 2.0, 0.05]} /></mesh>
         ))}
-        <mesh position={[0, 2.97, 0]} material={mats.porcelain}><boxGeometry args={[2.3, 0.14, 2.3]} /></mesh>
+        <mesh position={[0, 2.97, 0]} material={mats.porcelain}><bevelBoxGeometry args={[2.3, 0.14, 2.3]} /></mesh>
         {/* print head: a champagne ring with a glowing point, rising with the layer */}
         <group ref={carriage} position={[0, MASK_PLATFORM_Y - 0.4, 0]}>
           <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.36, 0.012, 8, 64]} /></mesh>
@@ -482,13 +496,13 @@ function DisplayCase({ phase }) {
   })
   return (
     <group position={CASE.pos} rotation={[0, CASE.rotY, 0]}>
-      <mesh position={[0, 0.5, 0]} material={mats.ivory}><boxGeometry args={[1.0, 1.0, 1.0]} /></mesh>
-      <mesh position={[0, 1.01, 0]} material={mats.chrome}><boxGeometry args={[1.04, 0.03, 1.04]} /></mesh>
-      <mesh position={[0, 1.6, 0]} material={glass}><boxGeometry args={[0.96, 1.2, 0.96]} /></mesh>
+      <mesh position={[0, 0.5, 0]} material={mats.ivory}><bevelBoxGeometry args={[1.0, 1.0, 1.0]} /></mesh>
+      <mesh position={[0, 1.01, 0]} material={mats.chrome}><bevelBoxGeometry args={[1.04, 0.03, 1.04]} /></mesh>
+      <mesh position={[0, 1.6, 0]} material={glass}><bevelBoxGeometry args={[0.96, 1.2, 0.96]} /></mesh>
       {[[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]].map(([x, z]) => (
-        <mesh key={`${x}${z}`} position={[x, 1.6, z]} material={mats.chrome}><boxGeometry args={[0.03, 1.2, 0.03]} /></mesh>
+        <mesh key={`${x}${z}`} position={[x, 1.6, z]} material={mats.chrome}><bevelBoxGeometry args={[0.03, 1.2, 0.03]} /></mesh>
       ))}
-      <mesh position={[0, 2.21, 0]} material={mats.chrome}><boxGeometry args={[1.0, 0.03, 1.0]} /></mesh>
+      <mesh position={[0, 2.21, 0]} material={mats.chrome}><bevelBoxGeometry args={[1.0, 0.03, 1.0]} /></mesh>
       <mesh position={[0, 2.18, 0]} rotation={[Math.PI / 2, 0, 0]} material={glow}>
         <ringGeometry args={[0.3, 0.34, 48]} />
       </mesh>
@@ -512,7 +526,7 @@ function AtelierMirror({ active }) {
       <mesh position={[x, y, z - 0.03]} material={mats.charcoal}><planeGeometry args={[m.w + 0.14, m.h + 0.14]} /></mesh>
       <primitive object={mirror} position={m.pos} />
       {[[0, m.h / 2 + 0.04, m.w + 0.14, 0.05], [0, -m.h / 2 - 0.04, m.w + 0.14, 0.05], [-m.w / 2 - 0.04, 0, 0.05, m.h + 0.14], [m.w / 2 + 0.04, 0, 0.05, m.h + 0.14]].map(([dx, dy, w, h], i) => (
-        <mesh key={i} position={[x + dx, y + dy, z + 0.01]} material={mats.champagne}><boxGeometry args={[w, h, 0.04]} /></mesh>
+        <mesh key={i} position={[x + dx, y + dy, z + 0.01]} material={mats.champagne}><bevelBoxGeometry args={[w, h, 0.04]} /></mesh>
       ))}
     </group>
   )
@@ -524,7 +538,7 @@ const FACE_IMAGE = [TRYON.pos[0], 1.6, 2 * ATELIER_MIRROR.pos[2] - (TRYON.pos[2]
 const CALL_POS = [[0.3, -0.12, 1], [-0.3, -0.24, -1], [0.3, 0.2, 1]] // dx, dy from the face image, side (1: label on the right)
 function Callouts() {
   useEffect(() => {
-    const ts = [2.8, 4.8, 6.8].map((s) => setTimeout(() => sfx('tick'), s * 1000))
+    const ts = [2.8, 4.8, 6.8].map((s) => setTimeout(() => sfx('tick'), quick(s) * 1000))
     return () => ts.forEach(clearTimeout)
   }, [])
   return (
@@ -578,7 +592,7 @@ function Atelier({ phase, selectedFace, onPrinted }) {
 // Ampoule sits in a glass case across the room; activating it starts the sequence (phase from ClinicScene).
 //   phase: 'walk' | 'authorising' | 'applying' | 'done'
 
-export const PERM = { authorise: 7.6, zone: 1.5, settle: 3.2 } // seconds: lines, per zone, reveal after the last zone
+export const PERM = { authorise: quick(7.6), zone: quick(1.5), settle: quick(3.2) } // seconds: lines, per zone, reveal after the last zone
 const ZONE_V = [[0, 0.067], [0.053, -0.02], [0, -0.09], [0, -0.122], [0.088, 0.045], [0, -0.19]] // arm target per zone (u, v)
 const NY = Math.sin(RECLINE), NZ = Math.cos(RECLINE) // face normal, chair-local
 const UY = Math.cos(RECLINE), UZ = -Math.sin(RECLINE) // towards the top of the head
@@ -594,9 +608,9 @@ const clampN = (v, a, b) => Math.min(b, Math.max(a, v))
 function ProcedureChair() {
   return (
     <group>
-      <mesh position={[0, 0.03, 0.05]} material={mats.chrome}><cylinderGeometry args={[0.55, 0.6, 0.06, 48]} /></mesh>
+      <mesh position={[0, 0.03, 0.05]} material={mats.chrome}><bevelCylinderGeometry args={[0.55, 0.6, 0.06, 48]} /></mesh>
       <mesh position={[0, 0.03, 0.05]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.575, 0.012, 8, 64]} /></mesh>
-      <mesh position={[0, 0.27, -0.05]} material={mats.chrome}><cylinderGeometry args={[0.07, 0.1, 0.5, 20]} /></mesh>
+      <mesh position={[0, 0.27, -0.05]} material={mats.chrome}><bevelCylinderGeometry args={[0.07, 0.1, 0.5, 20]} /></mesh>
       {/* seat, back (tipped to RECLINE), head rest and leg rest */}
       <RoundedBox args={[0.66, 0.1, 0.55]} radius={0.045} smoothness={4} position={[0, 0.5, 0.08]} material={mats.porcelain} />
       <group position={[0, 0.786, -0.474]} rotation={[-RECLINE, 0, 0]}>
@@ -745,7 +759,7 @@ function ProcedureStation({ phase, face }) {
 
       {/* robotic arm: floor plate and column behind her head, shoulder, upper arm, elbow, forearm, wrist, applicator */}
       <group>
-        <mesh position={[0, 0.03, SHOULDER[2]]} material={mats.chrome}><cylinderGeometry args={[0.34, 0.38, 0.06, 40]} /></mesh>
+        <mesh position={[0, 0.03, SHOULDER[2]]} material={mats.chrome}><bevelCylinderGeometry args={[0.34, 0.38, 0.06, 40]} /></mesh>
         <mesh position={[0, SHOULDER[1] / 2, SHOULDER[2]]} material={mats.porcelain}><cylinderGeometry args={[0.09, 0.12, SHOULDER[1], 24]} /></mesh>
         <mesh position={[0, 0.9, SHOULDER[2]]} rotation={[Math.PI / 2, 0, 0]} material={mats.champagne}><torusGeometry args={[0.105, 0.008, 8, 40]} /></mesh>
         <group position={SHOULDER}>
@@ -761,8 +775,8 @@ function ProcedureStation({ phase, face }) {
                   <group position={[0, 0, L2]}>
                     <mesh material={mats.chrome}><sphereGeometry args={[0.065, 18, 12]} /></mesh>
                     <group ref={arm.wrist}>
-                      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]} material={mats.silver}><cylinderGeometry args={[0.05, 0.035, 0.2, 24]} /></mesh>
-                      <mesh position={[0, 0, TOOL - 0.03]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.045, 0.045, 0.012, 28]} /><meshStandardMaterial ref={lens} color="#f6e4b8" emissive="#ffc27a" emissiveIntensity={0.6} /></mesh>
+                      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]} material={mats.silver}><bevelCylinderGeometry args={[0.05, 0.035, 0.2, 24]} /></mesh>
+                      <mesh position={[0, 0, TOOL - 0.03]} rotation={[Math.PI / 2, 0, 0]}><bevelCylinderGeometry args={[0.045, 0.045, 0.012, 28]} /><meshStandardMaterial ref={lens} color="#f6e4b8" emissive="#ffc27a" emissiveIntensity={0.6} /></mesh>
                       <mesh position={[0, 0, TOOL + GAP / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={4}>
                         <cylinderGeometry args={[0.1, 0.02, GAP, 28, 1, true]} />
                         <meshBasicMaterial ref={beam} color="#ff9a2e" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} fog={false} />
@@ -797,11 +811,11 @@ function AmpouleCase({ phase }) {
   return (
     <group position={AMPOULE.pos} rotation={[0, AMPOULE.rotY, 0]}>
       <Pedestal position={[0, 0, 0]} radius={0.5} height={1.0}>
-        <mesh position={[0, 0.5, 0]} material={glass}><boxGeometry args={[0.8, 1.0, 0.8]} /></mesh>
+        <mesh position={[0, 0.5, 0]} material={glass}><bevelBoxGeometry args={[0.8, 1.0, 0.8]} /></mesh>
         {[[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].map(([x, z]) => (
-          <mesh key={`${x}${z}`} position={[x, 0.5, z]} material={mats.chrome}><boxGeometry args={[0.025, 1.0, 0.025]} /></mesh>
+          <mesh key={`${x}${z}`} position={[x, 0.5, z]} material={mats.chrome}><bevelBoxGeometry args={[0.025, 1.0, 0.025]} /></mesh>
         ))}
-        <mesh position={[0, 1.01, 0]} material={mats.chrome}><boxGeometry args={[0.84, 0.025, 0.84]} /></mesh>
+        <mesh position={[0, 1.01, 0]} material={mats.chrome}><bevelBoxGeometry args={[0.84, 0.025, 0.84]} /></mesh>
         <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} material={ring}><ringGeometry args={[0.28, 0.32, 48]} /></mesh>
         <Showpiece y={0.16} scale={0.6}>
           <PermanenceCartridge />
@@ -842,12 +856,42 @@ const gapsAtelier = [{ a: WEST, half: half(CORRIDOR_W) }, { a: EAST, half: half(
 const gapsPerm = [{ a: WEST, half: half(CORRIDOR_W) }]
 const edge = (w) => Math.sqrt(R * R - (w / 2) ** 2) - 0.05 // where a corridor leaves the circular wall
 
+// plants and vessels on plinths against the walls, clear of doors, stations, sconces and lettering
+const DRESS = [
+  [ROOMS.scan.x, 62, 'potted_plant_02', 0.75], [ROOMS.scan.x, 298, 'ceramic_vase_04', 1.1], [ROOMS.scan.x, 155, 'ceramic_vase_01', 1], [ROOMS.scan.x, 205, 'potted_plant_02', 0.75],
+  [ROOMS.atelier.x, 62, 'potted_plant_02', 0.75], [ROOMS.atelier.x, 235, 'ceramic_vase_01', 1.1], [ROOMS.atelier.x, 305, 'potted_plant_02', 0.75],
+  [ROOMS.permanence.x, 105, 'ceramic_vase_04', 1.1], [ROOMS.permanence.x, 340, 'potted_plant_02', 0.75], [ROOMS.permanence.x, 20, 'ceramic_vase_01', 1],
+]
+function Dressing() {
+  return (
+    <group>
+      {DRESS.map(([x, deg, name, scale]) => {
+        const a = (deg * Math.PI) / 180
+        const plant = name.startsWith('potted')
+        return (
+          <Plinth key={`${x}-${deg}`} position={[x + 6.08 * Math.sin(a), 0, 6.08 * Math.cos(a)]} h={plant ? 0.55 : 0.8}>
+            <Prop name={name} scale={scale} rotation={[0, a, 0]} />
+          </Plinth>
+        )
+      })}
+      {/* grounding under the stations */}
+      <Shadow size={[1.0, 1.0]} position={[CHAIR_POS[0], 0, CHAIR_POS[2]]} round />
+      <Shadow size={[1.6, 0.6]} position={DESIGN_SCREEN.pos} rotY={DESIGN_SCREEN.rotY} />
+      <Shadow size={[1.5, 1.5]} position={CHAMBER.pos} round />
+      <Shadow size={[1.0, 1.0]} position={CASE.pos} round />
+      <Shadow size={[1.0, 1.0]} position={AMPOULE.pos} round />
+      <Shadow size={[1.0, 2.2]} position={PROCEDURE.pos} rotY={PROCEDURE.rotY} opacity={0.45} />
+    </group>
+  )
+}
+
 export default function Clinic({ scanPhase, scanProgress, boost, onScanDone, atelierPhase, selectedFace, onPrinted, permanencePhase }) {
   const c1 = edge(CORRIDOR_W)
   return (
     <group>
+      <Dressing />
       <Room x={ROOMS.scan.x} gaps={gapsScan} />
-      <Room x={ROOMS.atelier.x} gaps={gapsAtelier} />
+      <Room x={ROOMS.atelier.x} gaps={gapsAtelier} sconces={[SCONCE_AT[0], SCONCE_AT[2], SCONCE_AT[3]]} />
       <Room x={ROOMS.permanence.x} gaps={gapsPerm} />
       <Corridor axis="x" from={ROOMS.scan.x + c1} to={ROOMS.atelier.x - c1} />
       <Corridor axis="x" from={ROOMS.atelier.x + c1} to={ROOMS.permanence.x - c1} />

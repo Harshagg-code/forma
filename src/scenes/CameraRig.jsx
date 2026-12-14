@@ -3,12 +3,14 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { SHOTS, easeInOutCubic } from './cameraShots.js'
 import usePointer from './usePointer.js'
+import { sway } from './sway.js'
+import { TEMPO } from '../state/tempo.js'
 
 // Moves the camera between shots with eased transitions, plus smoothed mouse parallax on top.
 // `shot` is a name from SHOTS or a shot object { pos, target, duration, via? }; `via` ({ pos, target })
 // bends the move into a curve (quadratic Bezier) for glides. `initial` is a name or { pos, target }.
 // onArrive fires once when a move finishes. No orbit controls.
-export default function CameraRig({ shot, initial, fov = 40, parallax = 1, onArrive }) {
+export default function CameraRig({ shot, initial, fov = 40, parallax = 1, tempo = TEMPO, onArrive }) {
   const camera = useThree((s) => s.camera)
   const pointer = usePointer()
   const cur = useRef(null) // current base pose (without parallax)
@@ -25,7 +27,7 @@ export default function CameraRig({ shot, initial, fov = 40, parallax = 1, onArr
   useEffect(() => {
     const def = typeof shot === 'object' ? shot : SHOTS[shot]
     move.current = {
-      duration: def.duration,
+      duration: def.duration / tempo,
       fromPos: cur.current.pos.clone(),
       fromTgt: cur.current.tgt.clone(),
       toPos: new THREE.Vector3(...def.pos),
@@ -34,7 +36,7 @@ export default function CameraRig({ shot, initial, fov = 40, parallax = 1, onArr
       viaTgt: def.via ? new THREE.Vector3(...def.via.target) : null,
       t0: null,
     }
-  }, [shot])
+  }, [shot, tempo])
 
   useFrame(({ clock }, dt) => {
     const m = move.current
@@ -64,7 +66,8 @@ export default function CameraRig({ shot, initial, fov = 40, parallax = 1, onArr
     }
     par.current.x += (pointer.current.x * 0.4 * parallax - par.current.x) * k
     par.current.y += (-pointer.current.y * 0.14 * parallax - par.current.y) * k
-    camera.position.set(cur.current.pos.x + par.current.x, cur.current.pos.y + par.current.y, cur.current.pos.z)
+    const t = clock.elapsedTime
+    camera.position.set(cur.current.pos.x + par.current.x + sway(t * 0.7) * 0.006, cur.current.pos.y + par.current.y + sway(t * 1.1 + 2) * 0.004, cur.current.pos.z)
     camera.lookAt(cur.current.tgt)
   })
   return null

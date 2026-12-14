@@ -3,8 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 const FadeContext = createContext(null)
 
 // Reusable fade-through-ivory. fadeThrough(fn) fades out, runs fn at full cover, fades back in.
-// Total time is ~2 * HALF ms (1.2s).
-const HALF = 600
+// Total time is ~2 * HALF ms (0.8s).
+const HALF = 400
 
 export function FadeProvider({ children }) {
   const [covered, setCovered] = useState(true) // start covered, fade in on load

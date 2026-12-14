@@ -13,8 +13,8 @@ import DesignUI from './ui/DesignUI.jsx'
 import PermanenceUI from './ui/PermanenceUI.jsx'
 import ApartmentUI from './ui/ApartmentUI.jsx'
 import SeasonUI from './ui/SeasonUI.jsx'
-import PhoneUI from './ui/PhoneUI.jsx'
-import LapseUI from './ui/LapseUI.jsx'
+import DecayUI from './ui/DecayUI.jsx'
+import DevTimer from './ui/DevTimer.jsx'
 import ArchiveUI from './ui/ArchiveUI.jsx'
 import EndUI from './ui/EndUI.jsx'
 import UndergroundUI from './ui/UndergroundUI.jsx'
@@ -28,6 +28,7 @@ const CityScene = lazy(() => import('./scenes/CityScene.jsx')) // one chunk per 
 const ApartmentScene = lazy(() => import('./scenes/ApartmentScene.jsx')) // one chunk per environment
 const UndergroundScene = lazy(() => import('./scenes/UndergroundScene.jsx')) // one chunk per environment
 const ArchiveScene = lazy(() => import('./scenes/ArchiveScene.jsx')) // one chunk per environment
+import { PostFX } from './scenes/look.jsx'
 import AvatarDebug from './avatars/AvatarDebug.jsx'
 
 function Shell() {
@@ -82,8 +83,7 @@ function Shell() {
             scene={state.stage}
             maskBeat={maskHome}
             onBeat={beat}
-            onLapse={(phase) => fadeThrough(() => actions.setLapsePhase(phase))}
-            lapsePhase={state.lapsePhase}
+            decayPhase={state.decayPhase}
             spawn={maskHome ? getScene(6).spawn : scene.spawn}
             bounds={maskHome ? getScene(6).bounds : scene.bounds}
             homePhase={state.homePhase}
@@ -100,6 +100,7 @@ function Shell() {
         )}
         {env === 'city' && <CityScene key={state.stage} variant={cityVariant} spawn={scene.spawn} bounds={scene.bounds} onExit={() => fadeThrough(actions.nextScene)} scanPhase={state.scanPhase} onScan={actions.startScan} onScanDone={actions.finishScan} />}
         </Suspense>
+        {env && <PostFX env={env} quality={state.quality} />}
       </Canvas>
       <div className="overlay">
         {state.stage === 'landing' && <Landing />}
@@ -107,11 +108,10 @@ function Shell() {
         {env === 'clinic' && clinicStep === 'design' && <DesignUI />}
         {env === 'clinic' && clinicStep === 'permanence' && <PermanenceUI />}
         {state.stage === 6 && <ApartmentUI />}
-        {state.stage === 6 && state.homePhase === 'phone' && <PhoneUI onDone={() => fadeThrough(actions.nextScene)} />}
         {state.stage === 7 && <SeasonUI />}
         {state.stage === 1 && <div className="guide">{COPY.guidance.city1}</div>}
         {state.stage === 2 && state.scanPhase === 'done' && <div className="guide guide--late">{COPY.guidance.city2}</div>}
-        {state.stage === 8 && <LapseUI />} {/* the old Drift overlay (COPY.drift) is kept in copy.js but no longer shown */}
+        {state.stage === 8 && <DecayUI />} {/* the old Drift overlay (COPY.drift) is kept in copy.js but no longer shown */}
         {state.stage === 9 && <UndergroundUI />}
         {state.stage === 10 && <ArchiveUI />}
         {state.stage === 'end' && <EndUI />}
@@ -120,6 +120,7 @@ function Shell() {
       <AudioLayer />
       <Hud />
       <Subtitles />
+      <DevTimer />
     </div>
   )
 }

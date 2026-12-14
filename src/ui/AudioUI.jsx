@@ -35,20 +35,10 @@ export function AudioLayer() {
     if (state.stage === 4 && (state.atelierPhase === 'tryon' || state.atelierPhase === 'home')) audio.playBeat(4, state.atelierPhase)
   }, [state.stage, state.atelierPhase])
 
-  // scene 06's phone beat
-  useEffect(() => {
-    if (state.stage === 6 && state.homePhase === 'phone') audio.playBeat(6, 'phone')
-  }, [state.stage, state.homePhase])
-
   // scene 07: the face changes at her mirror
   useEffect(() => {
     if (state.stage === 7 && state.seasonPhase === 'morph') audio.playBeat(7, 'morph')
   }, [state.stage, state.seasonPhase])
-
-  // scene 08's steps: the lapse narrates as it goes
-  useEffect(() => {
-    if (state.stage === 8 && state.lapsePhase !== 'start') audio.playBeat(8, state.lapsePhase)
-  }, [state.stage, state.lapsePhase])
 
   // the archive's silence
   useEffect(() => {
@@ -65,11 +55,11 @@ export function AudioLayer() {
     note('scan', state.scanPhase, { scanning: 'scan', done: 'confirm' })
     note('atelier', state.atelierPhase, { design: 'confirm', print: 'activate', done: 'confirm', pickup: 'activate', tryon: 'confirm', timecard: 'whoosh', return: 'confirm' })
     note('perm', state.permanencePhase, { authorising: 'confirm', applying: 'activate', done: 'confirm' })
-    note('home', state.homePhase, { pickup: 'activate', docking: 'activate', key: 'confirm', done: 'confirm', phone: 'activate' })
-    note('lapse', state.lapsePhase, { step1: 'whoosh', step2: 'whoosh', step3: 'whoosh', end: 'tick' })
+    note('home', state.homePhase, { pickup: 'activate', docking: 'activate', key: 'confirm', done: 'confirm' })
+    note('decay', state.decayPhase, { mirror: 'whoosh', alerts: 'glitch' })
     note('season', state.seasonPhase, { syncing: 'activate', morph: 'scan', heads: 'confirm' })
     note('archive', state.archivePhase, { silence: 'activate' })
-  }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase, state.lapsePhase])
+  }, [state.scanPhase, state.atelierPhase, state.permanencePhase, state.homePhase, state.seasonPhase, state.archivePhase, state.decayPhase])
 
   // every button gets a soft click; M mutes, C toggles subtitles
   useEffect(() => {
@@ -98,6 +88,7 @@ export function Hud() {
     const onKey = (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.code === 'KeyM') { audio.sfx('toggle'); actions.toggleMute() }
+      if (e.code === 'KeyQ') { audio.sfx('toggle'); actions.toggleQuality() }
       if (e.code === 'KeyC') { audio.sfx('toggle'); actions.toggleSubtitles() }
     }
     window.addEventListener('keydown', onKey)
@@ -119,6 +110,7 @@ export function Hud() {
         </div>
       )}
       <div className="hud-tools">
+        <button className={`hud-btn hud-btn--q ${state.quality === 'high' ? 'hud-btn--on' : ''}`} onClick={actions.toggleQuality} aria-pressed={state.quality === 'high'} aria-label="High quality (Q)" title="High quality (Q)">HQ</button>
         <button className={`hud-btn ${state.subtitlesOn ? 'hud-btn--on' : ''}`} onClick={actions.toggleSubtitles} aria-pressed={state.subtitlesOn} aria-label="Subtitles (C)" title="Subtitles (C)">{Icon.cc}</button>
         <button className={`hud-btn ${state.muted ? 'hud-btn--on' : ''}`} onClick={actions.toggleMute} aria-pressed={state.muted} aria-label={state.muted ? 'Unmute (M)' : 'Mute (M)'} title={state.muted ? 'Unmute (M)' : 'Mute (M)'}>{state.muted ? Icon.mute : Icon.sound}</button>
         <button className="hud-btn" onClick={restart} aria-label="Restart" title="Restart">{Icon.restart}</button>

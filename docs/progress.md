@@ -270,3 +270,114 @@ Scene count and `?scene=N` are unchanged. Scene 04 gained five `atelierPhase` va
 - **Ambient (Part C).** The beds already crossfade between scenes. Now the end screen keeps the quiet archive bed (it used to go silent), and the city, clinic and apartment beds each have sparse events (a far vehicle or vent swell, now and then a soft chime) every 6–16 s so a long walk is never dead air. The archive's silence in scene 10 is deliberate and was kept.
 - **Walk times** (walk 2 m/s): the longest idle stretches are scene 02's walk to the clinic door (about 10 s), scene 03's walk between the scan room and the atelier (about 6 s) and scene 01's walk to the archway (about 6 s). Nothing is over 15 s, so no trigger was moved; the narration and the new ambient events fill them.
 - **Checked** (headless Chrome, dev server): scene 02 shows the new "PREVIEW APPROVAL" boards; scene 09 resolves `/audio/vo/scene-09.mp3` from the manifest, and its subtitle cues advance with the audio (sentence 3, then 4). `npm run vo` runs end to end (20 files, 2.1 MB; a second run skips everything unchanged); the production build copies public/audio/vo. **Not checked:** how it sounds (I can't listen), the ducking level by ear, the scene 10 archive statement with the third line on screen, and the new ambient events by ear.
+
+## Polish 1, Pass A — visual quality (awaiting approval before Pass B)
+Visual only: no story, scene order, trigger, layout or collision changes. New dependency (approved): `@react-three/postprocessing`.
+- **Post** (`src/scenes/look.jsx`, one config with per-scene tweaks): ACES tone mapping, bloom on over-bright sources only (threshold 1.05), vignette, faint grain, SMAA. Not mounted on the landing screen.
+- **Environment light:** one Poly Haven CC0 HDRI (1k, `public/hdri/`, about 8 MB in all) per environment replaces the Lightformer rigs. They are white-balanced toward warm ivory (the originals turned the city and archive blue and cold). Hemisphere, directional and point lights are lowered to match.
+- **Practical lights** (`src/environments/finish.jsx`): cove glow and wall wash in the clinic, apartment and archive; sconces in all three; a table lamp on the apartment sideboard. They are glowing meshes plus additive washes, so no extra real lights.
+- **Bevels:** boxes and capped cylinders in the environments and products have softened edges.
+- **Materials:** porcelain, silver, chrome, charcoal, stone, floors and the city plaza are rougher; no flat pure white or black surfaces.
+- **Quality toggle:** HQ button or Q (`?quality=low`). Today low only removes grain; Pass B's AO and depth of field will hang off the same switch.
+- **Walk-to beacons** were brightened, because the new tone mapping made them faint.
+
+### Screenshots
+Before and after per view in `docs/polish1/before` and `docs/polish1/after`; side by side (left before, right after) in `docs/polish1/compare`.
+
+### Frame rate
+Headless Chrome, M3 Pro GPU, 1400x850 at dpr 1.5, frame cap off. These are throughput figures for comparison, not what a viewer sees.
+
+| View | Before | After, high | After, low |
+|---|---|---|---|
+| city 01 | 379 | 206 | 215 |
+| city 02 | 338 | 208 | 217 |
+| clinic 03 | 515 | 228 | 240 |
+| clinic 04 | 490 | 222 | 235 |
+| clinic 05 | 496 | 222 | 241 |
+| apartment 06 | 362 | 190 | 201 |
+| apartment 07 | 395 | 208 | 220 |
+| apartment 08 | 392 | 207 | 220 |
+| underground 09 | 411 | 212 | 224 |
+| archive 10 | 668 | 260 | 278 |
+
+- **Checked:** build passes; all ten views render with no console errors; start from the landing screen and the Q toggle work.
+- **Not checked:** a slower GPU; every beat of the story under the new look (only the ten views above); the procedure close-up and the end screen.
+- **Known issues.** A soft hotspot remains on the clinic ceiling; the FORMA and PERMANENCE SUITE wall lettering is faint (it was before too).
+
+## Polish 1, Pass B — visual quality
+Visual only: no story, scene order, trigger, layout or collision changes. Pass A was approved first; the city was then warmed toward amber (retinted HDRI, sky fill and tower glass).
+- **Grounding:** soft contact shadows under furniture and standing characters (baked decals, no shadow maps), plus N8AO at half resolution.
+- **Textures** (`public/textures`, 1.3 MB): marble, plaster, oak, walnut, linen, concrete (Poly Haven) and brushed metal (ambientCG), all CC0. `src/environments/surfaces.js` tiles them in world metres and uses them as greyscale detail, so palette colours are unchanged. The city plaza keeps its drawn paving.
+- **Set dressing** (`src/environments/dressing.jsx`, `public/models/props`, 3.5 MB): Poly Haven plants, vases, bowl and photo frame; books, sheer curtains, rugs and framed abstracts made in code. Placed on furniture, on walls or between the walk bounds and the walls. The city got no new props.
+- **Depth of field:** only in the try-on mirror, procedure, wand, upgrade and lapse shots, plus the dock shot that opens the lapse. A mirror records the depth of its glass, so the reflection stays sharp and only things in front of it blur.
+- **Camera:** shots that jumped now glide; the hand-back from a guided shot to walking eases over 1.2 s; a very slight idle sway (off with reduced motion).
+- **Low quality** (HQ button, Q or `?quality=low`) now removes AO, depth of field, bloom and grain.
+- **Debug:** `?scene=5&phase=applying` added.
+
+### Screenshots
+`docs/polish1/pass-b/before`, `after`, and side by side in `compare` (left before, right after).
+
+### Frame rate
+Same method as Pass A (M3 Pro, 1400x850 at dpr 1.5, frame cap off); runs vary by about 10%.
+
+| View | Pass A high | Pass B high | Pass B low |
+|---|---|---|---|
+| city 01 | 209 | 125 | 241 |
+| city 02 | 204 | 118 | 243 |
+| clinic 03 | 213 | 131 | 258 |
+| clinic 04 | 205 | 125 | 259 |
+| clinic 05 | 225 | 124 | 256 |
+| apartment 06 | 188 | 110 | 194 |
+| apartment 07 | 208 | 98 | 232 |
+| apartment 08 | 208 | 90 | 238 |
+| underground 09 | 213 | 122 | 226 |
+| archive 10 | 262 | 144 | 291 |
+| try-on mirror | 172 | 86 | 182 |
+| procedure | 221 | 99 | 239 |
+| wand | 203 | 96 | 226 |
+
+- **Checked:** build passes; the 13 views render; start, Q toggle, the scan hand-back and the dock-to-mirror lapse move, with no console errors.
+- **Not checked:** a slower GPU; a full run through the story; the end screen; the sway by eye; the other hand-backs from guided shots.
+- **Known issues.** The clinic ceiling hotspot remains; the clinic wall lettering is still faint; contact shadows are fixed decals, so seated and reclined figures rely on the furniture's shadow.
+
+## Change 8 — new ending, tighter pacing
+Flow is now 01–07, **08 Missed Maintenance**, 10 Archive. Scene 09 (Resistance) stays out of the run (`?scene=9`).
+
+- **Phone removed:** scene 06 ends after the Season Key; the alerts, profile cards, Upgrade / Not now, the "later" path into scene 07 and their audio are gone.
+- **The Lapse replaced** (time cards, phone notices, comparison card, restore-unavailable): one sequence. The untouched dock ("SYNC OVERDUE"), then close on her mirror while her face comes apart (dull skin, patches, under-eye shadows and folds, sagging, the mask seams cracking and peeling, glitch bursts), as notifications arrive faster, stack and fade. Then the Archive, unchanged. Skin shader in `Avatar.jsx`, overlay in `src/ui/DecayUI.jsx`; frames in `docs/change8/missed-maintenance.jpg`. `?scene=8&phase=alerts` jumps in.
+- **Pacing:** `src/state/tempo.js` (1.4x) drives camera moves, timed animations and holds; walk 2 → 3 m/s; fades 0.6 → 0.4 s; spawn or release points moved closer to the next trigger in scenes 02, 03, 04 and 06 (no layout or collision changes). Scene 10 keeps its timing and audio.
+- **Voice:** pauses between sentences 0.35 → 0.2 s and paragraphs 0.8 → 0.4 s, silence trimmed around each sentence, start delay 0.9 → 0.35 s. `npm run vo` re-cuts existing audio when only the pauses change. Narration in a run: 271 → 205 s. **Use `VO_ENGINE=elevenlabs npm run vo`**: a plain `npm run vo` would re-voice everything with the Mac voice.
+- **Dev timer:** T.
+
+### Narration removed (all part of the phone or the old Lapse)
+- scene-06-phone: "Her phone buzzes. FORMA does not wait to be asked. Upgrades, new profiles, reminders and renewals all arrive in the same place."
+- scene-06-upgrade: "She chooses to upgrade. This time the change is to the face itself, not a filter or a mask."
+- scene-06-later: "She chooses not now. The upgrade is applied at renewal."
+- scene-08: "Life gets busy. One missed session becomes two."
+- scene-08-step1: "At first, nobody notices. Not even her."
+- scene-08-step2: "Nothing breaks. The contours just soften, a little more each week."
+- scene-08-step3: "She no longer looks like Season 07. She no longer looks like herself either."
+- scene-08-end: "The original was archived on the day she committed. There is no version of her to go back to."
+
+### Timings
+Automated full run (real walking, collision, triggers and narration lengths; choices made instantly), M3 Pro.
+
+| Scene | Time |
+|---|---|
+| 01 Optimised City | 0:24.9 |
+| 02 Social Mirror | 0:18.9 |
+| 03 Clinic | 0:18.9 |
+| 04 Atelier (with home beat) | 0:55.4 |
+| 05 Commitment | 0:22.6 |
+| 06 Life After | 0:21.2 |
+| 07 Season 07 | 0:32.6 |
+| 08 Missed Maintenance | 0:20.8 |
+| 10 Archive | 0:27.0 |
+| **Total** | **4:02** |
+
+- **Checked:** build passes; the full run from Enter to the end screen with no console errors; the T overlay.
+- **Not checked:** the audio by ear (trimmed sentence edges, the new sounds); a run by a person; the new sequence on low quality.
+
+
+## Working rules
+- Added "Working efficiently" to CLAUDE.md (short reports, build-only checks, no screenshots or test runs unless asked).

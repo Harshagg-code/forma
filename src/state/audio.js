@@ -8,7 +8,7 @@
 import { SCENES } from '../content/scenes.js'
 
 const WPS = 2.6 // fallback narration pace, words per second
-const START_DELAY = 900 // ms after a scene begins before its narration starts
+const START_DELAY = 350 // ms after a scene begins before its narration starts (scene 10 keeps 900)
 const MIN_GAP = 0.9 // seconds a subtitle cue stays at least
 
 // ---------- tiny store for React (useSyncExternalStore) ----------
@@ -286,6 +286,9 @@ const SFX = {
   activate: (t) => { blip(t, 110, 0.7, 0.14, 'sine', 55); blip(t + 0.05, 440, 0.9, 0.04); blip(t + 0.14, 660, 1.1, 0.035) },
   whoosh: (t) => sweep(t, 1.1, 250, 1400, 0.16),
   toggle: (t) => blip(t, 880, 0.08, 0.04, 'triangle'),
+  // scene 08: a soft phone-like two-note, slightly different each time; a small electrical tear
+  notify: (t) => { const f = 700 + Math.random() * 260; blip(t, f, 0.12, 0.028); blip(t + 0.07, f * 1.34, 0.2, 0.022) },
+  glitch: (t) => { sweep(t, 0.35, 2400, 500, 0.08); blip(t + 0.1, 180, 0.18, 0.04, 'square', 90) },
 }
 export function sfx(name) {
   if (!ctx || muted || !SFX[name]) return
@@ -420,7 +423,7 @@ function run(key, sceneId, text, name) {
   nar.id = key
   nar.done = false
   store.sceneId = sceneId
-  const start = () => { nar.delay = setTimeout(() => begin(key, text, name), START_DELAY) }
+  const start = () => { nar.delay = setTimeout(() => begin(key, text, name), sceneId === 10 ? 900 : START_DELAY) }
   if (unlocked) start(); else unlockWaiters.push(start)
 }
 

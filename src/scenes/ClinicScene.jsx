@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Hdri, useCloseUp } from './look.jsx'
 import * as THREE from 'three'
 import Clinic from '../environments/Clinic.jsx'
 import { PERM } from '../environments/Clinic.jsx'
@@ -9,6 +9,7 @@ import { COPY } from '../content/copy.js'
 import CameraRig from './CameraRig.jsx'
 import Walker from './Walker.jsx'
 import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
+import { quick } from '../state/tempo.js'
 
 // The 'clinic' environment (scenes 03-05): three connected rooms, walked on foot, with guided camera moments.
 //   step 'scan'   (scene 03): walk to the chair, E, takeover + scan, then walk on to the Atelier
@@ -17,7 +18,8 @@ import { StationPrompt, GuideMarker } from './StationPrompt.jsx'
 // State arrives as props; the exit zones call onExit (a fade into the next scene).
 
 const SCAN_SHOT = { pos: [0.55, 1.45, 2.9], target: [0.5, 1.2, -0.6], duration: 3.2 }
-const AFTER_SCAN = { pos: [0, 1.65, 3.4], look: [9, 1.7, 0] }
+const AFTER_SCAN = { pos: [4, 1.65, 0.6], look: [11, 1.7, 0] } // beside the chair, facing the Atelier corridor
+const BACK_IN_ATELIER = { pos: [19.5, 1.65, 0], look: [30, 1.7, 0] } // after the home beat: already at the Permanence Suite end
 
 // camera stands `dist` in front of a station (facing angle rotY) looking at its centre
 const front = (o, dist, y, ty) => {
@@ -39,8 +41,8 @@ const AFTER_PRINT = { pos: [CASE_STAND.x, 1.65, CASE_STAND.z - 0.6], look: [CASE
 const MIRROR_SHOT = { pos: [TRYON.pos[0] - 0.55, 1.62, TRYON.pos[2] + 1.25], target: [ATELIER_MIRROR.pos[0] + 0.15, 1.55, ATELIER_MIRROR.pos[2]], duration: 2.6 }
 const MASK_GUIDED = ['design', 'compare', 'print', 'done', 'pickup', 'tryon', 'timecard']
 const SHOTS = { design: DESIGN_FRONT.shot, print: CHAMBER_FRONT.shot, done: CASE_FRONT.shot, pickup: CASE_FRONT.shot, tryon: MIRROR_SHOT, timecard: MIRROR_SHOT }
-const TRYON_HOLD = 9.5 // s of try-on before the time card (the beat's narration is waited for as well)
-const TIMECARD_HOLD = 4.5
+const TRYON_HOLD = quick(9.5) // s of try-on before the time card (the beat's narration is waited for as well)
+const TIMECARD_HOLD = 3 // matches the .timecard animation
 
 function ExitZone({ test, onExit }) {
   const camera = useThree((s) => s.camera)
@@ -77,11 +79,11 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   // release timers: result read -> walker back in control
   useEffect(() => {
     if (scene3 && scanPhase === 'done') {
-      const t = setTimeout(() => setReleased(true), 9000)
+      const t = setTimeout(() => setReleased(true), quick(9000))
       return () => clearTimeout(t)
     }
     if (scene4 && atelierPhase === 'done') {
-      const t = setTimeout(() => setReleased(true), 7500)
+      const t = setTimeout(() => setReleased(true), quick(7500))
       return () => clearTimeout(t)
     }
   }, [scene3, scene4, scanPhase, atelierPhase])
@@ -90,7 +92,7 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   useEffect(() => {
     if (!scene4) return undefined
     if (atelierPhase === 'pickup' || atelierPhase === 'tryon' || atelierPhase === 'timecard') setReleased(false)
-    if (atelierPhase === 'pickup') { const t = setTimeout(() => actions.setAtelierPhase('tryon'), 2400); return () => clearTimeout(t) }
+    if (atelierPhase === 'pickup') { const t = setTimeout(() => actions.setAtelierPhase('tryon'), quick(2400)); return () => clearTimeout(t) }
     if (atelierPhase === 'tryon') { const t = setTimeout(() => beat.current?.('timecard'), TRYON_HOLD * 1000); return () => clearTimeout(t) }
     if (atelierPhase === 'timecard') { const t = setTimeout(() => beat.current?.('home'), TIMECARD_HOLD * 1000); return () => clearTimeout(t) }
     return undefined
@@ -101,7 +103,7 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
     if (!scene5) return undefined
     const set = actions.setPermanencePhase
     if (permanencePhase === 'authorising') { const t = setTimeout(() => set('applying'), PERM.authorise * 1000); return () => clearTimeout(t) }
-    if (permanencePhase === 'applying') { const t = setTimeout(() => set('done'), (PERM.zone * 6 + 1.2) * 1000); return () => clearTimeout(t) }
+    if (permanencePhase === 'applying') { const t = setTimeout(() => set('done'), (PERM.zone * 6 + quick(1.2)) * 1000); return () => clearTimeout(t) }
     if (permanencePhase === 'done') { const t = setTimeout(() => onExit?.(), PERM.settle * 1000); return () => clearTimeout(t) }
   }, [scene5, permanencePhase, actions, onExit])
 
@@ -115,7 +117,11 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
   }, [takeover])
 
   const shot = scene5 ? (permanencePhase === 'authorising' ? PERM_WIDE : PERM_CLOSE) : scene3 ? SCAN_SHOT : SHOTS[atelierPhase === 'compare' ? 'design' : atelierPhase] ?? SHOTS.design
-  const walkSpawn = scene4 ? (atelierPhase === 'return' ? spawn : AFTER_PRINT) : released ? AFTER_SCAN : spawn
+  // depth of field only on the two close shots: the try-on mirror and the procedure
+  const onMirror = takeover && scene4 && (atelierPhase === 'tryon' || atelierPhase === 'timecard')
+  const onChair = takeover && scene5 && (permanencePhase === 'applying' || permanencePhase === 'done')
+  useCloseUp(onMirror ? ATELIER_MIRROR.pos : onChair ? [PROCEDURE.pos[0] + 0.6, 1.0, PROCEDURE.pos[2] + 0.15] : null, onMirror ? 1.0 : 0.9, 4)
+  const walkSpawn = scene4 ? (atelierPhase === 'return' ? BACK_IN_ATELIER : AFTER_PRINT) : released ? AFTER_SCAN : spawn
 
   const nearChair = (p) => Math.abs(p.x) < 1.7 && p.z > 0.6 && p.z < 3.8
   const nearAmpoule = (p) => Math.hypot(p.x - AMPOULE_STAND.x, p.z - AMPOULE_STAND.z) < 2.0
@@ -128,20 +134,15 @@ export default function ClinicScene({ step, spawn, bounds, scanPhase, atelierPha
       <fog attach="fog" args={['#e8dfd0', 24, 60]} />
 
       {/* soft amber interior: warm ambient plus a pool of light in each room; the Permanence Suite is quieter and more clinical */}
-      <hemisphereLight args={scene5 ? ['#eef0ee', '#8f8a80', 0.42] : ['#ffe6c4', '#a59880', 0.6]} />
-      <directionalLight position={[6, 12, 8]} intensity={scene5 ? 0.22 : 0.4} color={scene5 ? '#f4f2ec' : '#ffddb0'} />
+      <hemisphereLight args={scene5 ? ['#eef0ee', '#8f8a80', 0.3] : ['#ffe6c4', '#a59880', 0.32]} />
+      <directionalLight position={[6, 12, 8]} intensity={scene5 ? 0.14 : 0.2} color={scene5 ? '#f4f2ec' : '#ffddb0'} />
       {[ROOMS.scan.x, ROOMS.atelier.x, ROOMS.permanence.x].map((x) => (
         scene5 && x === ROOMS.permanence.x
-          ? <pointLight key={x} position={[PROCEDURE.pos[0], 3.6, PROCEDURE.pos[2]]} intensity={30} distance={11} decay={1.4} color="#f3f4f0" />
-          : <pointLight key={x} position={[x, 3.7, 0]} intensity={scene5 ? 10 : 26} distance={16} decay={1.3} color="#ffc98f" />
+          ? <pointLight key={x} position={[PROCEDURE.pos[0], 3.3, PROCEDURE.pos[2]]} intensity={13} distance={11} decay={1.4} color="#f3f4f0" />
+          : <pointLight key={x} position={[x, 3.1, 0]} intensity={scene5 ? 5 : 11} distance={16} decay={1.3} color="#ffc98f" />
       ))}
-      <pointLight position={[0, 3.4, 10]} intensity={14} distance={10} decay={1.3} color="#ffc98f" />
-      <Environment resolution={256} frames={1} environmentIntensity={scene5 ? 0.55 : 1}>
-        <color attach="background" args={['#a89f90']} />
-        <Lightformer form="rect" intensity={2.2} position={[0, 6, 2]} scale={[10, 4, 1]} color="#fff2dc" />
-        <Lightformer form="rect" intensity={1.4} position={[-6, 2, 2]} scale={[2, 6, 1]} color="#f5d9a8" />
-        <Lightformer form="rect" intensity={1.1} position={[6, 2, -2]} scale={[2, 6, 1]} color="#ffffff" />
-      </Environment>
+      <pointLight position={[0, 3.4, 10]} intensity={7} distance={10} decay={1.3} color="#ffc98f" />
+      <Hdri env="clinic" scale={scene5 ? 0.7 : 1} />
 
       <Clinic
         scanPhase={scanPhase}

@@ -36,21 +36,17 @@ export const FACE_PRESETS = {
     ...both({ s: 1.5, o: [0, 0.75, 0] }), Bip01_MJaw: { s: [0.75, 0.75, 0.75], o: [0, 0.35, 0] }, ...mass({ s: 0.65 }),
     ...brows({ o: [0, 0.5, 0] }), Bip01_MNose: { s: [1, 0.84, 0.84] },
   },
-  // scene 08, a lapsed subscription in three soft steps from s07 towards an in-between look. Never the original:
-  // the floor (lapse3) keeps cheeks 1.2, jaw 0.9, a little brow lift. Cheeks go first, then the jaw, then the brow, then a slight asymmetry.
-  lapse1: {
-    ...both({ s: 1.3, o: [0, 0.5, 0] }), Bip01_MJaw: { s: [0.75, 0.75, 0.75], o: [0, 0.35, 0] }, ...mass({ s: 0.65 }),
-    ...brows({ o: [0, 0.5, 0] }), Bip01_MNose: { s: [1, 0.84, 0.84] },
-  },
-  lapse2: {
-    ...both({ s: 1.25, o: [0, 0.42, 0] }), Bip01_MJaw: { s: [0.86, 0.86, 0.86], o: [0, 0.2, 0] }, ...mass({ s: 0.78 }),
-    ...brows({ o: [0, 0.42, 0] }), Bip01_MNose: { s: [1, 0.9, 0.9] },
-  },
+  // scene 08, missed maintenance: the lift goes first (lapse3, never the original), then everything drops, unevenly
   lapse3: {
     Bip01_LCheek: { s: 1.22, o: [0, 0.36, 0] }, Bip01_RCheek: { s: 1.17, o: [0, 0.3, 0] }, Bip01_MJaw: { s: [0.9, 0.9, 0.9], o: [0, 0.12, 0] },
     Bip01_LMasseter: { s: 0.86 }, Bip01_RMasseter: { s: 0.82 },
     Bip01_LInnerEyebrow: { o: [0, 0.22, 0] }, Bip01_RInnerEyebrow: { o: [0, 0.17, 0] }, Bip01_LOuterEyebrow: { o: [0, 0.24, 0] }, Bip01_ROuterEyebrow: { o: [0, 0.16, 0] },
     Bip01_MMiddleEyebrow: { o: [0, 0.2, 0] }, Bip01_MNose: { s: [1, 0.95, 0.95] },
+  },
+  decayed: {
+    Bip01_LCheek: { s: 1.04, o: [0, -0.45, 0] }, Bip01_RCheek: { s: 0.96, o: [0, -0.2, 0] }, Bip01_MJaw: { s: [1.05, 1.05, 1.05], o: [0, -0.2, 0] },
+    Bip01_LMasseter: { s: 1.12 }, Bip01_RMasseter: { s: 1.03 },
+    Bip01_LInnerEyebrow: { o: [0, -0.1, 0] }, Bip01_LOuterEyebrow: { o: [0, -0.35, 0] }, Bip01_ROuterEyebrow: { o: [0, -0.1, 0] },
   },
   // a profile left to lapse: drifting back toward the original, slightly uneven
   lapsed: {

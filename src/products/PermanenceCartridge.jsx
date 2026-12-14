@@ -1,4 +1,5 @@
 import { mats } from './materials.js'
+import '../environments/finish.jsx'
 
 const PI = Math.PI
 
@@ -14,13 +15,13 @@ export default function PermanenceCartridge(props) {
         <capsuleGeometry args={[0.17, 0.55, 12, 36]} />
       </mesh>
       <mesh position={[0, 0.6, 0]} material={mats.champagne}>
-        <cylinderGeometry args={[0.174, 0.174, 0.05, 48]} />
+        <bevelCylinderGeometry args={[0.174, 0.174, 0.05, 48]} />
       </mesh>
       <mesh position={[0, 0.98, 0]} rotation={[PI / 2, 0, 0]} material={mats.chrome}>
         <torusGeometry args={[0.165, 0.02, 16, 48]} />
       </mesh>
       <mesh position={[0, 1.13, 0]} material={mats.chrome}>
-        <cylinderGeometry args={[0.1, 0.13, 0.13, 40]} />
+        <bevelCylinderGeometry args={[0.1, 0.13, 0.13, 40]} />
       </mesh>
     </group>
   )

@@ -3,6 +3,7 @@ import { COPY } from '../content/copy.js'
 import { SEASON_TIMES } from '../environments/layout.js'
 import { useFaceImage } from '../avatars/FaceStudio.jsx'
 import { useExperience } from '../state/ExperienceContext.jsx'
+import { quick } from '../state/tempo.js'
 
 // Scene 07: the FORMA app (2D) over the apartment. 'ready': Season 06 against Season 07 with the changes highlighted,
 // Accept; 'syncing': the Season 07 key syncs (progress bar); 'heads': the overlay fades and the scene shows three heads.
@@ -30,13 +31,13 @@ function Morph() {
   const C = COPY.season
   const [applied, setApplied] = useState(false)
   useEffect(() => {
-    const t = setTimeout(() => setApplied(true), 6000)
+    const t = setTimeout(() => setApplied(true), quick(6000))
     return () => clearTimeout(t)
   }, [])
   return (
     <div className="morph">
       <div className="morph__scan" />
-      {C.callouts.map((c, i) => <div key={c} className="morph__tag" style={{ top: `${27 + i * 11}%`, animationDelay: `${1.2 + i * 1.3}s` }}><i />{c}</div>)}
+      {C.callouts.map((c, i) => <div key={c} className="morph__tag" style={{ top: `${27 + i * 11}%`, animationDelay: `${quick(1.2 + i * 1.3)}s` }}><i />{c}</div>)}
       {applied && <p className="morph__done">{C.applied[0]}<br />{C.applied[1]}</p>}
     </div>
   )
@@ -49,19 +50,13 @@ export default function SeasonUI() {
   const s07 = useFaceImage('f:s07:optimised')
   const ready = !!(s06 && s07) // both portraits rendered: the panel waits for them
   const C = COPY.season
-  const auto = state.upgradeChoice === 'later' // 'Not now' in scene 06: the upgrade lands at renewal, nothing to accept
-  useEffect(() => {
-    if (!auto || phase !== 'ready' || !ready) return undefined
-    const t = setTimeout(() => actions.setSeasonPhase('syncing'), 4500)
-    return () => clearTimeout(t)
-  }, [auto, phase, ready, actions])
   if (phase === 'morph') return <Morph />
   if (phase === 'heads') return null
   return (
     <div className="fapp" style={ready ? undefined : { opacity: 0 }}>
       <div className="fapp__panel">
         <div className="fapp__bar"><span className="fapp__logo">{C.app}</span><span>{C.available}</span></div>
-        <h2 className="fapp__title">{auto ? C.renewed : C.ready}</h2>
+        <h2 className="fapp__title">{C.ready}</h2>
         <div className="fapp__cards">
           <Card label={C.current} src={s06} />
           <div className="fapp__arrow" aria-hidden="true" />
@@ -70,7 +65,7 @@ export default function SeasonUI() {
         <ul className="fapp__changes">
           {C.changes.map(([z, v]) => <li key={z}><span>{z}</span><b>{v}</b></li>)}
         </ul>
-        {phase === 'ready' && !auto && <button className="glass-btn fapp__accept" onClick={() => actions.setSeasonPhase('syncing')}>{C.accept}</button>}
+        {phase === 'ready' && <button className="glass-btn fapp__accept" onClick={() => actions.setSeasonPhase('syncing')}>{C.accept}</button>}
         {phase !== 'ready' && (
           <div className="fapp__sync">
             <p>{C.syncing}</p>

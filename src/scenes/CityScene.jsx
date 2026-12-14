@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Hdri } from './look.jsx'
 import City from '../environments/City.jsx'
 import Walker from './Walker.jsx'
 import CameraRig from './CameraRig.jsx'
 import { CITY_OBSTACLES } from '../environments/layout.js'
 import { GuideMarker } from './StationPrompt.jsx'
+import { quick } from '../state/tempo.js'
 
 // Opening glide over the city, ending exactly on the spawn pose so the hand-over to WASD is seamless.
 const glide = (spawn) => ({
@@ -47,7 +48,7 @@ function Takeover() {
   return <CameraRig shot={{ pos: [MIRROR_AT[0], 1.75, MIRROR_AT[1] + 4.6], target: [MIRROR_AT[0], 1.8, MIRROR_AT[1]], duration: 2.2 }} initial={init} fov={48} parallax={0.4} />
 }
 // after the result the walker is released in front of the mirror, facing the clinic door
-const AFTER_MIRROR = { pos: [7, 1.65, 11.6], look: [4, 2, -14] }
+const AFTER_MIRROR = { pos: [3, 1.65, 2], look: [5, 2, -16] } // past the mirrors, towards the clinic door
 
 // Scenes 01, 02 and 08: the same city at night, walked on foot. variant: 'platform' | 'mirror' | 'drift'.
 // Scene 01 opens with a cinematic glide, then hands control to WASD. Drift is the cooler,
@@ -59,11 +60,11 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
   useEffect(() => {
     if (!mirror) return
     if (scanPhase === 'scanning') {
-      const t = setTimeout(() => onScanDone?.(), 4200)
+      const t = setTimeout(() => onScanDone?.(), quick(4200))
       return () => clearTimeout(t)
     }
     if (scanPhase === 'done') {
-      const t = setTimeout(() => setReleased(true), 8500)
+      const t = setTimeout(() => setReleased(true), quick(8500))
       return () => clearTimeout(t)
     }
   }, [mirror, scanPhase, onScanDone])
@@ -76,19 +77,14 @@ export default function CityScene({ variant, spawn, bounds, onExit, scanPhase = 
       <fog attach="fog" args={[fog, 40, 250]} />
 
       {/* night: dim cool ambient, a pale moon, a warm fill and a few amber pools of light */}
-      <hemisphereLight args={cool ? ['#8e9cab', '#2c3033', 1.25] : ['#6a7694', '#2a2325', 0.9]} />
+      <hemisphereLight args={cool ? ['#8e9cab', '#2c3033', 1.25] : [cool ? '#6a7694' : '#8a7a72', '#2e2620', 0.7]} />
       <directionalLight position={[-80, 70, -50]} intensity={cool ? 0.6 : 1.0} color={cool ? '#b8c6d4' : '#9fb2d4'} />
       <directionalLight position={[40, 20, 60]} intensity={0.55} color={cool ? '#9fb0c0' : '#ffb878'} />
-      <pointLight position={[0, 6, 14]} intensity={cool ? 70 : 120} distance={48} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
-      <pointLight position={[0, 6, -9]} intensity={cool ? 60 : 100} distance={44} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
+      <pointLight position={[0, 6, 14]} intensity={cool ? 55 : 100} distance={48} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
+      <pointLight position={[0, 6, -9]} intensity={cool ? 48 : 88} distance={44} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
       <pointLight position={[0, 3, 34]} intensity={cool ? 20 : 35} distance={30} decay={1.6} color={cool ? '#d7e0ea' : '#ffc27f'} />
       {/* generated local environment so chrome and glass have something to reflect */}
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={[cool ? '#20262b' : '#1c1816']} />
-        <Lightformer form="rect" intensity={1.2} position={[-8, 3, -6]} scale={[4, 6, 1]} color={cool ? '#cfdae4' : '#ffc68a'} />
-        <Lightformer form="rect" intensity={0.7} position={[0, 7, 4]} scale={[10, 3, 1]} color={cool ? '#dfe7ee' : '#ffe2bd'} />
-        <Lightformer form="rect" intensity={0.5} position={[8, 2, 5]} scale={[3, 5, 1]} color="#dfe6f2" />
-      </Environment>
+      <Hdri env="city" scale={cool ? 0.7 : 1} />
 
       <City variant={variant} scanPhase={scanPhase} onScan={onScan} />
       {takeover ? (

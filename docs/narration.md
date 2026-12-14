@@ -71,19 +71,6 @@ Her Season Key authenticates the active profile and provides access to the lates
 
 Maintaining your face has become as routine as charging your phone.
 
-## scene-06-phone · Life After Transformation: her phone
-Her phone buzzes. FORMA does not wait to be asked. Upgrades, new profiles, reminders and renewals all arrive in the same place.
-
-## scene-06-upgrade · Life After Transformation: she upgrades
-> Plays instead of "later" when she taps Upgrade.
-
-She chooses to upgrade. This time the change is to the face itself, not a filter or a mask.
-
-## scene-06-later · Life After Transformation: she waits
-> Plays instead of "upgrade" when she taps Not now.
-
-She chooses not now. The upgrade is applied at renewal.
-
 ## scene-07 · Season 07: The Continuous Upgrade
 Beauty standards continue to evolve.
 
@@ -98,20 +85,14 @@ What begins as a choice slowly becomes an expectation.
 ## scene-07-morph · Season 07: the morph at her mirror
 No mask this time. No preview. The update is written into her face.
 
-## scene-08 · The Lapse
-Life gets busy. One missed session becomes two.
+## scene-08 · Missed Maintenance
+> Placeholder for review. Plays over the dock, her mirror and the notifications.
 
-## scene-08-step1 · The Lapse: one month later
-At first, nobody notices. Not even her.
+She misses one maintenance session. Then another.
 
-## scene-08-step2 · The Lapse: three months later
-Nothing breaks. The contours just soften, a little more each week.
+Without it, the profile begins to come apart.
 
-## scene-08-step3 · The Lapse: six months later
-She no longer looks like Season 07. She no longer looks like herself either.
-
-## scene-08-end · The Lapse: restore unavailable
-The original was archived on the day she committed. There is no version of her to go back to.
+The people who approved of her face are the first to notice.
 
 ## scene-09 · The Other Side: Resistance
 Not everyone accepted the new standard.

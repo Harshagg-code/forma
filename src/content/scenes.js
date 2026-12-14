@@ -29,7 +29,7 @@ export const SCENES = [
     id: 2,
     title: "The Social Mirror",
     environment: 'city',
-    spawn: { pos: [0, 1.65, 22], look: [3, 2, 4] },
+    spawn: { pos: [1.5, 1.65, 17], look: [5, 1.9, 5] },
     bounds: { minX: -15, maxX: 15, minZ: -14.5, maxZ: 25 }, // far end reaches the FORMA clinic door on the pavilion
     narration: nar('scene-02'),
   },
@@ -37,7 +37,7 @@ export const SCENES = [
     id: 3,
     title: "The FORMA Clinic",
     environment: 'clinic',
-    spawn: { pos: [0, 1.65, 12], look: [0, 1.5, -1] },
+    spawn: { pos: [0, 1.65, 8], look: [0, 1.5, -1] },
     bounds: CLINIC_BOUNDS,
     narration: nar('scene-03'),
   },
@@ -66,14 +66,9 @@ export const SCENES = [
     id: 6,
     title: "Life After Transformation",
     environment: 'apartment',
-    spawn: { pos: [3.2, 1.65, 3.1], look: [-4, 1.5, 0.3] },
+    spawn: { pos: [0.2, 1.65, 2.6], look: [-4.4, 1.3, 1.6] },
     bounds: APT_BOUNDS,
     narration: nar('scene-06'),
-    beats: {
-      phone: nar('scene-06-phone'),
-      upgrade: nar('scene-06-upgrade'),
-      later: nar('scene-06-later'),
-    },
   },
   {
     id: 7,
@@ -87,18 +82,11 @@ export const SCENES = [
   },
   {
     id: 8,
-    title: "The Lapse",
+    title: "Missed Maintenance",
     environment: 'apartment',
     spawn: { pos: [3.2, 1.65, 3.1], look: [-4, 1.5, 0.3] },
     bounds: APT_BOUNDS,
     narration: nar('scene-08'),
-    // short narrations for the steps inside this scene (see audio.playBeat); step 1 follows the opening line
-    beats: {
-      step1: nar('scene-08-step1'),
-      step2: nar('scene-08-step2'),
-      step3: nar('scene-08-step3'),
-      end: nar('scene-08-end'),
-    },
   },
   {
     id: 9,

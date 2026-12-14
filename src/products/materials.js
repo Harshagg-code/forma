@@ -10,19 +10,19 @@ export const COLORS = {
   charcoal: '#2b2a2a',
 }
 
-const porcelainOpts = { color: COLORS.porcelain, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.15 }
+const porcelainOpts = { color: COLORS.porcelain, roughness: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.3 }
 
 export const mats = {
   porcelain: new THREE.MeshPhysicalMaterial(porcelainOpts),
   porcelainShell: new THREE.MeshPhysicalMaterial({ ...porcelainOpts, side: THREE.DoubleSide }),
-  silver: new THREE.MeshStandardMaterial({ color: COLORS.silver, metalness: 1, roughness: 0.38 }), // brushed
-  chrome: new THREE.MeshStandardMaterial({ color: COLORS.chrome, metalness: 1, roughness: 0.07 }),
+  silver: new THREE.MeshStandardMaterial({ color: COLORS.silver, metalness: 1, roughness: 0.45 }), // brushed
+  chrome: new THREE.MeshStandardMaterial({ color: COLORS.chrome, metalness: 1, roughness: 0.2 }),
   champagne: new THREE.MeshStandardMaterial({
-    color: COLORS.champagne, emissive: COLORS.champagne, emissiveIntensity: 2.6,
+    color: COLORS.champagne, emissive: COLORS.champagne, emissiveIntensity: 1.9,
   }),
-  charcoal: new THREE.MeshStandardMaterial({ color: COLORS.charcoal, roughness: 0.45, metalness: 0.2 }),
-  ivory: new THREE.MeshStandardMaterial({ color: COLORS.ivory, roughness: 0.7 }),
-  charcoalSoft: new THREE.MeshStandardMaterial({ color: '#d4d0c8', roughness: 0.35, metalness: 0.1 }), // pearl stone for decks
+  charcoal: new THREE.MeshStandardMaterial({ color: '#34312f', roughness: 0.65, metalness: 0.15 }),
+  ivory: new THREE.MeshStandardMaterial({ color: COLORS.ivory, roughness: 0.8 }),
+  charcoalSoft: new THREE.MeshStandardMaterial({ color: '#d4d0c8', roughness: 0.6 }), // pearl stone for decks
 }
 
 // Revolve a [[radius, y], ...] profile around the Y axis (bottom to top, outward normals).

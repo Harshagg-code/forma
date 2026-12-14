@@ -5,15 +5,19 @@ import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import fontUrl from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-300-normal.woff?url'
 import { COPY } from '../content/copy.js'
-import { lathe, mats } from '../products/materials.js'
+import { mats } from '../products/materials.js'
 import GuidedApplicator from '../products/GuidedApplicator.jsx'
 import Avatar from '../avatars/Avatar.jsx'
 import { MASK_SCALE, WornMask } from '../products/PreviewMask.jsx'
 import { sfx } from '../state/audio.js'
-import { FaceStudio, LAPSE_FACES, SEASON_FACES } from '../avatars/FaceStudio.jsx'
+import { FaceStudio, SEASON_FACES } from '../avatars/FaceStudio.jsx'
 import { Skyline } from './City.jsx'
-import { canvasTexture, glowTexture, rng } from './canvasTextures.js'
+import { glowTexture } from './canvasTextures.js'
 import { APT, APT_MIRROR, DOCK, HEADS_ROW, MIRROR_SPOT } from './layout.js'
+import { glowMaterial, hdr, Sconce, TableLamp, Wash } from './finish.jsx'
+import { surface } from './surfaces.js'
+import { Art, Books, Curtain, Plinth, Prop, Rug, Shadow } from './dressing.jsx'
+import { TEMPO, quick } from '../state/tempo.js'
 
 // The apartment (scenes 06-07): a premium open-plan room at night. The north wall is glass onto the night skyline
 // (the same city, lifted 55 m and moved to the south edge of the layout), the west wall carries the smart mirror, and the
@@ -22,12 +26,13 @@ import { APT, APT_MIRROR, DOCK, HEADS_ROW, MIRROR_SPOT } from './layout.js'
 
 const GOLD = '#f6e4b8'
 const W2 = APT.w / 2, D2 = APT.d / 2, H = APT.h
-const BRASS = new THREE.MeshStandardMaterial({ color: '#c9a96e', metalness: 1, roughness: 0.32 })
-const FABRIC = new THREE.MeshStandardMaterial({ color: '#e6dfd2', roughness: 0.95 })
-const WALNUT = new THREE.MeshStandardMaterial({ color: '#3d322a', roughness: 0.55 })
-const DARK = new THREE.MeshStandardMaterial({ color: '#2b2a2a', roughness: 0.5, metalness: 0.3 })
-const STONE = new THREE.MeshStandardMaterial({ color: '#dcd7cf', roughness: 0.28, metalness: 0.05 })
-const LEAF = new THREE.MeshStandardMaterial({ color: '#47513f', roughness: 0.8 })
+const BRASS = surface('brushed', { color: '#c9a96e', metalness: 1, roughness: 0.3 })
+const FABRIC = surface('linen', { color: '#e6dfd2', roughness: 0.95 })
+const CUSHION = surface('linen', { color: '#9d8f7c', roughness: 1 })
+const CHAIR = surface('linen', { color: '#4c453e', roughness: 0.85 })
+const WALNUT = surface('walnut', { color: '#453830', roughness: 0.55 })
+const DARK = new THREE.MeshStandardMaterial({ color: '#322e2b', roughness: 0.62, metalness: 0.15 })
+const STONE = surface('marble', { color: '#d2cabd', roughness: 0.4, tile: 1.4 })
 
 const T = ({ children, size = 0.1, color = GOLD, anchorX = 'center', anchorY = 'middle', ...props }) => (
   <Text font={fontUrl} fontSize={size} anchorX={anchorX} anchorY={anchorY} letterSpacing={0.08} lineHeight={1.2} textAlign="center" {...props}>
@@ -39,30 +44,14 @@ const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3
 
 // ---------- shell ----------
 
-function plankTexture() {
-  return canvasTexture(1024, 1024, (g, W, H) => {
-    const r = rng(7)
-    const n = 14
-    for (let i = 0; i < n; i++) {
-      const v = 150 + r() * 22
-      g.fillStyle = `rgb(${v + 14},${v - 2},${v - 24})`
-      g.fillRect(0, (i * H) / n, W, H / n)
-      for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(80,60,40,${0.03 + r() * 0.05})`; g.fillRect(r() * W, (i * H) / n + r() * (H / n), 20 + r() * 160, 1) }
-      g.fillStyle = 'rgba(40,30,20,0.55)'; g.fillRect(0, (i * H) / n, W, 2)
-      const cut = r() * W; g.fillRect(cut, (i * H) / n, 2, H / n)
-    }
-  })
-}
-
 function Shell() {
-  const floorTex = useMemo(() => { const t = plankTexture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 2); return t }, [])
-  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d8d0c3', roughness: 0.92 }), [])
-  const accent = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4a4039', roughness: 0.8 }), [])
+  const wall = surface('plaster', { color: '#d8d0c3', roughness: 0.92 })
+  const accent = surface('plaster', { color: '#4a4039', roughness: 0.8 })
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#cfd8de', metalness: 0.4, roughness: 0.05, transparent: true, opacity: 0.07, depthWrite: false }), [])
-  const cove = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffcf93', toneMapped: false }), [])
+  const cove = useMemo(() => glowMaterial('#ffc485', 2.2), [])
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[APT.w, APT.d]} /><meshStandardMaterial map={floorTex} roughness={0.34} metalness={0.06} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[APT.w, APT.d]} /><primitive object={surface('oak', { color: '#bda387', roughness: 0.55 })} attach="material" /></mesh>
       <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]} material={wall}><planeGeometry args={[APT.w, APT.d]} /></mesh>
       {/* west: charcoal panel around the mirror; east and south: warm plaster */}
       <mesh position={[-W2, H / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={accent}><planeGeometry args={[APT.d, H]} /></mesh>
@@ -71,23 +60,28 @@ function Shell() {
       {/* north: floor-to-ceiling glass in slim charcoal frames */}
       <mesh position={[0, H / 2, -D2]} material={glass}><planeGeometry args={[APT.w, H]} /></mesh>
       {[-W2, -W2 / 2, 0, W2 / 2, W2].map((x) => (
-        <mesh key={x} position={[x, H / 2, -D2]} material={DARK}><boxGeometry args={[0.07, H, 0.1]} /></mesh>
+        <mesh key={x} position={[x, H / 2, -D2]} material={DARK}><bevelBoxGeometry args={[0.07, H, 0.1]} /></mesh>
       ))}
       {[0.03, 1.1, H - 0.03].map((y) => (
-        <mesh key={y} position={[0, y, -D2]} material={DARK}><boxGeometry args={[APT.w, 0.06, 0.1]} /></mesh>
+        <mesh key={y} position={[0, y, -D2]} material={DARK}><bevelBoxGeometry args={[APT.w, 0.06, 0.1]} /></mesh>
       ))}
       {/* skirting and cove light */}
       {[[0, -D2 + 0.03, APT.w, 0.06], [0, D2 - 0.03, APT.w, 0.06]].map(([x, z, w, d]) => (
-        <mesh key={z} position={[x, 0.06, z]} material={DARK}><boxGeometry args={[w, 0.12, d]} /></mesh>
+        <mesh key={z} position={[x, 0.06, z]} material={DARK}><bevelBoxGeometry args={[w, 0.12, d]} /></mesh>
       ))}
       {[-W2 + 0.03, W2 - 0.03].map((x) => (
-        <mesh key={x} position={[x, 0.06, 0]} material={DARK}><boxGeometry args={[0.06, 0.12, APT.d]} /></mesh>
+        <mesh key={x} position={[x, 0.06, 0]} material={DARK}><bevelBoxGeometry args={[0.06, 0.12, APT.d]} /></mesh>
       ))}
       {[[0, -D2 + 0.18, APT.w - 0.4, 0.04], [0, D2 - 0.18, APT.w - 0.4, 0.04]].map(([x, z, w, d]) => (
-        <mesh key={z} position={[x, H - 0.05, z]} material={cove}><boxGeometry args={[w, 0.03, d]} /></mesh>
+        <mesh key={z} position={[x, H - 0.05, z]} material={cove}><bevelBoxGeometry args={[w, 0.03, d]} /></mesh>
       ))}
       {[-W2 + 0.18, W2 - 0.18].map((x) => (
-        <mesh key={x} position={[x, H - 0.05, 0]} material={cove}><boxGeometry args={[0.04, 0.03, APT.d - 0.4]} /></mesh>
+        <mesh key={x} position={[x, H - 0.05, 0]} material={cove}><bevelBoxGeometry args={[0.04, 0.03, APT.d - 0.4]} /></mesh>
+      ))}
+      {[[-W2, 0, Math.PI / 2, APT.d], [W2, 0, -Math.PI / 2, APT.d], [0, D2, Math.PI, APT.w]].map(([x, z, ry, len]) => (
+        <group key={ry} position={[x, H, z]} rotation={[0, ry, 0]}>
+          <Wash kind="edge" size={[len, 1.0]} position={[0, -0.5, 0.006]} opacity={0.28} />
+        </group>
       ))}
       {/* downlights */}
       {[[-2.5, -1.5], [2.5, -1.5], [-2.5, 1.5], [2.5, 1.5], [0, 0]].map(([x, z]) => (
@@ -95,9 +89,9 @@ function Shell() {
       ))}
       {/* the door, south wall */}
       <group position={[1.2, 0, D2 - 0.02]}>
-        <mesh position={[0, 1.15, 0]} material={DARK}><boxGeometry args={[1.1, 2.3, 0.05]} /></mesh>
-        <mesh position={[0.4, 1.1, -0.04]} material={BRASS}><boxGeometry args={[0.025, 0.5, 0.03]} /></mesh>
-        <mesh position={[0, 1.15, 0.03]} material={BRASS}><boxGeometry args={[1.2, 2.4, 0.01]} /></mesh>
+        <mesh position={[0, 1.15, 0]} material={DARK}><bevelBoxGeometry args={[1.1, 2.3, 0.05]} /></mesh>
+        <mesh position={[0.4, 1.1, -0.04]} material={BRASS}><bevelBoxGeometry args={[0.025, 0.5, 0.03]} /></mesh>
+        <mesh position={[0, 1.15, 0.03]} material={BRASS}><bevelBoxGeometry args={[1.2, 2.4, 0.01]} /></mesh>
       </group>
     </group>
   )
@@ -112,30 +106,28 @@ function Sofa() {
       <RoundedBox args={[2.6, 0.55, 0.24]} radius={0.1} smoothness={4} position={[0, 0.68, 0.38]} material={FABRIC} />
       {[-1, 1].map((s) => <RoundedBox key={s} args={[0.22, 0.52, 1.0]} radius={0.09} smoothness={4} position={[s * 1.19, 0.5, 0]} material={FABRIC} />)}
       {[-0.7, 0, 0.7].map((x) => <RoundedBox key={x} args={[0.78, 0.16, 0.74]} radius={0.07} smoothness={4} position={[x, 0.52, -0.05]} material={FABRIC} />)}
-      {[-0.9, 0.9].map((x) => <mesh key={x} position={[x, 0.07, 0]} material={BRASS}><cylinderGeometry args={[0.025, 0.025, 0.14, 8]} /></mesh>)}
-      <RoundedBox args={[0.4, 0.4, 0.12]} radius={0.05} smoothness={3} position={[-0.95, 0.78, 0.2]} rotation={[0.2, 0.3, 0]}><meshStandardMaterial color="#9d8f7c" roughness={1} /></RoundedBox>
+      {[-0.9, 0.9].map((x) => <mesh key={x} position={[x, 0.07, 0]} material={BRASS}><bevelCylinderGeometry args={[0.025, 0.025, 0.14, 8]} /></mesh>)}
+      <RoundedBox args={[0.4, 0.4, 0.12]} radius={0.05} smoothness={3} position={[-0.95, 0.78, 0.2]} rotation={[0.2, 0.3, 0]} material={CUSHION} />
     </group>
   )
 }
 function CoffeeTable() {
   return (
     <group position={[1.6, 0, -2.4]}>
-      <mesh position={[0, 0.38, 0]} material={STONE}><cylinderGeometry args={[0.55, 0.55, 0.05, 48]} /></mesh>
-      <mesh position={[0, 0.18, 0]} material={BRASS}><cylinderGeometry args={[0.18, 0.24, 0.36, 32]} /></mesh>
-      <mesh position={[0.1, 0.43, 0.05]} material={mats.porcelain}><cylinderGeometry args={[0.06, 0.05, 0.1, 20]} /></mesh>
+      <mesh position={[0, 0.38, 0]} material={STONE}><bevelCylinderGeometry args={[0.55, 0.55, 0.05, 48]} /></mesh>
+      <mesh position={[0, 0.18, 0]} material={BRASS}><bevelCylinderGeometry args={[0.18, 0.24, 0.36, 32]} /></mesh>
+      <Prop name="potted_plant_04" position={[0.18, 0.405, 0.1]} />
+      <Books position={[-0.2, 0.405, -0.05]} rotY={0.5} seed={4} />
     </group>
   )
-}
-function Rug() {
-  return <mesh position={[1.5, 0.006, -1.9]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[2.0, 64]} /><meshStandardMaterial color="#a69c8e" roughness={1} /></mesh>
 }
 function Armchair() {
   return (
     <group position={[-0.7, 0, -2.5]} rotation={[0, Math.PI / 2, 0]}>
-      <RoundedBox args={[0.8, 0.3, 0.8]} radius={0.08} smoothness={4} position={[0, 0.35, 0]}><meshStandardMaterial color="#46403a" roughness={0.5} /></RoundedBox>
-      <RoundedBox args={[0.8, 0.6, 0.18]} radius={0.08} smoothness={4} position={[0, 0.72, -0.32]} rotation={[-0.12, 0, 0]}><meshStandardMaterial color="#46403a" roughness={0.5} /></RoundedBox>
-      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.34, 0.07, 0.3]} material={BRASS}><cylinderGeometry args={[0.02, 0.016, 0.14, 8]} /></mesh>)}
-      {[-1, 1].map((s) => <mesh key={`b${s}`} position={[s * 0.34, 0.07, -0.3]} material={BRASS}><cylinderGeometry args={[0.02, 0.016, 0.14, 8]} /></mesh>)}
+      <RoundedBox args={[0.8, 0.3, 0.8]} radius={0.08} smoothness={4} position={[0, 0.35, 0]} material={CHAIR} />
+      <RoundedBox args={[0.8, 0.6, 0.18]} radius={0.08} smoothness={4} position={[0, 0.72, -0.32]} rotation={[-0.12, 0, 0]} material={CHAIR} />
+      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.34, 0.07, 0.3]} material={BRASS}><bevelCylinderGeometry args={[0.02, 0.016, 0.14, 8]} /></mesh>)}
+      {[-1, 1].map((s) => <mesh key={`b${s}`} position={[s * 0.34, 0.07, -0.3]} material={BRASS}><bevelCylinderGeometry args={[0.02, 0.016, 0.14, 8]} /></mesh>)}
     </group>
   )
 }
@@ -143,27 +135,11 @@ function FloorLamp() {
   const curve = useMemo(() => new THREE.CatmullRomCurve3([[0, 0.2, 0], [0, 1.6, 0], [-0.25, 2.15, 0], [-0.9, 2.25, 0], [-1.0, 2.0, 0]].map((p) => new THREE.Vector3(...p))), [])
   return (
     <group position={[3.6, 0, -1.0]}>
-      <mesh position={[0, 0.03, 0]} material={mats.chrome}><cylinderGeometry args={[0.25, 0.27, 0.06, 32]} /></mesh>
+      <mesh position={[0, 0.03, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.25, 0.27, 0.06, 32]} /></mesh>
       <mesh material={BRASS}><tubeGeometry args={[curve, 40, 0.014, 8]} /></mesh>
-      <mesh position={[-1.0, 1.95, 0]}><sphereGeometry args={[0.13, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshBasicMaterial color="#ffd9a2" toneMapped={false} /></mesh>
+      <mesh position={[-1.0, 1.95, 0]}><sphereGeometry args={[0.13, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshBasicMaterial color={hdr('#ffd09a', 2.2)} toneMapped={false} /></mesh>
+      <Wash size={[1.3, 1.3]} position={[-1.0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} opacity={0.22} />
       <mesh position={[-1.0, 1.95, 0]} material={BRASS}><torusGeometry args={[0.13, 0.008, 8, 32]} /></mesh>
-    </group>
-  )
-}
-const Vase = ({ position, h = 0.34, color = '#efe8da' }) => {
-  const geo = useMemo(() => lathe([[0, 0], [0.05, 0], [0.09, h * 0.35], [0.06, h * 0.8], [0.07, h], [0.05, h]]), [h])
-  return <mesh position={position} geometry={geo}><meshStandardMaterial color={color} roughness={0.35} /></mesh>
-}
-function Art({ position, rotation, w, h, seed }) {
-  const tex = useMemo(() => canvasTexture(256, Math.round(256 * h / w), (g, W, H) => {
-    const r = rng(seed)
-    g.fillStyle = '#e9e1d3'; g.fillRect(0, 0, W, H)
-    for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${90 + r() * 110},${70 + r() * 60},${50 + r() * 40},${0.4 + r() * 0.4})`; g.beginPath(); g.ellipse(r() * W, r() * H, 30 + r() * 80, 20 + r() * 70, r() * 3, 0, Math.PI * 2); g.fill() }
-  }), [w, h, seed])
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh material={BRASS}><boxGeometry args={[w + 0.06, h + 0.06, 0.03]} /></mesh>
-      <mesh position={[0, 0, 0.02]}><planeGeometry args={[w, h]} /><meshStandardMaterial map={tex} roughness={0.9} /></mesh>
     </group>
   )
 }
@@ -171,13 +147,16 @@ function Sideboard() {
   return (
     <group position={[-2.1, 0, 3.65]}>
       <RoundedBox args={[3.0, 0.62, 0.6]} radius={0.02} smoothness={3} position={[0, 0.4, 0]} material={WALNUT} />
-      {[-1.1, -0.37, 0.37, 1.1].map((x) => <mesh key={x} position={[x, 0.46, -0.31]} material={BRASS}><boxGeometry args={[0.02, 0.3, 0.02]} /></mesh>)}
-      {[-1.4, 1.4].map((x) => <mesh key={x} position={[x, 0.045, 0]} material={BRASS}><boxGeometry args={[0.05, 0.09, 0.5]} /></mesh>)}
-      <Vase position={[-1.0, 0.71, 0]} />
-      <Vase position={[-0.75, 0.71, 0.05]} h={0.22} color="#2b2a2a" />
-      <mesh position={[0.5, 0.74, 0]} material={mats.ivory}><boxGeometry args={[0.4, 0.06, 0.28]} /></mesh>
-      <mesh position={[0.5, 0.79, 0]} material={BRASS}><boxGeometry args={[0.34, 0.04, 0.24]} /></mesh>
+      {[-1.1, -0.37, 0.37, 1.1].map((x) => <mesh key={x} position={[x, 0.46, -0.31]} material={BRASS}><bevelBoxGeometry args={[0.02, 0.3, 0.02]} /></mesh>)}
+      {[-1.4, 1.4].map((x) => <mesh key={x} position={[x, 0.045, 0]} material={BRASS}><bevelBoxGeometry args={[0.05, 0.09, 0.5]} /></mesh>)}
+      <Prop name="ceramic_vase_01" position={[-1.15, 0.71, 0]} />
+      <Prop name="brass_vase_03" position={[-0.82, 0.71, 0.08]} scale={1.2} />
+      <Prop name="standing_picture_frame_01" position={[-0.35, 0.71, 0.08]} rotation={[0, Math.PI / 2 + 0.25, 0]} scale={1.15} />
+      <mesh position={[0.5, 0.74, 0]} material={mats.ivory}><bevelBoxGeometry args={[0.4, 0.06, 0.28]} /></mesh>
+      <mesh position={[0.5, 0.79, 0]} material={BRASS}><bevelBoxGeometry args={[0.34, 0.04, 0.24]} /></mesh>
       <Art position={[0, 1.75, 0.34]} rotation={[0, Math.PI, 0]} w={1.8} h={1.1} seed={5} />
+      {[-1.25, 1.25].map((x) => <Sconce key={x} h={0.42} position={[x, 1.8, 0.345]} rotation={[0, Math.PI, 0]} />)}
+      <TableLamp position={[1.2, 0.71, 0]} />
     </group>
   )
 }
@@ -185,35 +164,19 @@ function KitchenIsland() {
   return (
     <group position={[3.65, 0, 1.3]}>
       <RoundedBox args={[1.3, 0.9, 2.0]} radius={0.02} smoothness={3} position={[0, 0.45, 0]} material={DARK} />
-      <mesh position={[0, 0.93, 0]} material={STONE}><boxGeometry args={[1.42, 0.05, 2.12]} /></mesh>
+      <mesh position={[0, 0.93, 0]} material={STONE}><bevelBoxGeometry args={[1.42, 0.05, 2.12]} /></mesh>
       {[0.75, 1.3, 1.85].map((z) => (
         <group key={z} position={[-1.1, 0, z - 1.3]}>
-          <mesh position={[0, 0.66, 0]} material={FABRIC}><cylinderGeometry args={[0.2, 0.2, 0.06, 28]} /></mesh>
-          <mesh position={[0, 0.33, 0]} material={mats.chrome}><cylinderGeometry args={[0.02, 0.02, 0.66, 8]} /></mesh>
-          <mesh position={[0, 0.02, 0]} material={mats.chrome}><cylinderGeometry args={[0.17, 0.17, 0.03, 24]} /></mesh>
+          <mesh position={[0, 0.66, 0]} material={FABRIC}><bevelCylinderGeometry args={[0.2, 0.2, 0.06, 28]} /></mesh>
+          <mesh position={[0, 0.33, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.02, 0.02, 0.66, 8]} /></mesh>
+          <mesh position={[0, 0.02, 0]} material={mats.chrome}><bevelCylinderGeometry args={[0.17, 0.17, 0.03, 24]} /></mesh>
         </group>
       ))}
-      <Vase position={[0, 0.955, -0.4]} h={0.28} color="#f3eee4" />
+      <Prop name="ceramic_vase_04" position={[0.2, 0.955, -0.55]} />
+      <Prop name="wooden_bowl_02" position={[-0.1, 0.955, 0.35]} scale={2.1} />
     </group>
   )
 }
-function Plant({ position, s = 1 }) {
-  const leaves = useMemo(() => {
-    const r = rng(Math.round(position[0] * 7 + position[2] * 3))
-    return Array.from({ length: 16 }, () => ({ a: r() * Math.PI * 2, h: 0.5 + r() * 1.1, t: 0.35 + r() * 0.4, sc: 0.8 + r() * 0.6 }))
-  }, [position])
-  return (
-    <group position={position} scale={s}>
-      <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.26, 0.2, 0.5, 28]} /><meshStandardMaterial color="#e9e3d6" roughness={0.45} /></mesh>
-      {leaves.map((l, i) => (
-        <mesh key={i} material={LEAF} position={[Math.cos(l.a) * 0.12 * l.t, 0.5 + l.h * 0.6, Math.sin(l.a) * 0.12 * l.t]} rotation={[Math.sin(l.a) * l.t, 0, -Math.cos(l.a) * l.t]} scale={[0.1 * l.sc, 0.5 * l.sc, 0.04 * l.sc]}>
-          <sphereGeometry args={[1, 10, 8]} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
 // ---------- smart mirror ----------
 
 // a real planar mirror (three's Reflector) with brass frame and holographic widgets in front of the glass
@@ -289,7 +252,7 @@ function SmartMirror({ sync, season, maskMode, hide }) {
       {/* brass frame on a dark backing */}
       <mesh position={[APT_MIRROR.pos[0] - 0.02, APT_MIRROR.pos[1], APT_MIRROR.pos[2]]} rotation={[0, Math.PI / 2, 0]} material={DARK}><planeGeometry args={[w + 0.3, h + 0.3]} /></mesh>
       {[[0, h / 2 + 0.03, w + 0.1, 0.05], [0, -h / 2 - 0.03, w + 0.1, 0.05], [-w / 2 - 0.03, 0, 0.05, h + 0.1], [w / 2 + 0.03, 0, 0.05, h + 0.1]].map(([a, b, ww, hh], i) => (
-        <mesh key={i} position={[APT_MIRROR.pos[0] + 0.015, APT_MIRROR.pos[1] + b, APT_MIRROR.pos[2] - a]} rotation={[0, Math.PI / 2, 0]} material={BRASS}><boxGeometry args={[ww, hh, 0.04]} /></mesh>
+        <mesh key={i} position={[APT_MIRROR.pos[0] + 0.015, APT_MIRROR.pos[1] + b, APT_MIRROR.pos[2] - a]} rotation={[0, Math.PI / 2, 0]} material={BRASS}><bevelBoxGeometry args={[ww, hh, 0.04]} /></mesh>
       ))}
       {/* widgets: local x = the viewer's right (world -z), local z = into the room */}
       {maskMode ? <MaskWidgets /> : (
@@ -333,11 +296,11 @@ function SmartMirror({ sync, season, maskMode, hide }) {
 const WAND_S = 0.28
 const TIPLEN = 1.1 * WAND_S
 const GRIP = 0.42 * WAND_S // handle centre, up the axis from the base
-export const APT_TIMES = { pickup: 1.5, dock: 1.9, sync: 2.2, key: 4.2, hold: 2.6 }
+export const APT_TIMES = { pickup: quick(1.5), dock: quick(1.9), sync: quick(2.2), key: quick(4.2), hold: quick(2.6) }
 // hold spots on the face (u right, v up, metres from the face centre) per checklist row: forehead, cheeks, jawline, chin
 const WAND_ZONES = [[[0, 0.067]], [[-0.055, -0.02], [0.055, -0.02]], [[-0.05, -0.085], [0.05, -0.085]], [[0, -0.125]]]
 const ZN = WAND_ZONES.length
-const HOLD = 1.1 // s on a spot to fill its ring
+const HOLD = quick(1.1) // s on a spot to fill its ring
 const SPOT_R = 0.034
 const MIRROR_X = APT_MIRROR.pos[0]
 const AMBER = new THREE.Color('#ffa626')
@@ -373,10 +336,10 @@ function DockUnit({ lit, status }) {
     <group position={DOCK.pos}>
       <RoundedBox args={[0.32, 0.1, 0.4]} radius={0.03} smoothness={3} position={[0, 0.05, 0]} material={mats.porcelain} />
       <mesh position={[0.02, 0.101, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ring}><ringGeometry args={[0.1, 0.118, 40]} /></mesh>
-      <mesh position={[-0.13, 0.35, 0]} material={mats.chrome}><boxGeometry args={[0.025, 0.5, 0.2]} /></mesh>
-      <mesh position={[-0.112, 0.35, 0]} material={strip}><boxGeometry args={[0.004, 0.42, 0.012]} /></mesh>
+      <mesh position={[-0.13, 0.35, 0]} material={mats.chrome}><bevelBoxGeometry args={[0.025, 0.5, 0.2]} /></mesh>
+      <mesh position={[-0.112, 0.35, 0]} material={strip}><bevelBoxGeometry args={[0.004, 0.42, 0.012]} /></mesh>
       {/* the key slot */}
-      <mesh position={[0.1, 0.102, 0]}><boxGeometry args={[0.012, 0.004, 0.07]} /><meshBasicMaterial color="#120f0d" /></mesh>
+      <mesh position={[0.1, 0.102, 0]}><bevelBoxGeometry args={[0.012, 0.004, 0.07]} /><meshBasicMaterial color="#120f0d" /></mesh>
       <T position={[0.162, 0.05, 0]} rotation={[0, Math.PI / 2, 0]} size={0.018} letterSpacing={0.25}>{COPY.apartment.dock}</T>
       {/* status plate above the wand: an LED and one line (charge and sync only; nothing here touches her face) */}
       <mesh position={[0.0, 0.56, 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[0.5, 0.07]} /><meshBasicMaterial color="#14110f" transparent opacity={0.82} /></mesh>
@@ -529,6 +492,7 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
     }
     if (phase === 'walk') { if (S.zone) zoneCb.current?.(0); S.prog.forEach((z) => z.fill(0)); S.zone = 0; S.allT = -1; S.reported = false; S.led = 'idle'; S.w = 0 }
     s.active = phase === 'wand' && S.zone < ZN ? S.zone : -1
+    if (import.meta.env.DEV) window.__forma = { ...window.__forma, camera, wand: { fc: T.fc, right: T.right, mirrorX: MIRROR_X, zone: S.zone, prog: S.prog, spots: WAND_ZONES } } // dev only: for timing runs
 
     // ---- wand pose ----
     const wantPos = T.want
@@ -562,11 +526,11 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
       armW = 1
     } else if (phase === 'docking') {
       wantPos.copy(DOCK_TOP)
-      if (t < 0.9) wantPos.y += 0.34 * smooth(t / 0.9)
-      wantQ = t < 0.9 ? Q_LIFT : Q_REST
-      rate = 3.2
-      armW = 1 - smooth(t / 0.6)
-      handHidden = t < 0.7 || t > APT_TIMES.dock
+      if (t < quick(0.9)) wantPos.y += 0.34 * smooth(t / quick(0.9))
+      wantQ = t < quick(0.9) ? Q_LIFT : Q_REST
+      rate = 3.2 * TEMPO
+      armW = 1 - smooth(t / quick(0.6))
+      handHidden = t < quick(0.7) || t > APT_TIMES.dock
     }
     const kw = 1 - Math.exp(-dt * rate)
     pos.lerp(wantPos, kw)
@@ -679,7 +643,7 @@ function MaintenanceRig({ phase, s6, customer, sync, season, syncing, onWand, on
     // ---- season key ----
     let kp = KEY_TRAY, kq = Q_FLAT, seat = 0
     if (phase === 'key' || phase === 'done' || syncing === 'on') {
-      const tt = phase === 'key' ? t : 99
+      const tt = phase === 'key' ? t * TEMPO : 99
       const a = smooth(tt / 0.6), b = smooth((tt - 0.6) / 1.0), c = smooth((tt - 1.6) / 0.9)
       T.a.copy(KEY_TRAY).y += 0.14 * a
       T.b.copy(KEY_SLOT).y += 0.12
@@ -766,26 +730,37 @@ export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, o
       {/* the night city outside, lifted so the apartment sits 55 m up at the south edge of the layout */}
       <group position={[0, -55, -56]}><Skyline /></group>
       <Shell />
-      <Rug />
+      <Rug position={[1.5, 0.006, -1.9]} size={2.0} round />
+      <Shadow size={[2.6, 1.0]} position={[1.6, 0.006, -1.0]} />
+      <Shadow size={[1.1, 1.1]} position={[1.6, 0.006, -2.4]} round opacity={0.35} />
+      <Shadow size={[0.85, 0.85]} position={[-0.7, 0.006, -2.5]} />
+      <Shadow size={[3.0, 0.6]} position={[-2.1, 0, 3.65]} opacity={0.55} />
+      <Shadow size={[1.3, 2.0]} position={[3.65, 0, 1.3]} opacity={0.55} />
+      {[0.75, 1.3, 1.85].map((z) => <Shadow key={z} size={[0.36, 0.36]} position={[2.55, 0, z]} round opacity={0.4} />)}
+      <Shadow size={[0.55, 0.55]} position={[3.6, 0, -1.0]} round />
+      <Shadow size={[0.58, 1.4]} position={[-4.69, 0, DOCK.pos[2]]} />
+      <Curtain position={[-4.45, H - 0.08, -3.88]} w={0.95} h={H - 0.12} seed={1} />
+      <Curtain position={[4.45, H - 0.08, -3.88]} w={0.95} h={H - 0.12} seed={4} />
+      <Art position={[3.2, 1.7, D2 - 0.03]} rotation={[0, Math.PI, 0]} w={0.9} h={1.2} seed={21} />
       <Sofa />
       <CoffeeTable />
       <Armchair />
       <FloorLamp />
       <Sideboard />
       <KitchenIsland />
-      <Plant position={[4.3, 0, -3.3]} />
-      <Plant position={[-4.4, 0, -3.3]} s={0.9} />
+      <Plinth position={[4.3, 0, -3.3]} h={0.42} r={0.26}><Prop name="potted_plant_02" scale={1.35} rotation={[0, 2.2, 0]} /></Plinth>
+      <Plinth position={[-4.4, 0, -3.3]} h={0.42} r={0.26}><Prop name="potted_plant_02" scale={1.25} rotation={[0, 0.6, 0]} /></Plinth>
       <Art position={[4.97, 1.7, -1.4]} rotation={[0, -Math.PI / 2, 0]} w={1.4} h={1.9} seed={9} />
       <SmartMirror sync={sync} season={season} maskMode={maskMode} hide={phase === 'wand' || phase === 'return' || phase === 'lapse' || morph} />
       {/* dock console beside the mirror */}
       <group>
         <RoundedBox args={[0.55, 0.78, 1.4]} radius={0.02} smoothness={3} position={[-4.7, 0.39, 2.0]} material={WALNUT} />
-        <mesh position={[-4.7, 0.805, 2.0]} material={STONE}><boxGeometry args={[0.58, 0.03, 1.44]} /></mesh>
+        <mesh position={[-4.7, 0.805, 2.0]} material={STONE}><bevelBoxGeometry args={[0.58, 0.03, 1.44]} /></mesh>
       </group>
       {!maskMode && <DockUnit lit={sync.current.lit} status={dockStatus} />}
       <Suspense fallback={null}>
         {/* maskMode (scene 04's home beat): her own face, always under the mask. Avatar and mask mount together. */}
-        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : lapse ? lapse.preset : preset} skin={maskMode ? 'natural' : 'optimised'} look={lapse?.look} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} rate={lapse?.rate ?? faceRate ?? 0.4} />
+        <Avatar ref={customer} model="hero_female" clip="idle" facePreset={maskMode ? 'original' : lapse ? lapse.preset : preset} skin={maskMode ? 'natural' : 'optimised'} look={lapse?.look} position={MIRROR_SPOT.pos} rotation={[0, MIRROR_SPOT.rotY, 0]} decay={lapse?.decay} rate={lapse?.rate ?? faceRate ?? 0.4} />
         {maskMode && <WornMask target={customer} fit={MASK_SCALE[selectedFace] ?? MASK_SCALE.refined} contours={0.7} instant />}
         {!maskMode && <MaintenanceRig phase={phase} s6={s6} onWand={onWand} onZone={onZone} onStatus={setDockStatus} customer={customer} sync={sync} season={season} syncing={syncing} />}
         {headsOn && heads.map((h, i) => (
@@ -795,7 +770,7 @@ export default function Apartment({ phase = 'walk', s6 = false, lapse, onWand, o
           </group>
         ))}
       </Suspense>
-      {!maskMode && <FaceStudio set={lapse ? LAPSE_FACES : SEASON_FACES} />}
+      {!maskMode && !lapse && <FaceStudio set={SEASON_FACES} />}
     </group>
   )
 }

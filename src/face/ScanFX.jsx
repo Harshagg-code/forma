@@ -3,8 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import * as THREE from 'three'
 import { COLORS } from '../products/materials.js'
+import { quick } from '../state/tempo.js'
 
-const SCAN_SECONDS = 4
+const SCAN_SECONDS = quick(4)
 const RX = 0.42, RY = 0.55, RZ = 0.38
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 
